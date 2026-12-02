@@ -572,6 +572,9 @@
     "overlord_guardian_crest": {
       "textures": "textures/items/overlord/guardian_crest"
     },
+    "overlord_gungnir": {
+      "textures": "textures/items/overlord/gungnir"
+    },
     "overlord_hanzo_contract": {
       "textures": "textures/items/overlord/hanzo_contract"
     },
