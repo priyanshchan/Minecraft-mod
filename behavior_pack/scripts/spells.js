@@ -123,6 +123,9 @@ export const AFFINITY = {
   [id("rune_golem")]: { lightning: 0.25, fire: 0.5, acid: 1.5 },
   [id("evil_lord_envy")]: { acid: 0.25, holy: 1.75 },
   [id("brain_eater")]: { arcane: 0.25, holy: 1.75 },
+  [id("kharzul")]: { holy: 1.25, fire: 0.75 }, // v11.4
+  [id("nyxara")]: { ice: 0.25, fire: 1.5, holy: 1.5 },
+  [id("vorghast")]: { fire: 0.1, dark: 0.5, holy: 1.5, ice: 1.25 },
   [id("evil_lord_greed")]: { fire: 0.25, holy: 1.75, ice: 1.25 },
   [id("dark_young")]: { dark: 0.25, fire: 1.5, holy: 1.25 },
   [id("jaldabaoth")]: { fire: 0.1, ice: 1.5, holy: 1.25 },

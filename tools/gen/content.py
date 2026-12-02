@@ -393,6 +393,10 @@ ITEMS = {
     "world_end_leggings": ("Greaves of the World's End", "equipment", {**_armor("slot.armor.legs", 10, 5000, "armor_legs"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     "world_end_boots": ("Sabatons of the World's End", "equipment", {**_armor("slot.armor.feet", 7, 5000, "armor_feet"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     # v11.4, the second forging: one more weapon and set of the unknown tier, three weapons and a set of god-tier
+    # v11.4: the Demon God of the Withered Crown and his heralds (heralds.js)
+    "mark_of_ruin": ("Mark of Ruin", "items", {"minecraft:max_stack_size": 16, "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "mark_of_sorrow": ("Mark of Sorrow", "items", {"minecraft:max_stack_size": 16, "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "withered_seal": ("Seal of the Withered Crown", "equipment", {"minecraft:max_stack_size": 1, "minecraft:rarity": "epic", "minecraft:glint": True}),
     "genesis_hammer": ("Genesis Hammer, the World-Forger", "equipment", _weapon(31, {"minecraft:glint": True})),
     "gungnir": ("Gungnir, Spear of the All-Father", "equipment", _weapon(28, {"minecraft:glint": True})),
     "polaris_staff": ("Polaris, Staff of the Seven Stars", "equipment", _weapon(16, {"minecraft:glint": True})),
@@ -849,6 +853,7 @@ def recipe_files():
         "genesis_hammer": _shaped("genesis_hammer", ["CWC", " M ", " I "], {
             "C": oid("yggdrasil_core"), "W": oid("world_fragment"), "M": oid("giants_maul"), "I": oid("divine_ingot")},
             oid("genesis_hammer"), unlock=oid("yggdrasil_core")),
+        "withered_seal": _shapeless("withered_seal", ["minecraft:nether_star", oid("mark_of_sorrow"), oid("mark_of_ruin")], oid("withered_seal")),
         "gungnir": _shaped("gungnir", ["CWC", " L ", " I "], {
             "C": oid("yggdrasil_core"), "W": oid("world_fragment"), "L": oid("longinus_reforged"), "I": oid("divine_ingot")},
             oid("gungnir"), unlock=oid("yggdrasil_core")),
@@ -1126,6 +1131,13 @@ def loot_files():
                 {"condition": "random_chance_with_looting", "chance": 0.1, "looting_multiplier": 0.03}]),
         ],
         "treant_sapling": [_pool(_entry("minecraft:stick", 1, 4)), _pool(_entry("minecraft:oak_sapling", 0, 1))],
+        "kharzul": [_pool(_entry(oid("mark_of_ruin"), 1, 1, looting=False)), _pool(_entry(oid("demon_heart"), 1, 2, looting=False)),
+                    _pool(_entry(coin, 16, 26)), _pool(_entry(cry, 3, 5))],
+        "nyxara": [_pool(_entry(oid("mark_of_sorrow"), 1, 1, looting=False)), _pool(_entry(oid("soul_fragment"), 4, 8)),
+                   _pool(_entry(coin, 16, 26)), _pool(_entry(cry, 3, 5))],
+        "vorghast": [_pool(_entry(oid("yggdrasil_core"), 1, 1, looting=False)), _pool(_entry(oid("world_fragment"), 2, 2, looting=False)),
+                     _pool(_entry(oid("divine_ingot"), 2, 3, looting=False)), _pool(_entry(oid("demon_heart"), 4, 6, looting=False)),
+                     _pool(_entry(coin, 40, 60)), _pool(_entry(cry, 8, 12)), one(oid("codex_of_skills"))],
         "brain_eater": [_pool(_entry(oid("demon_heart"), 2, 3, looting=False)), _pool(_entry(oid("codex_of_skills"), 1, 1, looting=False)),
                         _pool(_entry(coin, 16, 26)), _pool(_entry(cry, 4, 8))],
         "buser": [_pool(_entry(oid("beast_hide"), 3, 6, looting=False)), _pool(_entry(coin, 12, 20)),
@@ -2062,6 +2074,34 @@ def entity_files():
     c["minecraft:damage_sensor"] = _no_fall()
     out["brain_eater"] = _entity("brain_eater", c)
 
+    # v11.4: the heralds of the Demon God, and the Demon God himself (heralds.js, bosses.js)
+    c = _mob("kharzul", ["kharzul", "herald", "monster", "mob"], 560, 0.3, (1.3, 3.2), loot="kharzul", xp=420, kb=0.9,
+             follow=40, persistent=True)
+    c["minecraft:boss"] = {"hud_range": 40, "should_darken_sky": False}
+    c["minecraft:attack"] = {"damage": 18, "effect_name": "slowness", "effect_duration": 2}
+    c["minecraft:behavior.melee_box_attack"] = {"priority": 3, "speed_multiplier": 1.25, "track_target": True}
+    c["minecraft:damage_sensor"] = _no_fall()
+    c["minecraft:behavior.nearest_attackable_target"] = _target_players(32, [ally, "human"])
+    out["kharzul"] = _entity("kharzul", c)
+
+    c = caster("nyxara", ["nyxara", "herald", "undead", "monster", "mob"], 480, oid("crystal_shard"), 1.2, 2.2, 22.0,
+               xp=420, kb=0.6, follow=40, persistent=True, box=(0.8, 2.6))
+    c["minecraft:boss"] = {"hud_range": 40, "should_darken_sky": False}
+    c["minecraft:damage_sensor"] = _no_fall()
+    out["nyxara"] = _entity("nyxara", c)
+
+    god = _json.loads(_json.dumps(out["evil_lord_wrath"]))
+    d = god["minecraft:entity"]
+    d["description"]["identifier"] = oid("vorghast")
+    comps = d["components"]
+    comps["minecraft:type_family"] = {"family": ["vorghast", *demon]}
+    comps["minecraft:health"] = {"value": 1600, "max": 1600}
+    comps["minecraft:loot"] = {"table": loot_path("vorghast")}
+    comps["minecraft:boss"] = {"hud_range": 64, "should_darken_sky": True}
+    comps["minecraft:experience_reward"] = {"on_death": "query.last_hit_by_player ? 1500 : 0"}
+    d["component_groups"]["overlord:melee_mode"]["minecraft:attack"] = {"damage": 26}
+    out["vorghast"] = god
+
     c = _mob("gigant_basilisk", ["gigant_basilisk", "beast", "monster", "mob"], 160, 0.3, (1.4, 1.5),
              loot="gigant_basilisk", xp=60, scale=1.5, kb=0.8)
     del c["minecraft:can_climb"]
@@ -2514,6 +2554,7 @@ SIZES = {
     "buser": 1.35, "evil_lord_envy": 1.8, "evil_lord_greed": 1.8,
     "familiar_dragonling": 0.12, "familiar_hanzo": 0.5, "familiar_shadow": 0.45, "familiar_cherub": 0.42, "familiar_cub": 0.45,
     "brain_eater": 1.25,
+    "kharzul": 1.6, "nyxara": 1.4, "vorghast": 2.1,  # v11.4
     # dragons
     # The dragons' own models are already more than eight blocks long before this is applied.
     "frost_dragon": 2.6, "skeletal_dragon": 2.8, "platinum_dragon_lord": 3.4,
@@ -2682,7 +2723,8 @@ MOBS = ["ainz", "albedo", "shalltear", "cocytus", "demiurge", "sebas", "death_kn
         "go_gin", "elf_ranger", "decem", "behemoth", "neia", "remedios", "paladin", "bafolk",
         "eight_edge_assassin", "arena_master", "platinum_dragon_lord", "rubedo",
         "ghoul", "wraith", "death_cavalier", "treant_sapling", "zytl_qae", "pinison", "skeleton_archer",
-        "quagoa_warlord", "rune_golem", "buser", "evil_lord_envy", "evil_lord_greed", "brain_eater"]
+        "quagoa_warlord", "rune_golem", "buser", "evil_lord_envy", "evil_lord_greed", "brain_eater",
+        "kharzul", "nyxara", "vorghast"]
 PROJECTILES = ["fireball", "negative_burst", "lightning_bolt", "magic_bullet", "crystal_shard", "frost_breath"]
 
 ENTITY_NAMES = {
@@ -2691,7 +2733,8 @@ ENTITY_NAMES = {
     "zytl_qae": "Zy'tl Q'ae, the Destroyer Tree", "pinison": "Pinison Pole Perlia",
     "quagoa_warlord": "Quagoa Warlord", "rune_golem": "Rune Golem of the Royal Forge",
     "buser": "Buser, King of the Bafolk", "evil_lord_envy": "Evil Lord Envy", "evil_lord_greed": "Evil Lord Greed",
-    "brain_eater": "Brain Eater", "hell_steed": "Hellhound Steed", "familiar_cub": "Wise King's Cub",
+    "brain_eater": "Brain Eater", "hell_steed": "Hellhound Steed",
+    "kharzul": "Kharzul, the Ruin Herald", "nyxara": "Nyxara, the Sorrow Herald", "vorghast": "Vor'ghast, the Demon God", "familiar_cub": "Wise King's Cub",
     "familiar_dragonling": "Frost Dragonling", "familiar_hanzo": "Hanzo", "familiar_shadow": "Shadow Demon Familiar",
     "familiar_cherub": "Cherub",
     "guardian_albedo": "Albedo", "guardian_shalltear": "Shalltear Bloodfallen", "guardian_cocytus": "Cocytus",
@@ -3067,6 +3110,7 @@ for _new, _like in (("skeletal_dragon", "frost_dragon"), ("khajiit", "nigun"), (
                     ("quagoa_warlord", "quagoa"), ("rune_golem", "gargantua"), ("buser", "bafolk"),
                     ("evil_lord_envy", "evil_lord_wrath"), ("evil_lord_greed", "evil_lord_wrath"),
                     ("brain_eater", "elder_lich"), ("hell_steed", "hellhound"),
+                    ("kharzul", "ogre"), ("nyxara", "elder_lich"), ("vorghast", "evil_lord_wrath"),
                     *FAMILIAR_LOOKS.items()):
     SOUNDS[_new] = SOUNDS[_like]
 for _key in GUARDIAN_COMPANIONS:
@@ -3271,6 +3315,7 @@ for _new, _like in (("skeletal_dragon", "frost_dragon"), ("khajiit", "nigun"), (
                     ("quagoa_warlord", "quagoa"), ("rune_golem", "gargantua"), ("buser", "bafolk"),
                     ("evil_lord_envy", "evil_lord_wrath"), ("evil_lord_greed", "evil_lord_wrath"),
                     ("brain_eater", "elder_lich"), ("hell_steed", "hellhound"),
+                    ("kharzul", "ogre"), ("nyxara", "elder_lich"), ("vorghast", "evil_lord_wrath"),
                     *FAMILIAR_LOOKS.items()):
     ENTITY_ANIMS[_new] = ENTITY_ANIMS[_like]
 # v11.1: the NPCs redrawn in anime style (npcs.py) have legs under their skirts, and walk on them; the long robes
