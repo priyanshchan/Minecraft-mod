@@ -614,8 +614,12 @@ def _butt(w):
 
     GY = -13.72  # the gem's centre
     # stood on a corner (its long diagonal up the spear), a girdle of a second cube turned 45 degrees round it
-    on_corner = _euler(_rot_matrix(0, 0, -45) @ _rot_matrix(math.degrees(math.atan(1 / math.sqrt(2))), 0, 0)
-                       .T.T)
+    d = np.ones(3) / math.sqrt(3)
+    ax = np.cross(d, (0.0, 1.0, 0.0))
+    ax /= np.linalg.norm(ax)
+    th = math.acos(d[1])
+    K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+    on_corner = _euler(np.eye(3) + math.sin(th) * K + (1 - math.cos(th)) * K @ K)
     gem = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_O, inflate=-0.5, glow=True, rotation=on_corner)
     gem2 = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_Y, inflate=-0.56, glow=True, rotation=(0, 45, 0))
 
