@@ -1,14 +1,20 @@
 """A fourth arm of the unknown tier, beside Ragnarok, Yggdrasil and the Genesis Hammer: a finely painted 3D model
-(4 texels a unit) and its inventory icon.
+(4 texels a unit, finer still on the ravens' heads, the ridge and the floating runes) and its inventory icon.
 
   * Gungnir, Spear of the All-Father (polearm, fire): a long divine spear. Its head is a broad leaf-shaped blade
-    of white-gold sun-metal, stepped in two bevels to a bright edge, split by a molten-orange fuller in which
-    runes burn white-hot; two smaller swept-back wings flank its root. A socket collar of dark iron and gold
-    carved with Norse knotwork holds it, embers set in its flats; two ravens' heads with gold beaks reach out
-    from it under the blade's wings, their feathers folded down the collar, and a ring of floating rune-sparks
-    circles the head. The long shaft of dark ash-wood is inlaid with a spiral of gold,
-    bound with gold bands and burning rune rings, wrapped in leather at the grip, and ends in a gold butt-spike
-    under an ember gem.
+    of white-gold sun-metal, built up in steps: a bright outer bevel, a broad damascened flat, an inner flat
+    engraved with lines of burning runes, and a raised central ridge with a molten fuller sunk in it, runes
+    burning white-hot down the fuller and rune strokes glowing up the ridge's flanks. Two swept wings flank its
+    root, each a raised plate with a molten vein and engraved vanes, a gold rib running out into a spur and an
+    ember at the root. A socket collar of dark iron carved with gold knotwork between eight-pointed gold
+    flanges holds it, an ember set in a gold diamond on each flat; Huginn and Muninn reach out from it - ravens'
+    heads with gaping gold beaks, ember breath, burning eyes trailing flame, a ruff of feathers at the nape and
+    shaggy hackles - their wings folded down the collar's flats, gilded along the leading edge and smouldering
+    at the tips. A tilted ring of burning runes and ember motes hangs round the head. The long shaft of dark
+    ash-wood is inlaid with a spiral of gold wire, bound with eight-sided gold rings, carved knotwork sleeves
+    and burning rune rings; a gold ring hangs from it with an ember and a raven's feather as charms; the grip is
+    wound in raised turns of leather, and the butt is a knotwork ferrule with four gold talons clutching an
+    ember gem above a stepped gold spike.
 
 Built in weapons3d's weapon frame (the middle of the grip at the origin, up +Y, the flat of the blade facing
 +-X, its width along Z). Painting works in the weapon's own frame: `paint` hands every texel of a box's faces to
@@ -268,11 +274,107 @@ def rune_at(gx, gy, k):
     return 0 <= gx < 3 and 0 <= gy < 5 and g[gy][gx] == "X"
 
 
+
+def _euler(m):
+    """The rotation (rx, ry, rz), as _rot_matrix and the geometry take it, of the rotation matrix m."""
+    ay = math.asin(max(-1.0, min(1.0, -m[2, 0])))
+    ax = math.atan2(m[2, 1], m[2, 2])
+    az = math.atan2(m[1, 0], m[0, 0])
+    return (round(-math.degrees(ax), 3), round(math.degrees(ay), 3), round(-math.degrees(az), 3))
+
+
+# Elder-Futhark runes drawn as strokes on a 5 x 9 grid (x 0..4 rightwards, y 0..8 downwards): the floating glyphs
+GLYPHS = [
+    [((0, 0), (0, 8)), ((0, 0), (3, 2)), ((0, 3), (3, 5))],                     # ansuz
+    [((2, 0), (2, 8)), ((2, 0), (0, 2)), ((2, 0), (4, 2))],                     # tiwaz
+    [((2, 0), (2, 8)), ((2, 4), (0, 1)), ((2, 4), (4, 1))],                     # algiz
+    [((2, 0), (4, 3)), ((4, 3), (0, 8)), ((2, 0), (0, 3)), ((0, 3), (4, 8))],   # othala
+    [((0, 0), (0, 8)), ((0, 0), (3, 2)), ((3, 2), (0, 4)), ((0, 4), (3, 8))],   # raidho
+    [((3, 0), (1, 3)), ((1, 3), (3, 5)), ((3, 5), (1, 8))],                     # sowilo
+    [((0, 0), (0, 8)), ((0, 3), (3, 0)), ((0, 5), (4, 2))],                     # fehu
+    [((0, 1), (4, 7)), ((4, 1), (0, 7))],                                       # gebo
+]
+_GLYPH_CACHE = {}
+
+
+def glyph_cells(k):
+    """The grid cells the strokes of floating rune k pass through."""
+    k %= len(GLYPHS)
+    if k not in _GLYPH_CACHE:
+        cells = set()
+        for (x0, y0), (x1, y1) in GLYPHS[k]:
+            n = max(abs(x1 - x0), abs(y1 - y0))
+            for i in range(n + 1):
+                t = i / n if n else 0.0
+                cells.add((math.floor(x0 + (x1 - x0) * t + 0.5), math.floor(y0 + (y1 - y0) * t + 0.5)))
+        _GLYPH_CACHE[k] = cells
+    return _GLYPH_CACHE[k]
+
+
+def knotwork(x, y, per=6, seed=9):
+    """Norse interlace: two families of gold bands crossing on dark iron, each passing over and under in turn."""
+    u, v = (x + y) % per, (x - y) % per
+    on_a, on_b = u in (0, 1), v in (0, 1)
+    over_a = ((x + y) // per + (x - y) // per) % 2 == 0
+    if on_a and on_b:
+        return GOLD_L if over_a else GOLD
+    if on_a:
+        return GOLD_D if (v in (2, per - 1) and not over_a) else (GOLD_L if u == 0 else GOLD_M)
+    if on_b:
+        return GOLD_D if (u in (2, per - 1) and over_a) else (GOLD if v == 0 else GOLD_M)
+    return mix(IRON_D, IRON, _hash(x, y, seed))
+
+
+def octagon(w, y, size, inflate, seed):
+    """A gold ring of eight sides at height y (its centre): a square band and the same band turned 45 degrees."""
+    out = []
+    for k, rot in enumerate((None, (0, 45, 0))):
+        c = cbox(w, (0, y, 0), (size, 1, size), GOLD, inflate=inflate, rotation=rot)
+        H = 4
+
+        def fn(f, p, q, x, y_, c=c, k=k):
+            if f == "top":
+                return GOLD_L if (x + y_) % 3 else GOLD
+            if f == "bottom":
+                return GOLD_DD
+            if y_ == 0:
+                return GOLD_L
+            if y_ == H - 1:
+                return GOLD_DD
+            if (x + k) % 4 == 0:  # a ring of struck dots
+                return GOLD_D
+            return mix(GOLD_L, GOLD_M, x / max(1, getattr(c, f).w - 1)) if f in ("right", "front") else \
+                mix(GOLD, GOLD_D, x / max(1, getattr(c, f).w - 1))
+        paint(w, c, fn)
+        out.append(c)
+    return out
+
+
+def gold_ramp(f, u, x, y):
+    """Gold for a limb: lit along its top and first texel row, darkening towards its end."""
+    if f == "top" or y == 0:
+        return GOLD_L
+    if f == "bottom":
+        return GOLD_DD
+    return mix(GOLD, GOLD_D, 0.2 + 0.6 * u) if f in ("right", "front") else mix(GOLD_M, GOLD_DD, 0.2 + 0.6 * u)
+
+
+def raven_ramp(f, u, x, y):
+    """A raven's feather for a limb: blue-black, a sheen down its quill, an ember at its point."""
+    if u > 0.86:
+        return lit(MOLT_R)
+    if f == "top":
+        return RAVEN_S
+    if x == 1 or x == 2:
+        return mix(RAVEN_S, RAVEN, u)
+    return mix(RAVEN_L, RAVEN_D, u)
+
+
 # ------------------------------------------------------------------ the spear's measures
 YB, YT = 23.7, 32.4                # the leaf blade: its root and its point
 LEAF = [(0.0, 0.7), (0.1, 1.6), (0.23, 2.4), (0.37, 2.68), (0.52, 2.5), (0.68, 1.95), (0.85, 1.1), (1.0, 0.0)]
 SHAFT_LO, SHAFT_HI = -11.6, 19.8   # the ash-wood haft
-COLLAR_Y0, COLLAR_Y1 = 19.4, 23.4  # the socket collar
+COLLAR_Y0, COLLAR_Y1 = 19.3, 23.4  # the socket collar, flange to throat
 
 
 def leaf_hw(y, scale=1.0):
@@ -286,17 +388,21 @@ def leaf_hw(y, scale=1.0):
     return 0.0
 
 
+def ridge_hw(y):
+    """Half width of the raised central ridge, narrowing with the leaf to the point."""
+    return min(0.6, 0.42 * leaf_hw(y))
+
+
 def fuller_hw(y):
-    """Half width of the molten fuller: straight up the blade, then narrowing to a point."""
-    if y < YB + 0.5:
+    """Half width of the molten fuller sunk in the ridge: straight up the blade, then narrowing to a point."""
+    if y < YB + 0.45:
         return 0.0
-    if y < 29.0:
-        return 0.33
-    return max(0.0, 0.33 * (31.0 - y) / 2.0)
+    f = 0.38 if y < 29.4 else 0.38 * (31.3 - y) / 1.9
+    return max(0.0, min(f, ridge_hw(y) - 0.16))
 
 
 def ash_wood(f, p, x, y, spiral=True):
-    """Dark ash-wood: long grain, a faint sheen on the lit side, and a spiral of gold wire inlaid."""
+    """Dark ash-wood: long grain, a faint sheen on the lit side, and a spiral of gold wire inlaid in a groove."""
     if f == "top":
         return ASH_L
     if f == "bottom":
@@ -309,213 +415,452 @@ def ash_wood(f, p, x, y, spiral=True):
         col = shade(col, 1.12)
     if spiral:  # the wire winds round the haft: its phase runs on round the four faces and up
         perim = (SIDES.index(f) * 4 + x) / 16.0
-        ph = (perim + p[1] / 3.0) % 1.0
-        if ph < 0.1:
-            return GOLD_L if f in ("right", "front") else GOLD_M
+        ph = (perim + p[1] / 2.6) % 1.0
+        if ph < 0.07:
+            return GOLD_L if f in ("right", "front") else GOLD
+        if ph < 0.12:
+            return GOLD_M if f in ("right", "front") else GOLD_D
+        if ph < 0.16 or ph > 0.97:
+            return ASH_D  # the groove the wire is laid in
     return col
+
+
+def raven_wing(a, y):
+    """The folded wing of a raven on the collar's flat, in (a = distance out from the axis, height y): None outside
+    it, else (v down the wing 0..1, f across it from the leading edge 0..1, the wing's width there)."""
+    y_top, y_tip = 21.75, 17.3
+    v = (y_top - y) / (y_top - y_tip)
+    if v < 0 or v > 1:
+        return None
+    a_in = 1.2 - 0.85 * v ** 1.1
+    wd = 0.98 * (1 - v) ** 0.85 * math.sqrt(min(1.0, v / 0.2))
+    if wd <= 0 or a < a_in or a > a_in + wd:
+        return None
+    return v, (a - a_in) / wd, wd
+
+
+def side_wing(a, inset=0.0):
+    """The swept wing flanking the blade's root at distance a out from the axis: (y of its upper edge, of its
+    lower edge), inset by `inset` all round, or None."""
+    a0, a1 = 0.55, 4.3
+    sv = (a - a0) / (a1 - a0)
+    if sv < 0 or sv > 1:
+        return None
+    yup = 25.25 - 3.2 * sv ** 1.45 - inset
+    ylo = 23.25 - 1.2 * sv ** 0.7 + inset
+    if inset:
+        ylo += 0.25 * sv  # the raised plate runs out before the tip
+    return (yup, ylo) if yup > ylo else None
 
 
 # ------------------------------------------------------------------ Gungnir
 def gungnir():
     w = FineWeapon("gungnir", "polearm")
+    _haft(w)
+    _butt(w)
+    _collar(w)
+    for s in (-1, 1):
+        _raven(w, s)
+    _blade(w)
+    _rune_ring(w)
+    return w
 
+
+def _haft(w):
     # ---- the haft: dark ash-wood, a spiral of gold wire wound into it
     shaft = vbox(w, (-0.68, SHAFT_LO, -0.68), (1, int(SHAFT_HI - SHAFT_LO), 1), ASH, inflate=0.18)
-    paint(w, shaft, lambda f, p, q, x, y: ash_wood(f, p, x, y, spiral=not (-4.8 < p[1] < 4.8)))
+    paint(w, shaft, lambda f, p, q, x, y: ash_wood(f, p, x, y, spiral=not (-5.6 < p[1] < 5.3)))
 
-    # the grip: crossed straps of leather, a gold thread stitched along them
-    grip = vbox(w, (-0.8, -4.6, -0.8), (1, 9, 1), LEATHER, inflate=0.3)
+    # the grip: a leather core, wound round in seven raised turns of strap, gold wire in the gaps between them
+    core = vbox(w, (-0.76, -4.72, -0.76), (1, 9, 1), LEATHER, inflate=0.26)
 
-    def wrap(f, p, q, x, y):
+    def corecol(f, p, q, x, y):
         if f not in SIDES:
             return LEATHER_D
-        d = (x + y) % 6
-        col = LEATHER if d < 3 else shade(LEATHER, 0.82)
-        if d == 0:
-            col = LEATHER_D
-        elif d == 3:
-            col = LEATHER_L
-        elif d == 4 and y % 3 == 0:
-            col = GOLD_M
-        if f in ("left", "back"):
-            col = shade(col, 0.9)
-        return col
-    paint(w, grip, wrap)
+        return GOLD_M if (y + x // 2) % 5 == 0 else (LEATHER_D if y % 2 else shade(LEATHER, 0.7))
+    paint(w, core, corecol)
+    for i in range(7):
+        yy = -3.75 + i * 1.22
+        turn = cbox(w, (0, yy, 0), (2, 1, 2), LEATHER, inflate=-0.19, rotation=(7, 0, 11))
 
-    # gold bands
-    for i, y0 in enumerate((-11.8, -5.15, 4.15, 11.7, 17.2)):
-        band = vbox(w, (-0.88, y0, -0.88), (2, 1, 2), GOLD, inflate=-0.12)
-        paint(w, band, lambda f, p, q, x, y, band=band, i=i: (
-            GOLD_DD if f in SIDES and y == 2 else gold(f, x, y, getattr(band, f).w, getattr(band, f).h, i)))
+        def wrap(f, p, q, x, y, i=i):
+            if f == "top":
+                return LEATHER_L
+            if f == "bottom":
+                return LEATHER_D
+            col = mix(LEATHER_L, LEATHER, x / 7) if f in ("right", "front") else mix(LEATHER, LEATHER_D, x / 7)
+            if y == 0:
+                col = shade(col, 1.15)
+            elif y == 3:
+                col = LEATHER_D
+            if y == 1 and (x + i) % 3 == 0:
+                col = shade(col, 0.75)  # the stitching
+            return col
+        paint(w, turn, wrap)
 
-    # burning rune rings: dark iron sleeves on which runes glow white-hot over a molten bed
-    for i, y0 in enumerate((-9.1, 7.6, 14.2)):
-        rr = vbox(w, (-0.8, y0, -0.8), (2, 2, 2), IRON, inflate=-0.2)
+    # the grip's ends and the bands up the haft: eight-sided gold rings
+    for i, yc in enumerate((-5.05, 4.72, 17.3)):
+        octagon(w, yc, 2, -0.16 if i < 2 else -0.12, 50 + i)
 
-        def runes(f, p, q, x, y, i=i):
+    # carved knotwork sleeves: gold interlace on dark iron, an eight-sided gold rim beneath each
+    for i, y0 in enumerate((6.4, 13.6)):
+        kb = vbox(w, (-0.8, y0, -0.8), (2, 2, 2), IRON, inflate=-0.2)
+
+        def knot(f, p, q, x, y, i=i):
             if f not in SIDES:
                 return GOLD if f == "top" else GOLD_D
             if y == 0:
                 return GOLD_L
             if y == 7:
                 return GOLD_D
+            return knotwork(x + 2 * i + 1, y + 1, 6, 20 + i)
+        paint(w, kb, knot)
+        octagon(w, y0 + 0.04, 2, -0.31, 60 + i)
+
+    # burning rune rings: iron sleeves on which runes glow white-hot over a molten bed, rimmed in gold
+    for i, y0 in enumerate((-9.6, 9.9)):
+        rr = vbox(w, (-0.8, y0, -0.8), (2, 2, 2), IRON, inflate=-0.2)
+
+        def runes(f, p, q, x, y, i=i):
+            if f not in SIDES:
+                return GOLD if f == "top" else GOLD_D
+            if y in (0, 7):
+                return IRON_D
             gx, gy = x - 2, y - 2
-            k = i * 3 + SIDES.index(f)
+            k = i * 4 + SIDES.index(f) + 1
             if rune_at(gx, gy, k):
                 return lit(MOLT_W if gy in (1, 2, 3) else MOLT_Y)
-            if 0 <= gx < 3 and 0 <= gy < 5 and any(rune_at(gx + dx, gy + dy, k) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            if any(rune_at(gx + dx, gy + dy, k) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 return lit(MOLT_R)
             if y in (1, 6):
                 return lit(MOLT_D) if (x + i) % 2 else IRON_D
             return mix(IRON, IRON_M, _hash(x, y, i))
         paint(w, rr, runes)
+        for yc in (y0 + 0.02, y0 + 1.58):
+            c = cbox(w, (0, yc, 0), (2, 1, 2), GOLD, inflate=-0.34, rotation=(0, 45, 0))
+            gold_box(w, c, 70 + i)
 
-    # ---- the butt: an ember gem held in gold prongs between the ferrule and a cup, and a gold spike below
-    GY = -12.55  # the gem's centre
-    gem = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_O, inflate=-0.3, glow=True, rotation=(0, 45, 0))
+    # ---- a gold ring hung from the upper knotwork, an ember and a raven's feather dangling from it
+    RX, RY = 1.08, 12.82
+    staple = cbox(w, (0.86, 13.52, 0), (1, 1, 1), GOLD, inflate=-0.33)
+    gold_box(w, staple, 80)
+    ring = cbox(w, (RX, RY, 0), (2, 3, 3), GOLD, inflate=-0.88)
+
+    def ringcol(f, p, q, x, y):
+        if f not in SIDES_X:
+            return CLEAR
+        dy, dz = p[1] - RY, p[2]
+        r = math.hypot(dy, dz)
+        if r < 0.38 or r > 0.6:
+            return CLEAR
+        light = (dy - dz * (1 if f == "left" else -1)) / max(r, 1e-6)  # lit from the upper side
+        if r > 0.55 or r < 0.42:
+            return GOLD_D if light < 0 else GOLD
+        return GOLD_L if light > 0.3 else (GOLD if light > -0.4 else GOLD_M)
+    paint(w, ring, ringcol)
+    for zc in (-0.2, 0.2):
+        ln = cbox(w, (RX, RY - 0.62, zc), (1, 1, 1), GOLD, inflate=-0.37)
+        gold_box(w, ln, 81)
+    ember = cbox(w, (RX, RY - 1.08, -0.22), (1, 1, 1), MOLT_O, inflate=-0.2, glow=True, rotation=(45, 0, 0))
+
+    def embercol(f, p, q, x, y):
+        r = math.hypot(x - 1.5, y - 1.5) / 2.2
+        return lit(_ramp([(0, MOLT_W), (0.35, MOLT_Y), (0.7, MOLT_O), (1, MOLT_R)], r))
+    paint(w, ember, embercol)
+    FY0, FY1 = RY - 0.68, RY - 1.95  # the feather's quill end and its tip
+    feather = cbox(w, (RX, (FY0 + FY1) / 2, 0.3), (1, 2, 2), RAVEN, inflate=-0.38)
+
+    def feathercol(f, p, q, x, y):
+        if f not in SIDES_X:
+            return CLEAR
+        t = (FY0 - p[1]) / (FY0 - FY1)
+        if t < 0 or t > 1:
+            return CLEAR
+        zc = 0.27 + 0.12 * t * t
+        d = p[2] - zc
+        hw = 0.05 if t < 0.12 else 0.26 * math.sin(math.pi * min(1.0, (t - 0.05) / 0.98)) ** 0.7
+        if abs(d) > max(hw, 0.05):
+            return CLEAR
+        if abs(d) < 0.05:
+            return GOLD_L if t < 0.6 else GOLD  # the quill
+        if t > 0.82:
+            return lit(MOLT_O if t > 0.92 else MOLT_R)
+        return RAVEN_S if (y + (d > 0)) % 3 == 0 else (RAVEN_L if d < 0 else RAVEN)
+    paint(w, feather, feathercol)
+
+
+def _butt(w):
+    # ---- the butt: a knotwork ferrule, four gold talons clutching an ember gem, a stepped cap and spike
+    fer = vbox(w, (-0.9, -12.4, -0.9), (2, 1, 2), GOLD, inflate=-0.1)
+
+    def ferrule(f, p, q, x, y):
+        if f not in SIDES:
+            return GOLD_L if f == "top" else GOLD_DD
+        if y == 0:
+            return GOLD_L
+        if y == 3:
+            return GOLD_DD
+        k = (x + y) % 4 if y == 1 else (x - y) % 4
+        return GOLD_D if k == 0 else (GOLD_L if k == 1 and f in ("right", "front") else GOLD)
+    paint(w, fer, ferrule)
+    fl = cbox(w, (0, -12.55, 0), (2, 1, 2), GOLD, inflate=-0.2, rotation=(0, 45, 0))
+    gold_box(w, fl, 31)
+
+    GY = -13.72  # the gem's centre
+    gem = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_O, inflate=-0.28, glow=True, rotation=(0, 45, 0))
+    gem2 = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_Y, inflate=-0.38, glow=True, rotation=(45, 45, 0))
 
     def ember(f, p, q, x, y):
         r = math.hypot(x - 3.5, y - 3.5) / 4.6
-        return lit(_ramp([(0, MOLT_W), (0.28, MOLT_Y), (0.6, MOLT_O), (1, MOLT_D)], r))
+        if f in ("top", "bottom"):
+            return lit(MOLT_Y if r < 0.5 else MOLT_O)
+        facet = (x + y) % 4 == 0 or (x - y) % 4 == 0
+        col = _ramp([(0, MOLT_W), (0.3, MOLT_Y), (0.62, MOLT_O), (1, MOLT_D)], r)
+        return lit(shade(col, 0.86) if facet and r > 0.25 else col)
     paint(w, gem, ember)
-    for sx in (-1, 1):  # four slim prongs on the diagonals, between the gem's corners
+    paint(w, gem2, ember)
+    for sx in (-1, 1):  # the talons, on the diagonals: out and down from the flare, then curling in on the gem
         for sz in (-1, 1):
-            pr = cbox(w, (sx * 0.52, GY, sz * 0.52), (1, 2, 1), GOLD, inflate=-0.37)
-            gold_box(w, pr, 30 + sx + 2 * sz)
-    cup = vbox(w, (-0.75, GY - 1.15, -0.75), (2, 1, 2), GOLD, inflate=-0.25)
-    gold_box(w, cup, 21)
-    for k, (yy, infl, rot) in enumerate(((GY - 1.5, -0.14, None), (GY - 1.95, -0.26, (0, 45, 0)),
-                                         (GY - 2.35, -0.36, None))):
+            limb(w, (sx * 0.5, -12.62, sz * 0.5), [(sx * 0.5, -1, sz * 0.5), (-sx * 0.75, -1, -sz * 0.75)],
+                 1, 1, -0.08, 0.32, 0.04, gold_ramp)
+    cup = cbox(w, (0, -14.78, 0), (2, 1, 2), GOLD, inflate=-0.25, rotation=(0, 45, 0))
+    gold_box(w, cup, 32)
+    for k, (yy, infl, rot) in enumerate(((-15.22, -0.14, None), (-15.66, -0.26, (0, 45, 0)),
+                                         (-16.02, -0.35, None))):
         sp = cbox(w, (0, yy, 0), (1, 1, 1), GOLD, inflate=infl, rotation=rot)
         paint(w, sp, lambda f, p, q, x, y, k=k: GOLD_L if (x == 0 or f == "top") else
               mix(GOLD, GOLD_D, 0.3 * k + x / 6))
-    pt = cbox(w, (0, GY - 2.7, 0), (1, 1, 1), GOLD_L, inflate=-0.4, rotation=(45, 0, 45))
+    pt = cbox(w, (0, -16.25, 0), (1, 1, 1), GOLD_L, inflate=-0.4, rotation=(45, 0, 45))
     gold_box(w, pt, 25)
 
-    # ---- the socket collar: dark iron carved with gold knotwork, gold rings above and below
-    low = vbox(w, (-1.1, COLLAR_Y0, -1.1), (3, 1, 3), GOLD, inflate=-0.4)
-    gold_box(w, low, 41)
-    col = vbox(w, (-1.3, COLLAR_Y0 + 0.65, -1.3), (3, 3, 3), IRON, inflate=-0.2)
+
+def _collar(w):
+    # ---- the socket collar: dark iron carved with gold knotwork between eight-pointed gold flanges
+    octagon(w, COLLAR_Y0 + 0.15, 3, -0.35, 41)
+    col = vbox(w, (-1.3, COLLAR_Y0 + 0.3, -1.3), (4, 4, 4), IRON, inflate=-0.7)  # y 19.6 .. 22.2
 
     def knot(f, p, q, x, y):
-        if f == "top" or f == "bottom":
+        if f in ("top", "bottom"):
             return IRON_D
         if y <= 0:
             return GOLD_L
         if y == 1:
             return GOLD_M
-        if y >= 11:
+        if y >= 15:
+            return GOLD_DD
+        if y == 14:
             return GOLD_D
-        if y == 10:
+        if y == 13 or y == 2:
             return IRON_D
-        yy = y - 2
-        if f in SIDES_X and 4 <= x <= 7 and 2 <= yy <= 5:  # an ember set in the knotwork
-            r = math.hypot(x - 5.5, yy - 3.5)
-            return lit(MOLT_W if r < 0.8 else MOLT_Y if r < 1.5 else MOLT_O)
-        u, v = (x + yy) % 6, (x - yy) % 6
-        on_a, on_b = u in (0, 1), v in (0, 1)
-        over_a = ((x + yy) // 6 + (x - yy) // 6) % 2 == 0
-        if on_a and on_b:
-            return GOLD_L if over_a else GOLD
-        if on_a:
-            near_b = (x - yy) % 6 in (2, 5)
-            return GOLD_D if (near_b and not over_a) else (GOLD_L if u == 0 else GOLD_M)
-        if on_b:
-            near_a = (x + yy) % 6 in (2, 5)
-            return GOLD_D if (near_a and over_a) else (GOLD if v == 0 else GOLD_M)
-        return mix(IRON_D, IRON, _hash(x, y, 9))
+        return knotwork(x + 1, y - 3, 8, 9)
     paint(w, col, knot)
-    top = vbox(w, (-1.1, COLLAR_Y1 - 0.75, -1.1), (3, 1, 3), GOLD, inflate=-0.4)
-    gold_box(w, top, 42)
-    neck = vbox(w, (-0.62, COLLAR_Y1 - 0.1, -0.62), (2, 1, 2), GOLD, inflate=-0.38)
-    gold_box(w, neck, 43)
+    octagon(w, 22.35, 3, -0.35, 42)
+    th = cbox(w, (0, 22.8, 0), (2, 1, 2), GOLD, inflate=-0.2)  # the throat, stepping in to the blade
+    gold_box(w, th, 43)
+    th2 = cbox(w, (0, 23.4, 0), (2, 1, 2), GOLD, inflate=-0.27, rotation=(0, 45, 0))
+    gold_box(w, th2, 44)
 
-    # ---- the ravens, Huginn and Muninn: their heads reach out from the collar under the blade's wings
-    for s in (-1, 1):
-        neck = cbox(w, (0, 21.75, s * 1.45), (1, 1, 1), RAVEN, inflate=-0.08)
-        paint(w, neck, lambda f, p, q, x, y: RAVEN_S if (x + y) % 3 == 0 else RAVEN if y else RAVEN_L)
-        hc = (0, 22.05, s * 2.15)
-        head = cbox(w, hc, (1, 1, 1), RAVEN, inflate=0.02)
+    # an ember set in each flat, in a diamond of gold
+    for xs in (-1, 1):
+        bz = cbox(w, (xs * 1.36, 20.9, 0), (1, 2, 2), GOLD, inflate=-0.35, rotation=(45, 0, 0))
+        paint(w, bz, lambda f, p, q, x, y: GOLD_L if (x == 0 or y == 0) else (GOLD_DD if (x == 7 or y == 7)
+                                                                                else GOLD))
+        gm = cbox(w, (xs * 1.45, 20.9, 0), (1, 1, 1), MOLT_O, inflate=-0.08, glow=True, rotation=(45, 0, 0))
 
-        def rhead(f, p, q, x, y, s=s):
-            if f == "top":
-                return RAVEN_L if (x + y) % 2 else RAVEN_S
-            if f == "bottom":
+        def gemcol(f, p, q, x, y):
+            r = math.hypot(p[1] - 20.9 - 0.08, p[2] - 0.08) / 0.62
+            return lit(_ramp([(0, MOLT_W), (0.3, MOLT_Y), (0.65, MOLT_O), (1, MOLT_D)], r))
+        paint(w, gm, gemcol)
+
+
+def _raven(w, s):
+    """Huginn (s = 1) or Muninn (s = -1): a raven's head reaching out from the collar along s*Z, beak cawing
+    and an eye burning, its wings folded down the collar's flats."""
+    SC = (0, 21.6, s * 2.55)  # the skull's centre
+    EY, EZ = 21.78, 2.95      # the eye: its height and distance out
+
+    neck = cbox(w, (0, 21.15, s * 1.58), (2, 2, 1), RAVEN, inflate=-0.2)
+
+    def neckcol(f, p, q, x, y):
+        if f == "bottom":
+            return RAVEN_D
+        if f == "top":
+            return RAVEN_L
+        row = int((21.95 - p[1]) / 0.3)
+        k = (x + row) % 3
+        return RAVEN_S if k == 0 and row % 2 == 0 else (RAVEN_D if k == 2 else RAVEN)
+    paint(w, neck, neckcol)
+
+    skull = cbox(w, SC, (3, 3, 3), RAVEN, inflate=-0.7)  # 1.6 across, painted 12 texels a side
+
+    def skullcol(f, p, q, x, y):
+        a = abs(p[2])
+        if f == "top":
+            k = (x + y // 2) % 4
+            return RAVEN_S if k == 0 else (RAVEN_L if k == 2 else RAVEN)
+        if f == "bottom":
+            return RAVEN_D
+        front = (f == "back") if s > 0 else (f == "front")
+        if f in SIDES_Z:
+            if not front:
+                return RAVEN_D if y % 3 == 2 else RAVEN
+            # the face: dark bristles round the beak's root, gold where the beak is set
+            if abs(p[0]) < 0.42 and abs(p[1] - 21.5) < 0.4:
+                return GOLD_D
+            return RAVEN_D if (x + y) % 2 else RAVEN
+        d = math.hypot(p[1] - EY, a - EZ)
+        if d < 0.09:
+            return lit(MOLT_W)
+        if d < 0.18:
+            return lit(MOLT_Y)
+        if d < 0.27:
+            return lit(MOLT_O)
+        if d < 0.34:
+            return GOLD_D
+        # a wisp of flame trailing back from the eye
+        if EZ - 0.95 < a < EZ - 0.3 and abs(p[1] - (EY + 0.22 * (EZ - 0.3 - a))) < 0.07:
+            return lit(MOLT_R if a < EZ - 0.6 else MOLT_O)
+        # the brow, a hard dark line slanting down to the beak
+        if 0 < p[1] - EY - 0.2 - 0.25 * (a - EZ) < 0.12 and a > EZ - 0.55:
+            return RAVEN_D
+        # small feathers laid back over the head in scallops, a blue sheen on the crown
+        row = int((22.4 - p[1]) / 0.27)
+        ph = (a * 3.7 + 0.5 * (row % 2)) % 1.0
+        if ph < 0.18:
+            return RAVEN_D
+        if ph > 0.75 and p[1] > 21.5:
+            return RAVEN_S
+        return mix(RAVEN_L, RAVEN, min(1.0, (22.4 - p[1]) / 1.4))
+    paint(w, skull, skullcol)
+
+    # the beak: gold, heavy at the root and hooked down at its point, the lower mandible gaping beneath it
+    limb(w, (0, 21.6, s * 3.22), [(0, -0.1, s * 1.0), (0, -0.62, s * 0.8)], 1, 1, -0.05, 0.4, 0.04,
+         lambda f, u, x, y: GOLD_L if (f == "top" or y == 0) else (GOLD_DD if (f == "bottom" or y == 3)
+                                                                  else mix(GOLD, GOLD_D, u)))
+    limb(w, (0, 21.15, s * 3.12), [(0, -0.42, s * 1.0)], 1, 1, -0.12, 0.3, 0.06,
+         lambda f, u, x, y: GOLD_D if f == "bottom" else (GOLD if y == 0 else GOLD_M))
+    maw = cbox(w, (0, 21.3, s * 3.42), (1, 1, 1), MOLT_Y, inflate=-0.31, glow=True)
+    paint(w, maw, lambda f, p, q, x, y: lit(MOLT_W if 1 <= x <= 2 and 1 <= y <= 2 else MOLT_O))
+
+    # head feathers: a ruff of three swept back from the nape, two hackles hanging shaggy at the throat
+    for xk, up in ((-0.42, 0.15), (0.0, 0.45), (0.42, 0.15)):
+        limb(w, (xk, 22.05, s * 2.05), [(xk * 0.9, up, -s * 1.0)], 2, 1, -0.22, 0.28, 0.02, raven_ramp)
+    for xk in (-0.3, 0.3):
+        limb(w, (xk, 21.0, s * 2.65), [(xk * 0.5, -1.0, s * 0.4)], 1, 1, -0.18, 0.3, 0.02, raven_ramp)
+
+    # the wings, folded down the collar's flats: a plate of long primaries, the coverts layered over it
+    for xs in (-1, 1):
+        x0 = 1.3 if xs > 0 else -1.54
+        plate = vbox(w, (x0, 17.1, 0.2 if s > 0 else -2.44), (1, 6, 3), RAVEN, inflate=-0.38)
+
+        def primaries(f, p, q, x, y):
+            if f not in SIDES_X:
+                return CLEAR
+            a = abs(p[2])
+            r = raven_wing(a, p[1])
+            if r is None:
+                return CLEAR
+            v, fr, wd = r
+            e_out = (1 - fr) * wd  # distance to the trailing edge
+            if fr * wd < 0.2 and v < 0.78:
+                return GOLD_L if v < 0.35 else GOLD  # the leading edge, gilded
+            if e_out < 0.2:
+                if (p[1] * 2.6) % 1.0 < 0.38:
+                    return CLEAR  # notches between the feather tips
+                return lit(MOLT_R if v > 0.3 else MOLT_D)  # the tips smouldering
+            if v > 0.93:
+                return lit(MOLT_O)
+            k = fr * 4
+            if k % 1.0 < 0.17:
+                return RAVEN_D  # between two feathers
+            if 0.45 < k % 1.0 < 0.62:
+                return RAVEN_S  # the quill's sheen
+            return mix(RAVEN_L, RAVEN, min(1.0, v * 1.3)) if int(k) % 2 else mix(RAVEN, RAVEN_D, v * 0.6)
+        paint(w, plate, primaries)
+
+        x1 = 1.52 if xs > 0 else -1.72
+        cov = vbox(w, (x1, 19.6, 0.85 if s > 0 else -2.05), (1, 3, 2), RAVEN, inflate=-0.4)
+
+        def coverts(f, p, q, x, y):
+            if f not in SIDES_X:
+                return CLEAR
+            a = abs(p[2])
+            r = raven_wing(a, p[1])
+            if r is None:
+                return CLEAR
+            v, fr, wd = r
+            v_cut = 0.42 - 0.05 * math.cos(a * 2 * math.pi / 0.42)  # scalloped at the bottom
+            if v > v_cut:
+                return CLEAR
+            if fr * wd < 0.18:
+                return GOLD_L
+            row = int(v / 0.11)
+            ph = (a / 0.36 + 0.5 * (row % 2)) % 1.0
+            vv = (v / 0.11) % 1.0
+            if vv > 0.78 or ph < 0.12:
                 return RAVEN_D
-            if f in SIDES_X:
-                ex = 2 if s > 0 else 1  # the burning eye, near the beak
-                ex = 3 - ex if f == "left" else ex
-                if y == 1 and x == ex:
-                    return lit(MOLT_W)
-                if (y == 1 and abs(x - ex) == 1) or (y in (0, 2) and x == ex):
-                    return lit(MOLT_O) if y == 1 else RAVEN_D
-                return RAVEN_S if (x * 3 + y) % 5 == 0 else (RAVEN_L if y == 0 else RAVEN)
-            return RAVEN
-        paint(w, head, rhead)
-        # a ruff of feathers at the back of the head, swept back towards the haft
-        ruff = cbox(w, (0, 22.4, s * 1.75), (1, 1, 1), RAVEN, inflate=-0.18, rotation=(s * 40, 0, 0))
-        paint(w, ruff, lambda f, p, q, x, y: RAVEN_S if y == 0 else RAVEN_D if y == 3 else RAVEN)
-        # the beak: gold, heavy at the root, hooked down to its point
-        limb(w, (0, 22.0, s * 2.5), [(0, -0.05, s * 1.0), (0, -0.55, s * 0.85)], 1, 1, -0.12, 0.36, 0.04,
-             lambda f, u, x, y: GOLD_L if (f == "top" or y == 0) else mix(GOLD, GOLD_D, u))
-        # wing feathers folded along the collar's flats beneath each head
-        for xs in (-1, 1):
-            wing = vbox(w, (xs * 1.2 - 0.25, 19.9, 0.3 if s > 0 else -2.3), (1, 3, 2), RAVEN, inflate=-0.35)
+            return RAVEN_S if vv < 0.3 else (RAVEN_L if ph < 0.5 else RAVEN)
+        paint(w, cov, coverts)
 
-            def feathers(f, p, q, x, y, s=s):
-                if f not in SIDES_X:
-                    return CLEAR
-                a = abs(p[2]) - 0.35  # out from the axis
-                sv = a / 1.9
-                if sv < 0 or sv > 1:
-                    return CLEAR
-                ytop = 22.3 - 0.2 * sv
-                fz = (sv * 4) % 1.0  # which feather
-                ybot = 21.35 - 1.2 * sv ** 0.8 - 0.4 * (1 - fz)
-                if p[1] > ytop or p[1] < ybot:
-                    return CLEAR
-                if p[1] > ytop - 0.24:
-                    return GOLD_L if sv < 0.5 else GOLD
-                if fz < 0.16:
-                    return RAVEN_D
-                t = min(1.0, (ytop - p[1]) * 0.8)
-                return mix(RAVEN_S, RAVEN, t) if int(sv * 4) % 2 else mix(RAVEN_L, RAVEN, t)
-            paint(w, wing, feathers)
 
-    # ---- the swept-back wings flanking the blade's root
+def _blade(w):
+    # ---- the swept wings flanking the blade's root: a bright plate, a raised plate with a molten vein along
+    # it, a gold rib along the top running out into a spur, an ember at the root
     for s in (-1, 1):
-        lug = vbox(w, (-0.2, 21.9, 0.5 if s > 0 else -4.9), (1, 4, 5), SUN, inflate=-0.3)
+        lug = vbox(w, (-0.15, 21.8, 0.5 if s > 0 else -4.8), (1, 4, 5), SUN, inflate=-0.35)
 
         def lugcol(f, p, q, x, y):
             if f not in SIDES_X:
                 return CLEAR
-            a = abs(p[2]) - 0.55
-            sv = a / 3.75
-            if sv < 0 or sv > 1:
+            r = side_wing(abs(p[2]))
+            if r is None or not (r[1] <= p[1] <= r[0]):
                 return CLEAR
-            yup = 25.15 - 3.1 * sv ** 1.5
-            ylo = 23.25 - 1.15 * sv ** 0.7
-            if p[1] > yup or p[1] < ylo:
-                return CLEAR
-            e = min(yup - p[1], p[1] - ylo)
-            mid = (yup + ylo) / 2
+            e = min(r[0] - p[1], p[1] - r[1])
             if e < 0.2:
-                return SUN_W if p[1] > mid else SUN_M
-            if abs(p[1] - mid) < 0.16 and 0.08 < sv < 0.85:
-                return lit(MOLT_O if sv > 0.6 else MOLT_Y)
-            if e < 0.42:
-                return SUN_L
-            return mix(SUN, SUN_D, 0.25 + 0.35 * sv)
+                return SUN_W if p[1] > (r[0] + r[1]) / 2 else SUN_M
+            return mix(SUN_L, SUN, min(1.0, (e - 0.2) / 0.3))
         paint(w, lug, lugcol)
+        lug2 = vbox(w, (-0.3, 22.0, 0.5 if s > 0 else -4.6), (1, 4, 5), SUN, inflate=-0.2)
 
-    # ---- the leaf blade: an outer plate of bright bevel, an inner thicker plate, an edge strip round it
-    for inner in (False, True):
-        sc = 0.62 if inner else 1.0
-        t_x = 1 if not inner else 1
-        infl = -0.33 if not inner else -0.22
-        plate = vbox(w, (-0.5 - infl, YB - 0.1, -3.1), (t_x, 10, 7), SUN, inflate=infl)
+        def lug2col(f, p, q, x, y):
+            if f not in SIDES_X:
+                return CLEAR
+            a = abs(p[2])
+            r = side_wing(a, 0.28)
+            if r is None or not (r[1] <= p[1] <= r[0]) or a > 3.7:
+                return CLEAR
+            yup, ylo = r
+            mid = (yup + ylo) / 2
+            if p[1] - ylo < 0.16 or yup - p[1] < 0.16 or a > 3.55:
+                return SUN_D if p[1] < mid else SUN_W  # the step down to the outer plate
+            if abs(p[1] - mid) < 0.13 and a > 0.8:
+                return lit(MOLT_W if a < 1.6 else (MOLT_Y if a < 2.6 else MOLT_O))
+            if abs(p[1] - mid) < 0.24 and a > 0.8:
+                return lit(MOLT_R)
+            # vanes engraved slanting back from the vein, like a feather's
+            ph = ((a + abs(p[1] - mid) * 1.3) / 0.45) % 1.0
+            if ph < 0.18:
+                return SUN_D
+            return mix(SUN_L, SUN_M, 0.3 + 0.4 * (a / 3.7))
+        paint(w, lug2, lug2col)
+        for a0, a1 in ((0.65, 2.4), (2.4, 4.3)):
+            ya, yb = side_wing(a0)[0] - 0.05, side_wing(min(a1, 4.29))[0] - 0.05
+            rib = seg(w, (0, ya, s * a0), (0, yb, s * a1), 1, GOLD, inflate=-0.32, extra=0.2)
+            paint(w, rib, lambda f, p, q, x, y: GOLD_L if (f == "top" or x == 0) else
+                  (GOLD_D if f == "bottom" else GOLD))
+        gm = cbox(w, (0, 23.78, s * 0.98), (1, 1, 1), MOLT_O, inflate=-0.14, glow=True, rotation=(45, 0, 0))
+        paint(w, gm, lambda f, p, q, x, y: lit(MOLT_W if 1 <= x <= 2 and 1 <= y <= 2 else MOLT_Y if
+                                               (x in (0, 3)) == (y in (0, 3)) else MOLT_O))
 
-        def leafcol(f, p, q, x, y, sc=sc, inner=inner):
+    # ---- the leaf blade, in steps: a bright outer bevel, a broader flat, an inner flat engraved with runes,
+    # and the raised ridge down its heart with the molten fuller sunk in it
+    plates = ((1.0, -0.35, (-0.15, YB - 0.1, -3.1), (1, 10, 7)),
+              (0.74, -0.25, (-0.25, YB - 0.05, -2.25), (1, 10, 5)),
+              (0.46, -0.15, (-0.35, YB, -1.35), (1, 9, 3)))
+    for level, (sc, infl, lo, size) in enumerate(plates):
+        plate = vbox(w, lo, size, SUN, inflate=infl)
+
+        def leafcol(f, p, q, x, y, sc=sc, level=level):
             if f not in SIDES_X:
                 return CLEAR
             hw = leaf_hw(p[1], sc)
@@ -524,30 +869,87 @@ def gungnir():
                 return CLEAR
             e = hw - d
             t = (p[1] - YB) / (YT - YB)
-            fh = fuller_hw(p[1])
-            if d < fh + 0.32 and fh > 0:  # heat bleeding out of the fuller into the metal
-                return lit(mix(MOLT_O, SUN_L, (d - fh) / 0.32 * 0.6 + 0.2))
-            n = _vnoise(p[1] * 1.3, p[2] * 1.3, 0, 5)
+            n = _vnoise(p[1] * 1.3, p[2] * 1.3, level, 5)
             sheen = max(0.0, 1 - abs((p[1] - YB) - 1.6 * p[2] * (1 if f == "left" else -1) - 3.2) / 1.1)
-            if not inner:  # the outer bevel: bright, brightest at the very edge
+            heat = max(0.0, 1 - t / 0.22)  # the root still glowing from the forge
+            if level == 0:  # the outer bevel: bright, brightest at the very edge
                 if e < 0.14:
                     return SUN_W
-                col = mix(SUN_W, SUN_L, min(1.0, e / 0.5))
-                col = mix(col, SUN, 0.25 * t)
-                return shade(mix(col, SUN_W, 0.5 * sheen), 0.98 + 0.04 * n)
-            def out(dy, dz):  # whether a texel this far off lies outside the inner plate
+                col = mix(SUN_W, SUN_L, min(1.0, e / 0.45))
+                col = mix(col, SUN, 0.3 * t)
+                col = shade(mix(col, SUN_W, 0.5 * sheen), 0.98 + 0.04 * n)
+                return lit(mix(col, MOLT_Y, 0.55 * heat)) if heat > 0.45 and e > 0.2 else col
+
+            def out(dy, dz):  # whether a texel this far off lies outside this plate
                 return abs(p[2] + dz) > leaf_hw(p[1] + dy, sc)
             near = [(0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25)]
             if any(out(dy, dz) for dy, dz in near):
-                return SUN_D if f == "left" else SUN_M  # the step down to the bevel
+                return SUN_D if f == "left" else SUN_M  # the step down to the plate below
             if any(out(2 * dy, 2 * dz) for dy, dz in near):
                 return SUN_W  # its lit lip
-            # the flat: rich gold-white, lighter towards the ridge by the fuller
-            k = min(1.0, (d - fh) / max(0.2, hw - fh))
-            col = mix(SUN_L, SUN_M, 0.1 + 0.6 * k)
+            if level == 1:  # the broad flat: a damascened ripple, an engraved line following the step
+                if abs(e - 0.62) < 0.1 and t < 0.9:
+                    return SUN_D
+                wave = _vnoise(p[1] * 2.2 + d * 3.0, d * 2.0, 3, 8)
+                col = mix(SUN_L, SUN_M, 0.15 + 0.5 * wave)
+                return shade(mix(col, SUN_W, 0.4 * sheen), 0.98 + 0.04 * n)
+            # the inner flat: an engraved line of runes burning along each side of the ridge
+            rw = ridge_hw(p[1])
+            g = d - rw - 0.16  # out from the ridge's foot
+            k = int((p[1] - YB - 0.5) * 4)  # texel rows up the blade
+            if 0 <= k and p[1] < 30.6:
+                if 0 <= g < 0.26:
+                    gx = 0 if g < 0.13 else 1
+                    cell, gy = divmod(k, 7)
+                    if gy < 5 and rune_at(gx if f == "left" else 1 - gx, gy, cell + (p[2] > 0) * 3 + 1):
+                        return lit(MOLT_Y)
+                    if gy >= 5 and gx == 0:
+                        return lit(MOLT_R) if gy == 5 else SUN_D
+                    return SUN_M if gx == 0 else SUN_D
+                if -0.12 < g < 0:
+                    return SUN_D  # the groove the runes are cut in
+            col = mix(SUN_L, SUN_M, 0.1 + 0.5 * min(1.0, e / 0.8))
             col = mix(col, SUN_W, 0.45 * sheen)
             return shade(col, 0.98 + 0.04 * n)
         paint(w, plate, leafcol)
+
+    # the raised ridge, the fuller sunk in it: 1.2 thick, painted at 8 texels across
+    ridge = vbox(w, (-0.6, YB + 0.05, -0.6), (2, 9, 2), SUN, inflate=-0.4)  # y 23.75 .. 31.95
+
+    def ridgecol(f, p, q, x, y):
+        rw = ridge_hw(p[1])
+        if f in ("top",):
+            return CLEAR
+        if f == "bottom":
+            return SUN_D
+        if f in SIDES_Z:  # its flanks, seen past the plates: rune strokes burning in a line up them
+            if rw < 0.56:
+                return CLEAR
+            k = int((p[1] - YB) * 4.4)
+            xo = x if x < 4 else 7 - x  # 0 at the outside
+            if xo == 0 and k % 6 in (1, 2, 3):
+                return lit(MOLT_Y)
+            if xo == 1 and k % 6 == 2:
+                return lit(MOLT_O)
+            return SUN_M if xo < 2 else SUN_D
+        d = abs(p[2])
+        if d > rw:
+            return CLEAR
+        fh = fuller_hw(p[1])
+        if fh <= 0.05 or d > fh:  # the ridge's rails, catching the light, shadowed down into the fuller
+            if d > fh + 0.15 or fh <= 0.05:
+                return SUN_W if p[2] * (1 if f == "left" else -1) > 0 else SUN_L
+            return SUN_D
+        # the fuller: molten metal with runes burning white-hot in it
+        k = int((31.0 - p[1]) * 36 / 8.2)  # texel rows down from near the top
+        cell, gy = divmod(k - 2, 7)
+        gx = x - 3 if f == "left" else 4 - x
+        if 0 <= cell < 4 and gy < 5 and 0 <= gx < 3 and rune_at(gx, gy, cell * 2 + (f == "left")):
+            return lit(MOLT_W)
+        if d > fh - 0.12:
+            return lit(MOLT_R)
+        return lit(MOLT_O if (x + k) % 5 else MOLT_Y)
+    paint(w, ridge, ridgecol)
 
     # the edge: thin bright strips round the leaf, meeting at the point
     pts = [(YB + t * (YT - YB), h) for t, h in LEAF]
@@ -559,54 +961,38 @@ def gungnir():
             paint(w, e, lambda f, p, q, x, y: SUN_W if f in SIDES_X or f == "top" else SUN_L)
     w.tip = (0.0, YT, 0.0)
 
-    # the molten fuller, a white-hot seam in its heart and runes burning in it
-    fl = vbox(w, (-0.33, YB + 0.4, -0.33), (1, 7, 1), MOLT_O, inflate=-0.17, glow=True)  # up to y 31.0
 
-    def fuller(f, p, q, x, y):
-        fh = fuller_hw(p[1])
-        if f in ("top", "bottom"):
-            return CLEAR
-        if f in SIDES_Z:
-            return CLEAR if fh < 0.3 else lit(MOLT_R)
-        if abs(p[2]) > fh or fh <= 0:
-            return CLEAR
-        k = int((YB + 0.4 + 6.66 - p[1]) * 4)  # texel rows from the top of the fuller
-        gy = (k - 5) % 7
-        cell = (k - 5) // 7
-        if 0 <= cell < 3 and gy < 5 and rune_at(x if f == "left" else 3 - x, gy, cell * 2 + (f == "left")):
-            return lit(MOLT_W)
-        edge = abs(p[2]) > fh - 0.12
-        return lit(MOLT_R if edge else (MOLT_O if (x + k) % 5 else MOLT_Y))
-    paint(w, fl, fuller)
+def _rune_ring(w):
+    # ---- a tilted ring of burning runes hanging in the air round the head, ember motes drifting between them
+    centre = np.array((0.0, 27.5, 0.0))
+    tilt = _rot_matrix(16, 0, 9)
+    R = 3.85
+    for i in range(6):
+        a = math.radians(i * 60 + 20)
+        pos = tilt @ np.array((R * math.cos(a), 0.0, R * math.sin(a))) + centre
+        orient = tilt @ _rot_matrix(0, 90 - math.degrees(a), 0)
+        g = cbox(w, tuple(pos), (2, 3, 1), MOLT_O, inflate=-0.42, glow=True, rotation=_euler(orient))
+        cells = glyph_cells([0, 3, 1, 4, 2, 5][i])
 
-    # ---- the ring of rune-sparks floating round the head
-    for i in range(10):
-        a = math.radians(i * 36 + 8)
-        r = 3.75 + 0.25 * math.sin(i * 1.7)
-        cy = 27.4 + 0.9 * math.sin(a) + 0.3 * math.cos(i * 2.3)
-        c = (r * math.cos(a), cy, r * math.sin(a))
-        if i % 2 == 0:  # a burning rune hanging in the air, turned to face outwards
-            tile = cbox(w, c, (1, 2, 1), MOLT_O, inflate=-0.1, glow=True,
-                        rotation=(0, round(90 - math.degrees(a), 2), 0))
-
-            def tilecol(f, p, q, x, y, i=i):
-                if f not in SIDES_Z:
-                    return CLEAR
-                gx = (x if f == "front" else 3 - x) - 1
-                k = i // 2 + 2
-
-                def stroke(gx, y):
-                    return 0 <= y < 8 and rune_at(gx, min(4, y * 5 // 8), k)
-                if stroke(gx, y):
-                    return lit(MOLT_W if y % 7 else MOLT_Y)
-                if any(stroke(gx + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                    return lit(MOLT_O)
+        def glyph(f, p, q, x, y, cells=cells):
+            if f not in SIDES_Z:
                 return CLEAR
-            paint(w, tile, tilecol)
-        else:  # an ember mote
-            em = cbox(w, c, (1, 1, 1), MOLT_Y, inflate=-0.34, glow=True, rotation=(45, i * 20, 45))
-            paint(w, em, lambda f, p, q, x, y: lit(MOLT_W if 1 <= x <= 2 and 1 <= y <= 2 else MOLT_Y))
-    return w
+            gx = (x if f == "front" else 7 - x) - 2
+            gy = y - 2
+            if (gx, gy) in cells:
+                return lit(MOLT_W if 1 <= gy <= 7 else MOLT_Y)
+            if any((gx + dx, gy + dy) in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                return lit(MOLT_O)
+            return CLEAR
+        paint(w, g, glyph)
+    for i in range(8):
+        a = math.radians(i * 45 + 48 + 9 * math.sin(i * 2.1))
+        r = R + 0.35 * math.sin(i * 1.7)
+        pos = tilt @ np.array((r * math.cos(a), 0.3 * math.cos(i * 2.3), r * math.sin(a))) + centre
+        big = i % 2 == 0
+        em = cbox(w, tuple(pos), (1, 1, 1), MOLT_Y, inflate=-0.36 if big else -0.41, glow=True,
+                  rotation=(45, i * 20, 45))
+        paint(w, em, lambda f, p, q, x, y: lit(MOLT_W if 1 <= x <= 2 and 1 <= y <= 2 else MOLT_Y))
 
 
 # ------------------------------------------------------------------ icon
