@@ -613,8 +613,11 @@ def _butt(w):
     gold_box(w, fl, 31)
 
     GY = -13.72  # the gem's centre
-    gem = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_O, inflate=-0.22, glow=True, rotation=(0, 45, 0))
-    gem2 = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_Y, inflate=-0.3, glow=True, rotation=(45, 45, 0))
+    # stood on a corner (its long diagonal up the spear), a girdle of a second cube turned 45 degrees round it
+    on_corner = _euler(_rot_matrix(0, 0, -45) @ _rot_matrix(math.degrees(math.atan(1 / math.sqrt(2))), 0, 0)
+                       .T.T)
+    gem = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_O, inflate=-0.5, glow=True, rotation=on_corner)
+    gem2 = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_Y, inflate=-0.56, glow=True, rotation=(0, 45, 0))
 
     def ember(f, p, q, x, y):
         r = math.hypot(x - 3.5, y - 3.5) / 4.6
@@ -628,7 +631,7 @@ def _butt(w):
     for sx in (-1, 1):  # the talons, on the diagonals: out from the flare round the gem's girth, in under it
         for sz in (-1, 1):
             d = np.array((sx, 0.0, sz)) / math.sqrt(2)
-            pts = [d * 0.62 + (0, -12.7, 0), d * 1.0 + (0, -13.45, 0), d * 0.62 + (0, -14.3, 0)]
+            pts = [d * 0.6 + (0, -12.7, 0), d * 0.86 + (0, -13.6, 0), d * 0.42 + (0, -14.45, 0)]
             for k in range(2):
                 tal = seg(w, pts[k], pts[k + 1], 1, GOLD, inflate=-0.35, extra=0.0)
                 paint(w, tal, lambda f, p, q, x, y, k=k: GOLD_DD if (y == 2 and k == 0) else
