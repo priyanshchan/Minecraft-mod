@@ -678,9 +678,11 @@ def pauldron(p, part, sgn, seed):
     for fc in dome.sides:
         band(fc, fc.h - 5, 5, motif="diamond", gem=STAR_V)
         fc.hline(0, VOID_L)
-    for fc in (dome.front, dome.back, dome.right if sgn == 1 else dome.left):
-        crack(fc, 4, 0, 9, 8, seed + 4)
-        crack(fc, 9, 8, 7, 10, seed + 5, halo=False)
+    for i, fc in enumerate((dome.front, dome.back, dome.right if sgn == 1 else dome.left)):
+        x0 = 9 + 3 * i
+        crack(fc, x0, 0, x0 + 3, 7, seed + 4 + i)
+        crack(fc, x0 + 3, 7, x0 + 1, 14, seed + 7 + i)
+        crack(fc, x0 + 3, 7, x0 + 8, 10, seed + 9 + i, halo=False)
     round_off(bone, dome, 2, ends="top")
     # lames down the upper arm, flaring out
     for i, (y, w, d) in enumerate(((19.4, 5, 6), (17.9, 5, 5))):
@@ -818,39 +820,38 @@ def chestplate():
         for fc in ray.sides:
             fc.fill(GOLD_HI, 0, 0, fc.w, 2)
 
-    # the gorget and the high collar behind the neck
+    # the gorget
     g = p.box("body", (-4, 23.6, -2), (8, 1, 4), GOLD_M, inflate=1.25)
     gold_bar(g)
     for fc in g.sides:
         band(fc, 0, fc.h, motif="diamond", gem=STAR_V)
     g.front.fill(STAR_W, 15, 1, 17, 3)
-    col = p.box("body", (-4.5, 24.6, 2.55), (9, 3, 1), VOID, inflate=-0.1, rotation=(-18, 0, 0), pivot=(0, 24.6, 3.05))
-    void_box(col, 60, stars=1.0)
-    for fc in (col.front, col.back):
-        fc.border(GOLD_M)
-        fc.hline(0, GOLD_HI)
-        for x in range(4, fc.w - 2, 8):
-            star(fc, x, 6)
-    col.top.fill(GOLD_HI)
 
     # the arms: dark sleeves under the pauldrons, vambraces of void and gold, a diamond at the elbow
     for part, x, sgn in (("rightArm", -8, 1), ("leftArm", 4, -1)):
-        sl = p.box(part, (x, 12, -2), (4, 9, 4), VOID_D, inflate=0.7)
+        sl = p.box(part, (x, 12, -2), (4, 9, 4), VOID_D, inflate=0.6)
         for i, fc in enumerate(sl.sides):
             void(fc, 70 + i + (sgn > 0) * 9, base=(14, 9, 26), stars=0.5, sparkle=False)
             for xx in range(0, fc.w, 4):
                 fc.vline(xx, (10, 6, 20))
-        vb = p.box(part, (x, 12, -2), (4, 5, 4), VOID, inflate=1.0)
+        vb = p.box(part, (x, 12, -2), (4, 5, 4), VOID, inflate=0.85)
         for i, fc in enumerate(vb.sides):
             void(fc, 80 + i + (sgn > 0) * 9, stars=0.9)
             band(fc, 0, 3)
             band(fc, fc.h - 4, 4, motif="dots")
-            fc.vline(4, STAR_D, 3, fc.h - 4)
-            fc.vline(fc.w - 5, STAR_D, 3, fc.h - 4)
-            star(fc, fc.w // 2, 9)
+            # a lozenge of gold filigree with a star at its heart, seams of light either side
+            cxx, cyy = fc.w // 2, 10
+            for k in range(6):
+                for px_, py_ in ((cxx - k, cyy - 6 + k), (cxx + k - 1, cyy - 6 + k), (cxx - k, cyy + 5 - k), (cxx + k - 1, cyy + 5 - k)):
+                    fc.px(px_, py_, GOLD_M if k < 5 else GOLD_D)
+            fc.px(cxx - 1, cyy - 6, GOLD_HI)
+            fc.px(cxx, cyy - 6, GOLD_HI)
+            star(fc, cxx, cyy)
+            fc.vline(1, STAR_D, 4, fc.h - 4)
+            fc.vline(fc.w - 2, STAR_D, 4, fc.h - 4)
         vb.top.fill(GOLD_M)
         vb.bottom.fill(VOID_D)
-        el = obox(p, part, (x + 2 - 2.55 * sgn, 19.0, 0.2), (1, 2, 2), Rx(45), VOID, inflate=-0.05)
+        el = obox(p, part, (x + 2 - 2.4 * sgn, 18.6, 0.2), (1, 2, 2), Rx(45), VOID, inflate=-0.05)
         void_box(el, 90 + sgn, stars=0.8)
         for fc in el.faces:
             fc.border(GOLD_M)
@@ -878,8 +879,8 @@ def chestplate():
         u1 = int(round((xc - 1.5 + 5.5) * 4))
         _put(fr, lining[:fr.h, max(0, min(W - fr.w, 44 - u1 - fr.w)):][:, :fr.w])
         for fc in (panel.right, panel.left):
-            fc.fill(GOLD_D)
-            fc.vline(0, GOLD_M)
+            fc.fill(SKY)
+            fc.vline(0 if fc is panel.right else fc.w - 1, GOLD_D)  # the gold edge of the back face, seen from the side
         panel.top.fill(GOLD_M)
         if i == 0:  # the outer edges of the cape are gilded
             bk.fill(GOLD_M, bk.w - 2, 0, bk.w, bk.h)
@@ -939,16 +940,16 @@ def leggings():
     glow_box(core, STAR_V)
     # the tabard of night, hanging from the belt to the knees, and a shorter one behind
     night = sky(20, 40, 21)
-    t = p.box("body", (-2.5, 1.6, -3.85), (5, 9, 1), SKY, inflate=-0.28, rotation=(-3, 0, 0), pivot=(0, 10.6, -3.35))
+    t = p.box("body", (-2, 3.6, -4.55), (4, 7, 1), SKY, inflate=-0.28, rotation=(-3, 0, 0), pivot=(0, 10.6, -4.05))
     _put(t.front, night[:t.front.h, :t.front.w])
     _put(t.back, night[:t.back.h, :t.back.w] * np.array([0.6, 0.6, 0.6, 1]))
-    fr = t.front  # 20 x 36
+    fr = t.front  # 16 x 28
     for x in (0, 1, fr.w - 2, fr.w - 1):
         fr.vline(x, GOLD_M if x in (1, fr.w - 2) else GOLD_HI)
     fr.fill(GOLD_M, 0, 0, fr.w, 3)
     fr.hline(0, GOLD_HI)
     fr.hline(2, GOLD_D)
-    sigil(fr, 10, 15, 6)
+    sigil(fr, 8, 12, 5)
     for fc in (t.right, t.left):
         fc.fill(GOLD_D)
     hem_point(fr, 6)
@@ -1013,7 +1014,7 @@ def leggings():
             fc.hline(0, GOLD_HI)
             star(fc, 8, 8, big=True)
         # the knee: a diamond of void rimmed in gold, a star-point at its heart, a fan of gold beside it
-        kc = np.array([x + 2, 6.4, -3.15])
+        kc = np.array([x + 2, 5.7, -3.2])
         kn = obox(p, part, kc, (2, 2, 1), Rz(45), VOID, inflate=0.12)
         void_box(kn, 370 + (sgn > 0), stars=0.5)
         for fc in kn.faces:
@@ -1055,51 +1056,55 @@ def boots():
         shell.top.fill(VOID_D)
         shell.bottom.fill(VOID_D)
         round_off(p.part(part), shell, 1)
-        # the shin guard rising to a point over the knee
-        sg = obox(p, part, (cx, 4.6, -3.0), (2, 4, 1), Rx(-6), VOID, inflate=0.05)
-        void_box(sg, 430 + (sgn > 0), stars=1.0)
-        sg.front.border(GOLD_M)
-        sg.front.hline(0, GOLD_HI)
-        star(sg.front, 4, 7)
-        sgt = obox(p, part, (cx, 6.6, -3.0), (1, 1, 1), Rx(-6) @ Rz(45), GOLD_M, inflate=0.25)
-        gold_bar(sgt)
-        # the sabaton: lames stepping down over the foot to a point capped in gold
-        for i, (y, z, w, d) in enumerate(((1.55, -3.35, 4, 2), (0.6, -4.0, 3, 2))):
-            lm = obox(p, part, (cx, y, z), (w, 1, d), None, VOID, inflate=0.18 - i * 0.05)
+        # the sabaton: lames stepping down over the foot to a point capped in white-gold
+        for i, (y, z, w, tilt) in enumerate(((1.45, -3.3, 4, -14), (0.55, -4.25, 3, -10))):
+            lm = obox(p, part, (cx, y, z), (w, 1, 2), Rx(tilt), VOID, inflate=0.16 - i * 0.04)
             void_box(lm, 440 + i + 10 * (sgn > 0), stars=0.8)
             for fc in lm.sides:
                 fc.hline(0, GOLD_HI)
+                fc.hline(1, GOLD_M)
                 fc.hline(fc.h - 1, STAR_D)
-            lm.top.fill(VOID)
-            void(lm.top, 450 + i, stars=1.5)
-            lm.top.hline(0, GOLD_M)
-        toe = obox(p, part, (cx, 0.0, -4.9), (2, 1, 2), Ry(45), GOLD_M, inflate=0.0)
+            void(lm.top, 450 + i, stars=1.5, glint=False)
+            lm.top.border(GOLD_M)
+            lm.top.vline(lm.top.w // 2, STAR_V, 1, lm.top.h - 1)
+        toe = obox(p, part, (cx, 0.05, -5.0), (2, 1, 2), Ry(45), GOLD_M, inflate=0.05)
         gold_bar(toe)
         toe.top.fill(GOLD_W)
         toe.top.border(GOLD_HI)
         toe.top.fill(GOLD_HI, 1, 1, 3, 3)
-        tip = obox(p, part, (cx, 0.75, -5.35), (1, 1, 1), Ry(45) @ Rx(35), STAR_W, glow=True, inflate=-0.3)
+        tip = obox(p, part, (cx, 0.75, -5.2), (1, 1, 1), Ry(45) @ Rx(35), STAR_W, glow=True, inflate=-0.3)
         glow_box(tip, STAR_V)
         # the sole
         so = p.box(part, (x, -0.85, -2.5), (4, 1, 5), VOID_D, inflate=-0.05)
         for fc in so.faces:
             fc.fill(VOID_D)
             fc.hline(0, GOLD_D)
-        # crescent wings at the ankle: three blades of gold sweeping back and up from a star
-        wc = np.array([outer - 1.05 * sgn, 3.4, 0.6])
-        for k, (pitch, L, infl) in enumerate(((20, 4, -0.22), (42, 5, -0.2), (64, 4, -0.24))):
+        # wings at the ankle: three feathers of white-gold fanning back and up from a star
+        wc = np.array([outer - 1.0 * sgn, 3.6, 0.4])
+        for k, (pitch, L) in enumerate(((8, 4), (33, 5), (58, 4))):
             a = math.radians(pitch)
-            dirv = np.array([0.18 * -sgn * 0 - 0.12 * sgn, math.sin(a), math.cos(a)])  # back (+Z) and up, a little out
-            m = axes(np.cross(np.array([1.0, 0, 0]), dirv), dirv)
-            m = axes(dirv, np.array([0, -math.cos(a), math.sin(a)]))
-            bl = obox(p, part, wc + dirv / np.linalg.norm(dirv) * (L / 2 + 0.3), (L, 1, 1), m, GOLD_M, inflate=infl)
-            for fc in bl.faces:
+            dirv = np.array([0.0, math.sin(a), math.cos(a)])
+            m = axes(dirv, np.array([0, math.cos(a), -math.sin(a)]))  # x along the feather, y across it, thin in X
+            fe = obox(p, part, wc + dirv * (L / 2 + 0.2) + np.array([-0.1 * sgn * k, 0, 0]), (L, 2, 1), m, GOLD_M, inflate=-0.3)
+            for fc in fe.faces:
                 fc.fill(GOLD_M)
+            for fc in (fe.front, fe.back):  # the flat sides of the feather
+                w, h = fc.w, fc.h
                 fc.hline(0, GOLD_HI)
-                fc.hline(fc.h - 1, GOLD_D)
-                if fc.w > 6:
-                    fc.fill(GOLD_HI, fc.w - 3, 0, fc.w, fc.h - 1)
-        hub = obox(p, part, wc + (-0.2 * sgn, 0, 0), (1, 1, 1), Rx(45), STAR_W, glow=True, inflate=0.0)
+                fc.hline(1, GOLD_W)
+                fc.hline(h - 1, GOLD_D)
+                fc.hline(h // 2, GOLD_D, 0, w - 2)  # the quill
+                for xx in range(2, w - 2, 3):
+                    fc.px(xx, h - 2, GOLD_X)
+                # a tapering tip
+                for yy in range(h):
+                    cut = int(abs(yy - (h - 1) / 2) * 0.9)
+                    for xx in range(w - cut, w):
+                        fc.px(xx, yy, None)
+                fc.fill(GOLD_HI, w - 3, h // 2 - 1, w - 1, h // 2 + 1)
+            fe.top.fill(GOLD_HI)
+            fe.bottom.fill(GOLD_D)
+        hub = obox(p, part, wc + (-0.25 * sgn, 0, 0), (1, 1, 1), Rx(45), STAR_W, glow=True, inflate=0.0)
         glow_box(hub, STAR_V)
         # the crescent spur at the heel
         sc = np.array([cx, 1.6, 3.1])
@@ -1115,6 +1120,108 @@ def boots():
         sp = obox(p, part, sc + np.array([0, 0, 1.9]), (1, 1, 1), Rx(45) @ Rz(45), STAR_W, glow=True, inflate=-0.2)
         glow_box(sp, STAR_V)
     return p
+
+
+# ------------------------------------------------------------------ icons
+ICON_PAL = {"K": "#07040e", "k": "#1d1433", "l": "#3a2a66", "p": "#5a3d9a", "s": "#fbf9ff", "v": "#b98cff",
+            "G": "#e8c878", "g": "#a8843a", "h": "#fff3cf"}
+
+
+def _icon(rows):
+    from icons import sprite16
+    return sprite16(rows, ICON_PAL, outline=False)
+
+
+def icon_helmet():
+    return _icon([
+        "..s..........v..",
+        ".......hh.......",
+        "...h...GG...h...",
+        "...G..hGGh..G...",
+        "..hG..GGGG..Gh..",
+        ".KhGGgGGGGgGGgK.",
+        ".KgvGgKsKgGvgKK.",
+        ".KkllllGGllllkK.",
+        ".KklvvvGGvvvkkK.",
+        ".KkssssGGsssskK.",
+        ".KkkpkkGGkkpkkK.",
+        ".KgkkkkggkkkkgK.",
+        ".KkgkkkvvkkkgkK.",
+        "..KkggggggggkK..",
+        "...KKKKKKKKKK...",
+        "................",
+    ])
+
+
+def icon_chestplate():
+    return _icon([
+        "................",
+        "..hG........Gh..",
+        ".hKKKKK..KKKKKh.",
+        ".GKllkKGGKkllKG.",
+        ".GKlkkkGGkkkkKG.",
+        ".gKkkkGvvGkkkKg.",
+        "..KkkGvssvGkkK..",
+        "...KkkGvvGkkK...",
+        "...KkpkGGkkkK...",
+        "...KhhhhhhhhK...",
+        "...KvvvvvvvvK...",
+        "...KhGGGGGGhK...",
+        "...KksklkkskK...",
+        "...KGGGGGGGGK...",
+        "....KKKKKKKK....",
+        "................",
+    ])
+
+
+def icon_leggings():
+    return _icon([
+        "................",
+        "...KKKKKKKKKK...",
+        "...KhGGvvGGhK...",
+        "...KgGGvvGGgK...",
+        "...KlkKssKklK...",
+        "...KkkKvvKkkK...",
+        "...KksKkkKskK...",
+        "...KlkKKKKklK...",
+        "...KGGK..KGGK...",
+        "...KvsK..KsvK...",
+        "...KGGK..KGGK...",
+        "...KkkK..KkkK...",
+        "...KlkK..KlkK...",
+        "...KksK..KskK...",
+        "...KKKK..KKKK...",
+        "................",
+    ])
+
+
+def icon_boots():
+    return _icon([
+        "................",
+        "................",
+        "h..............h",
+        "Gh.KKKK..KKKK.hG",
+        ".GhKhGK..KGhKhG.",
+        "..GKvvK..KvvKG..",
+        "...KkkK..KkkK...",
+        "...KlkK..KklK...",
+        "...KksK..KskK...",
+        "..KKkkK..KkkKK..",
+        ".KvkkkK..KkkkvK.",
+        "KGGkkkK..KkkkGGK",
+        "KKKKKKK..KKKKKKK",
+        "................",
+        "................",
+        "................",
+    ])
+
+
+ICONS = {
+    "world_end_helmet": icon_helmet,
+    "world_end_chestplate": icon_chestplate,
+    "world_end_leggings": icon_leggings,
+    "world_end_boots": icon_boots,
+}
 
 
 # ------------------------------------------------------------------ build
