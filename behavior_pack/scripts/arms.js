@@ -51,6 +51,8 @@ export const WEAPONS = {
   ragnarok_blade: { kind: "greatsword", element: "arcane", trait: "every blow cuts again for half its harm, and one in ten erases a lesser foe outright", art: "End of Days: a 24-block cleave through the world - lesser foes in its path are erased, great ones lose a fifth of their life" },
   genesis_hammer: { kind: "heavy", element: "lightning", trait: "lightning falls on every foe it strikes for a third of the blow, and one blow in five shakes the earth for 6 blocks round", art: "Genesis: the hammer forges the world anew - the ground breaks open for 16 blocks round, hurling every foe skyward, then the storm strikes each of them three times while you are shielded" },
   gungnir: { kind: "polearm", element: "fire", trait: "every blow runs on through the foes behind the target for half its harm and sets them burning, and one blow in four calls the spear's fire down on the target", art: "Never-Missing Throw: Gungnir is hurled at up to eight foes within 32 blocks, one after another - it never misses, piercing each for 60 (a great foe loses a tenth of its life) and setting it ablaze - then returns to your hand in a blaze that shields you" },
+  polaris_staff: { kind: "staff", element: "arcane", trait: "+35% spell power while held, and one blow in four calls a falling star down on the foe", art: "Seven Stars Fall: seven stars fall one after another on the foes within 16 blocks, each bursting for 35 round where it lands, and you regain 30 mana" },
+  raiju_fang: { kind: "dagger", element: "lightning", trait: "every blow jolts the foe for a quarter more and leaps to another foe within 6 blocks for a third", art: "Thunder Beast's Pounce: you lunge 10 blocks forward in a flash of lightning, striking every foe in your path for 40, and the lightning leaps among them twice more" },
   tsukuyomi_blade: { kind: "blade", element: "ice", trait: "every blow chills the foe, and a blow on a chilled foe shatters the frost for a third more", art: "Void Moon: a crescent of moonlight sweeps 14 blocks before you, cutting and freezing every foe in it - by night it cuts twice" },
   echidna_lash: { kind: "whip", element: "acid", trait: "every lash poisons the foe, and a poisoned foe takes a fifth more", art: "Brood of Echidna: the lash splits into nine serpents that bite up to nine foes within 12 blocks, poisoning, withering and weakening each one; every bite closes your wounds" },
   seraphim_judgement: { kind: "heavy", element: "holy", trait: "undead and demons take a third more, and one blow in five calls down holy light that heals you", art: "Judgement of the Seraphim: six pillars of holy fire fall round you and every foe within 10 blocks is smitten (undead and demons twice as hard) while you and your allies are healed and warded" },
@@ -111,6 +113,8 @@ export const NEW_ARTS = {
   ragnarok_blade: ["overlord_end_of_days", 45],
   genesis_hammer: ["overlord_genesis", 40],
   gungnir: ["overlord_never_missing", 30],
+  polaris_staff: ["overlord_seven_stars", 22],
+  raiju_fang: ["overlord_thunder_pounce", 14],
   tsukuyomi_blade: ["overlord_void_moon", 18],
   echidna_lash: ["overlord_brood_of_echidna", 20],
   seraphim_judgement: ["overlord_seraph_judgement", 25],
@@ -472,6 +476,22 @@ export function divineTrait(player, victim, damage, key) {
       victim.setOnFire(5, true);
       fx.pillar(d, victim.location, "fire", 6, 1.2);
       sound(player, "mob.blaze.shoot", 0.8);
+    }
+  } else if (key === "polaris_staff") {
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 4);
+    if (n % 4 === 0) {
+      strike(player, victim, 12 + damage * 0.5); // a falling star
+      fx.fall(d, victim.location, "arcane", 6, 2);
+      fx.nova(d, above(victim, 0.3), "arcane", 2);
+      sound(player, "random.explode", 1.6);
+    }
+  } else if (key === "raiju_fang") {
+    strike(player, victim, damage / 4);
+    const next = foesNear(player, victim.location, 6).find((foe) => foe.id !== victim.id);
+    if (next) {
+      strike(player, next, damage / 3); // the jolt leaps
+      fx.beam(d, above(victim, 1), above(next, 1), "lightning", 0.7);
     }
   } else if (key === "tsukuyomi_blade") {
     if (victim.getEffect("slowness")) {
@@ -1012,6 +1032,61 @@ export function useWeaponArt(player, item) {
     fx.pose(player, "thrust");
     sound(player, "random.bow", 0.6);
     notify(player, `§6Gungnir${marked.length > 0 ? `§7: ${marked.length} marked - it never misses` : ""}`);
+  } else if (key === "polaris_staff") {
+    const foes = foesNear(player, player.location, 16);
+    for (let i = 0; i < 7; i++) {
+      system.runTimeout(() => {
+        try {
+          const living = foes.filter((foe) => foe.isValid);
+          const at = living.length > 0 ? { ...living[i % living.length].location } : add(player.location, { x: Math.cos(i), y: 0, z: Math.sin(i) }, 5);
+          for (const foe of foesNear(player, at, 3)) strike(player, foe, 35);
+          fx.fall(d, at, "arcane", 6, 3);
+          fx.nova(d, { x: at.x, y: at.y + 0.3, z: at.z }, "arcane", 3);
+          sound(player, "random.explode", 1.4 + i * 0.05);
+        } catch {
+          // the wielder left
+        }
+      }, 4 + i * 5);
+    }
+    restoreMana(player, 30);
+    fx.circle(d, player.location, "arcane", 4);
+    fx.ring(d, player.location, "arcane", 16);
+    fx.pose(player, "raise");
+    sound(player, "beacon.activate", 1.8);
+    notify(player, "§dSeven Stars Fall");
+  } else if (key === "raiju_fang") {
+    const line = foesInLine(player, 10);
+    for (const foe of line) {
+      strike(player, foe, 40);
+      foe.addEffect("slowness", 1 * TICKS, { amplifier: 5 });
+      fx.flash(d, above(foe, 1), "lightning", 1.2);
+    }
+    try {
+      player.applyKnockback({ x: dir.x * 3.5, z: dir.z * 3.5 }, 0.1);
+    } catch {
+      // cannot be moved
+    }
+    player.addEffect("speed", 4 * TICKS, { amplifier: 2, showParticles: false });
+    for (let k = 1; k <= 2; k++) {
+      system.runTimeout(() => {
+        try {
+          let from = undefined;
+          for (const foe of line) {
+            if (!foe.isValid) continue;
+            strike(player, foe, 15);
+            const at = above(foe, 1);
+            if (from) fx.beam(d, from, at, "lightning", 0.8);
+            from = at;
+          }
+          sound(player, "ambient.weather.lightning.impact", 1.3);
+        } catch {
+          // the wielder left
+        }
+      }, k * 10);
+    }
+    fx.beam(d, fx.handOf(player), ahead(10), "lightning", 1.6);
+    fx.pose(player, "thrust");
+    sound(player, "ambient.weather.thunder", 1.4);
   } else if (key === "tsukuyomi_blade") {
     let night = false;
     try {
@@ -1690,6 +1765,7 @@ export const DIVINE = {
   thanatos_scythe: 80, dragon_emperor_gauntlets: 80, dragon_emperor: 80, // v11.4
   world_tree_staff: 100, ragnarok_blade: 100, world_end: 100, // v11.4: the unknown tier
   tsukuyomi_blade: 80, echidna_lash: 80, seraphim_judgement: 80, frost_sovereign: 80, // v11.4, the second forging
+  polaris_staff: 80, raiju_fang: 80,
   genesis_hammer: 100, forty_one: 100, gungnir: 100,
 };
 

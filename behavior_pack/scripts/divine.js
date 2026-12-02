@@ -171,6 +171,7 @@ hooks.power.push((player) => {
   if (heldWeapon(player) === "world_tree_staff" && worthy(player, "world_tree_staff")) bonus += 0.5; // v11.4
   if (wearsDivine(player, "world_end")) bonus += 0.5;
   if (wearsDivine(player, "forty_one")) bonus += 0.4;
+  if (heldWeapon(player) === "polaris_staff" && worthy(player, "polaris_staff")) bonus += 0.35;
   return bonus;
 });
 

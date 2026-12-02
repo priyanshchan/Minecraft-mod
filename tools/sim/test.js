@@ -2504,9 +2504,9 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   pl.level = 90; L.effects.clear(); assert.deepEqual(divine.grace(L, 90000), [], "the unworthy get nothing"); assert.ok(arms.armourArt(L, "world_end").includes("level 100"));
   // ---- the second forging: Genesis Hammer and the Regalia of the Forty-One (unknown tier); Tsukuyomi, Echidna's Lash,
   // the Judgement of the Seraphim and the Frost Sovereign's Plate (god-tier)
-  for (const key of ["tsukuyomi_blade", "echidna_lash", "seraphim_judgement", "frost_sovereign"]) { assert.equal(arms.rankName(key), "God-tier", key); assert.equal(arms.DIVINE[key], 80); }
+  for (const key of ["tsukuyomi_blade", "echidna_lash", "seraphim_judgement", "frost_sovereign", "polaris_staff", "raiju_fang"]) { assert.equal(arms.rankName(key), "God-tier", key); assert.equal(arms.DIVINE[key], 80); }
   for (const key of ["genesis_hammer", "forty_one", "gungnir"]) { assert.equal(arms.rankName(key), "Unknown tier", key); assert.equal(arms.DIVINE[key], 100); }
-  for (const key of ["genesis_hammer", "gungnir", "tsukuyomi_blade", "echidna_lash", "seraphim_judgement"]) assert.ok(arms.WEAPONS[key] && arms.NEW_ARTS[key], key);
+  for (const key of ["genesis_hammer", "gungnir", "tsukuyomi_blade", "echidna_lash", "seraphim_judgement", "polaris_staff", "raiju_fang"]) assert.ok(arms.WEAPONS[key] && arms.NEW_ARTS[key], key);
   assert.ok(arms.SETS.forty_one && arms.SETS.frost_sovereign);
   worn = {}; L.effects.clear(); pl.level = 99; hand = "overlord:genesis_hammer"; const forged = [foe(3, 0, 200), foe(0, 10, 1000)]; L.dimension.mobs = forged;
   assert.equal(arms.useWeaponArt(L, "overlord:genesis_hammer"), true); assert.ok(L.bar.includes("level 100")); assert.equal(forged[0].health.currentValue, 200);
@@ -2539,6 +2539,17 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   arms.useWeaponArt(L, "overlord:gungnir"); assert.ok(L.bar.includes("8 marked")); advance(4 + 8 * 4 + 6);
   assert.equal(hunted[0].health.currentValue, 900); assert.equal(hunted.slice(1, 8).filter((m) => m.health.currentValue === 40 && m.burning === 6).length, 7);
   assert.equal(hunted[8].health.currentValue, 100, "eight and no more"); assert.equal(L.effects.get("absorption").amplifier, 3);
+  // Polaris: seven stars fall on the foes near, bursting where they land, and mana returns; +35% spell power; every fourth blow a star
+  hand = "overlord:polaris_staff"; const starlit = [foe(4, 4, 400), foe(-5, 6, 400)]; L.dimension.mobs = starlit; pl.mana = 0;
+  arms.useWeaponArt(L, "overlord:polaris_staff"); assert.equal(pl.mana, 30); advance(4 + 7 * 5 + 2);
+  assert.ok(starlit.every((m) => m.health.currentValue < 400 && (400 - m.health.currentValue) % 35 === 0), String(starlit.map((m) => m.health.currentValue)));
+  hand = "overlord:razor_edge"; const unaided = rpg.spellPower(L); hand = "overlord:polaris_staff"; assert.ok(Math.abs(rpg.spellPower(L) - unaided - 0.35) < 1e-9, "+35% spell power");
+  const gazer = foe(0, 2, 300); L.dimension.mobs = [gazer]; for (let i = 0; i < 4; i++) arms.divineTrait(L, gazer, 20, "polaris_staff"); assert.equal(gazer.health.currentValue, 300 - 22, "a falling star on the fourth blow");
+  // the Raiju Fang: the Thunder Beast's Pounce strikes all in a 10-block line, then leaps among them twice; its blows jolt and leap
+  hand = "overlord:raiju_fang"; const pounced = [foe(0, 4, 200), foe(0, 8, 200)]; L.dimension.mobs = pounced; arms.useWeaponArt(L, "overlord:raiju_fang");
+  assert.ok(pounced.every((m) => m.health.currentValue === 160)); advance(22); assert.ok(pounced.every((m) => m.health.currentValue === 130), String(pounced.map((m) => m.health.currentValue)));
+  const jolted = foe(0, 2, 300), leapt = foe(1, 2, 300); L.dimension.mobs = [jolted, leapt]; arms.divineTrait(L, jolted, 30, "raiju_fang");
+  assert.equal(jolted.health.currentValue, 292.5); assert.equal(leapt.health.currentValue, 290);
   // its blows run on through the foes behind, and every fourth calls its fire down
   const speared = foe(0, 2, 400), beyondIt = foe(0, 5, 400); L.dimension.mobs = [speared, beyondIt];
   for (let i = 0; i < 4; i++) arms.divineTrait(L, speared, 20, "gungnir");

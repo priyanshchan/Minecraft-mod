@@ -1357,6 +1357,12 @@ painted four times finer than the older arms.
     cut through every foe within 8 blocks; each one slain gives you health and mana. Upgraded from the Ghoulfang Sickle.
   - **Gauntlets of the Dragon Emperor** (fist): every third blow bursts in dragonfire. Art, **Dragon Emperor's Roar**: a
     torrent of dragonfire 12 blocks long. Upgraded from Sebas's Iron Gauntlets.
+  - **Polaris, Staff of the Seven Stars** (staff): +35% spell power while held, and every fourth blow calls a falling
+    star down on the foe. Art, **Seven Stars Fall**: seven stars fall one after another on the foes within 16 blocks,
+    each bursting round where it lands, and you regain 30 mana. Upgraded from Lupusregina's Holy Staff.
+  - **Raiju Fang, Dagger of the Thunder Beast** (dagger): every blow jolts the foe for a quarter more and leaps to
+    another foe nearby. Art, **Thunder Beast's Pounce**: you lunge 10 blocks forward in a flash of lightning, striking
+    every foe in your path, and the lightning leaps among them twice more. Upgraded from the Fang Dagger.
   - **Tsukuyomi, Blade of the Void Moon** (katana): every blow chills the foe, and a blow on a chilled foe shatters the
     frost for a third more. Art, **Void Moon**: a crescent of moonlight 14 blocks long cuts and freezes every foe before
     you; at night it cuts twice. Upgraded from Frost Pain.
