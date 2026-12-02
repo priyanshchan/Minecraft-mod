@@ -903,13 +903,13 @@ def _blade(w):
             mid = (yup + ylo) / 2
             if p[1] - ylo < 0.16 or yup - p[1] < 0.16 or a > 3.55:
                 return SUN_D if p[1] < mid else SUN_W  # the step down to the outer plate
-            if abs(p[1] - mid) < 0.13 and a > 0.8:
-                return lit(MOLT_W if a < 1.6 else (MOLT_Y if a < 2.6 else MOLT_O))
-            if abs(p[1] - mid) < 0.24 and a > 0.8:
-                return lit(MOLT_R)
+            if abs(p[1] - mid) < 0.17 and a > 0.75:
+                return lit(MOLT_Y if a < 2.2 else MOLT_O)
+            if abs(p[1] - mid) < 0.36 and a > 0.75:
+                return lit(MOLT_R) if abs(p[1] - mid) < 0.3 else SUN_D
             # vanes engraved slanting back from the vein, like a feather's
-            ph = ((a + abs(p[1] - mid) * 1.3) / 0.45) % 1.0
-            if ph < 0.18:
+            ph = ((a + abs(p[1] - mid) * 1.3) / 0.7) % 1.0
+            if ph < 0.14:
                 return SUN_D
             return mix(SUN_L, SUN_M, 0.3 + 0.4 * (a / 3.7))
         paint(w, lug2, lug2col)
@@ -1014,11 +1014,15 @@ def _blade(w):
         k = int((31.0 - p[1]) * 36 / 8.2)  # texel rows down from near the top
         cell, gy = divmod(k - 2, 7)
         gx = x - 3 if f == "left" else 4 - x
-        if 0 <= cell < 4 and gy < 5 and 0 <= gx < 3 and rune_at(gx, gy, cell * 2 + (f == "left")):
-            return lit(MOLT_W)
+        if 0 <= cell < 4 and gy < 5 and 0 <= gx < 3:
+            kk = cell * 2 + (f == "left")
+            if rune_at(gx, gy, kk):
+                return lit(MOLT_W)
+            if any(rune_at(gx + dx, gy + dy, kk) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                return lit(MOLT_Y)
         if d > fh - 0.12:
             return lit(MOLT_R)
-        return lit(MOLT_O if (x + k) % 5 else MOLT_Y)
+        return lit(mix(MOLT_O, MOLT_R, 0.25 * _hash(x, k, 7)))
     paint(w, ridge, ridgecol)
 
     # the edge: thin bright strips round the leaf, meeting at the point

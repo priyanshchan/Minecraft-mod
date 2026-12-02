@@ -857,8 +857,8 @@ def raiju_icon():
     pts = []
     for k in range(41):
         t = k / 40
-        x = 7.6 + 6.2 * t + 0.9 * t * t
-        y = 8.4 - 6.0 * t - 1.6 * t * t
+        x = 7.4 + 7.4 * t - 0.9 * t * t
+        y = 8.6 - 4.6 * t - 3.3 * t * t
         pts.append((x, y, t))
     for py in range(16):
         for px in range(16):
@@ -866,7 +866,7 @@ def raiju_icon():
             best = min(pts, key=lambda q: (q[0] - cx) ** 2 + (q[1] - cy) ** 2)
             d = math.hypot(best[0] - cx, best[1] - cy)
             t = best[2]
-            hw = 1.55 * (1 - t) ** 0.8 + 0.35
+            hw = 1.5 * (1 - t) ** 0.85 + 0.3
             if d > hw or t >= 0.999 and d > 0.5:
                 continue
             side = (cx - best[0]) - (cy - best[1])  # > 0 towards the lower right
@@ -877,7 +877,7 @@ def raiju_icon():
             else:
                 col = IV_L if side < 0 else IV
             s.px(px, py, col)
-    for x, y, col in ((8, 7, LT_Y), (9, 6, LT_W), (10, 6, LT_Y), (11, 4, LT_W), (12, 3, LT_B), (13, 2, LT_B)):
+    for x, y, col in ((8, 7, LT_Y), (9, 7, LT_W), (10, 6, LT_Y), (11, 5, LT_W), (12, 4, LT_W), (12, 3, LT_B)):
         s.px(x, y, col)  # the lightning vein up the fang
     # the beast's head gripping its root: the snout thrown back above, the jaw below, the eye alight
     s.stamp([
@@ -896,7 +896,7 @@ def raiju_icon():
     # the storm orb in silver claws
     s.stamp(["Bc", "WB"], {"B": ORB, "W": LT_W, "c": ORB_M}, 1, 13)
     s.px(0, 14, ORB_D).px(1, 15, ORB_D).px(3, 14, SS_L).px(2, 12, SS)
-    s.px(15, 6, LT_Y).px(14, 7, LT_W)  # a spark
+    s.px(15, 5, LT_W)  # a spark
     return s.outline().img
 
 

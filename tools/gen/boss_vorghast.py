@@ -469,7 +469,7 @@ def build_body(rig):
     gor = body.cube((-4, 25.5, -3.2), (8, 2, 6), 0.25)
     gold(gor, WGOLD_D, 4)
     hollow(gor)
-    for x, z, rot in ((-4.2, 0, (0, 0, -35)), (4.2, 0, (0, 0, 35)), (-3.4, 2.6, (-30, 0, -20)), (3.4, 2.6, (-30, 0, 20))):
+    for x, z, rot in ((-3.4, 2.6, (-30, 0, -20)), (3.4, 2.6, (-30, 0, 20)), (0, 2.8, (-35, 0, 0))):
         thorn(body, (x, 27.3, z), 2, rot)
     # the belt and its skull buckle, chains slung from it, coals in their ends
     belt = body.cube((-5, 14, -3), (10, 2, 6), 0.0)
@@ -568,8 +568,8 @@ def build_arms(rig):
         with paint(sk.right if sx < 0 else sk.left) as p:
             skull_art(p, SKULL6, 0, 0, mix(BONE_C, WGOLD, 0.2))
         # thorns along the crest, curving up and out
-        for j, z in enumerate((-2.0, 0.0, 2.0)):
-            base = (cx + sx * (1.2 + 0.5 * (j == 1)), 27.0 + 0.2 * (j == 1), z)
+        for j, z in enumerate((-1.6, 0.0, 1.6)):
+            base = (cx + sx * (1.8 + 0.4 * (j == 1)), 26.8 + 0.2 * (j == 1), z)
             horn(bone, base, [(1, 3 + (j == 1), 1, (-z * 8, 0, sx * 35)), (1, 2, 1, (-z * 10, 0, sx * 10))], OBS, WGOLD, True)
         # chains from the pauldron's front edge
         chain(bone, (cx + sx * 2.0, 20.0, -3.0), 3)
@@ -657,12 +657,15 @@ def membrane(sheet, rnd, j):
     """Dark, tattered wing membrane: veins of ember light, a scalloped torn trailing edge, holes burnt through it
     and rimmed with fire. The front and back are painted as mirror images, so the holes go right through."""
     W, H = sheet.size[0] * 2, sheet.size[1] * 2  # in half-unit cells
-    holes = [(rnd.randrange(2, W - 3), rnd.randrange(H // 4, H - 4), rnd.choice((1, 2))) for _ in range(2 + (j < 3))]
+    holes = [(rnd.randrange(3, W - 4), rnd.randrange(H // 3, H - 5), rnd.choice((1, 2))) for _ in range(1 + (j < 2))]
     cuts = [int((3 + j % 2) * 2 * math.sin(math.pi * (x + 0.5) / W)) + (rnd.randint(0, 2) if 0 < x < W - 1 else 0)
             for x in range(W)]
     veins = [rnd.randrange(1, W - 1) for _ in range(2)]
     for f in sheet.faces:
         with paint(f) as p:
+            if f not in (sheet.front, sheet.back):  # a sheet: only its two broad faces are drawn
+                p.clear()
+                continue
             pixel_shade(p, "#3e1a22", tip="#160c12", grad=(0.0, 1.0), span=1.2, edge=0.3)
         if f not in (sheet.front, sheet.back):
             continue
@@ -680,8 +683,8 @@ def membrane(sheet, rnd, j):
                         d2 = dx * dx + dy * dy
                         if d2 <= r * r:
                             g.set(x + dx, hy + dy, CLEAR)
-                        elif d2 <= (r + 1) * (r + 1):
-                            g.set(x + dx, hy + dy, EMBER if (dx + dy) % 2 else EMBER_L)
+                        elif d2 <= (r + 1) * (r + 1) and g.solid(x + dx, hy + dy):
+                            g.set(x + dx, hy + dy, EMBER if dy > 0 else EMBER_D)
             for x in range(W):  # the scalloped, torn trailing edge (the far end), rimmed with embers
                 xx = W - 1 - x if mirror else x
                 for kk in range(cuts[x]):
