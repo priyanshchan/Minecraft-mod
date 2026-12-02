@@ -367,25 +367,22 @@ def tsukuyomi_blade():
             return CLEAR
         e = W - d  # in from the cutting edge
         h = _hamon(s)
-        if e < 0.13:
-            return Glow(ICE_W) if _hash(int(s * 9), 5) > 0.55 else MOON_W
-        if abs(e - h) < 0.1:
-            return Glow(ICE_L if _hash(int(s * 11), int(e * 20)) > 0.3 else ICE)
-        if e < h:  # the hardened edge: frosted white crystal (nie) with ashi of light running to the edge
-            ph = (s * 1.25) % 1.0
-            if ph < 0.09 and e > 0.24:
-                return Glow(ICE)
-            n = _hash(int(s * 7), int(e * 8), 3)
-            if n > 0.88:
+        if e < 0.12:
+            return Glow(MOON_W)
+        if abs(e - h) < 0.11:
+            return Glow(ICE_L)
+        if e < h:  # the hardened edge: frosted white, ashi of light running down to the edge, bright nie
+            if abs(((s + 0.3) % 0.85) - 0.42) < 0.09 and e > 0.22:
+                return mix(ICE_L, MOON_L, 0.3)
+            if _hash(int(s * 5.7), int(e * 5), 3) > 0.94:
                 return Glow(ICE_W)
-            return mix(MOON_L, ICE_L, 0.25 + 0.3 * (1 - e / h)) if n > 0.3 else MOON_L
-        # the ji: pale moon-steel with a fine wood-grain hada and a mist of light (utsuri) above the hamon
-        g = math.sin(s * 3.1 + 2.2 * math.sin(d * 4.0 + s * 0.7)) * 0.5 + 0.5
-        col = mix(MOON_M, MOON, 0.45 + 0.4 * g)
-        if e < h + 0.3:
-            col = mix(col, ICE_L, 0.35 * (1 - (e - h) / 0.3))
-        if _hash(int(s * 8), int(d * 8), 7) > 0.93:
-            col = Glow(mix(ICE_L, MOON_W, 0.5))
+            return mix(MOON_L, MOON_W, 0.5 * (1 - e / h))
+        if e < h + 0.26:  # the blue haze of the hamon
+            return mix(MOON, ICE, 0.45)
+        # the ji: moon-steel darkening towards the shinogi, with a faint wood-grain hada
+        g = math.sin(s * 3.1 + 2.2 * math.sin(d * 4.0 + s * 0.7))
+        t = max(0.0, min(1.0, (d - 0.6) / max(0.1, W - h - 0.85)))
+        col = shade(mix(MOON_M, MOON, 0.25 + 0.75 * t), 1.0 + 0.04 * g)
         # the crescent moon engraved near the root
         if _crescent(s - 1.55, d - 1.15, 0.4):
             return Glow(ICE_W)
