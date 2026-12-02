@@ -35,7 +35,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from modelkit import TRANSPARENT, mix, rgba, round_off, shade  # noqa: E402
+from modelkit import TRANSPARENT, mix, round_off, shade  # noqa: E402
 from armour3d import Piece, rot_matrix  # noqa: E402
 from weapons3d import GLOW_ALPHA  # noqa: E402
 import icons  # noqa: E402
@@ -154,17 +154,6 @@ def along(d, twist=45.0):
     return axes(x, d) @ Ry(twist)
 
 
-def point_to(a, b):
-    """The rotation turning the direction a onto the direction b (about the axis square to both)."""
-    a, b = unit(a), unit(b)
-    v = np.cross(a, b)
-    c = float(a @ b)
-    if np.linalg.norm(v) < 1e-9:
-        return np.eye(3)
-    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
-    return np.eye(3) + k + k @ k * (1 / (1 + c))
-
-
 def tp(point, rotation, pivot):
     """Where a point lands when turned as a cube with that rotation and pivot is turned."""
     pv = np.array(pivot, float)
@@ -246,11 +235,12 @@ def enamel(face, seed, base=ICE, region=None, light=1.16, dark=0.8, sheen=True, 
     col += np.random.default_rng(seed + 3).uniform(-3, 3, (h, w, 1)).astype(np.float32)
     full[y0:y1, x0:x1, :3] = col
     full[y0:y1, x0:x1, 3] = np.where(old_a > 0, old_a, 255)
-    _put(face, _safe(full))
+    full[y0:y1, x0:x1] = _safe(full[y0:y1, x0:x1])
+    _put(face, full)
     rng = random.Random(seed)
     for _ in range(cracks if w >= 8 and h >= 8 else 0):
         ax, ay = x0 + rng.randrange(w), y0 + rng.randrange(h)
-        for k in range(rng.randint(2, 4)):
+        for _k in range(rng.randint(2, 4)):
             bx = max(x0, min(x1 - 1, ax + rng.randint(-4, 4)))
             by = max(y0, min(y1 - 1, ay + rng.randint(1, 4)))
             line(face, ax, ay, bx, by, mix(base, ICE_HI, 0.45))
@@ -301,7 +291,8 @@ def facets(face, seed, base=CRY, region=None, cell=7.0, light=1.12, dark=0.86, r
     old_a = full[y0:y1, x0:x1, 3].copy()
     full[y0:y1, x0:x1, :3] = col
     full[y0:y1, x0:x1, 3] = np.where(old_a > 0, old_a, 255)
-    _put(face, _safe(full))
+    full[y0:y1, x0:x1] = _safe(full[y0:y1, x0:x1])
+    _put(face, full)
     return face
 
 
@@ -353,11 +344,14 @@ def silver_band(face, y0, h, motif="frost", x0=0, x1=None):
     face.fill(SIL_DD, x0, y0 + h - 1, x1, y0 + h)
     if h >= 4:
         mid = y0 + h // 2
-        if motif == "frost":  # little crystals of frost: diamonds with a bright heart
-            for x in range(x0 + 2, x1 - 1, 5):
+        if motif == "frost":  # little stars of frost: a bright heart, engraved arms
+            for x in range(x0 + 3, x1 - 2, 6):
                 face.px(x, mid, SIL_HI)
-                for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    face.px(x + ddx, mid + ddy, SIL_D)
+                face.px(x - 1, mid, SIL_D)
+                face.px(x + 1, mid, SIL_D)
+                if h >= 5:
+                    face.px(x, mid - 1, SIL_D)
+                    face.px(x, mid + 1, SIL_D)
         elif motif == "zig":
             for x in range(x0, x1):
                 face.px(x, mid - 1 + (x // 2) % 2, SIL_D)
@@ -520,28 +514,6 @@ def crystal(p, part, base, d, length, width=1, twist=45.0, core=None, root=CRY_D
     return pos + d * et
 
 
-def chain(p, part, start, segs, root=CRY_DD, mid=CRY, tip=CRY_HI, core=False, seed=0, point=True, twist=45.0):
-    """A horn or blade of boxes laid end to end. segs = [(length, direction, thick, inflate)]; coloured from root
-    to tip along the whole chain, ending in a slender point."""
-    pos = np.asarray(start, float)
-    eff = [L + 2 * infl for L, _d, _t, infl in segs]
-    total = sum(eff) + (1.7 if point else 0)
-    done = 0.0
-    last = None
-    for i, ((length, d, thick, infl), e) in enumerate(zip(segs, eff)):
-        d = unit(d)
-        c = obox(p, part, pos + d * (e / 2), (thick, length, thick), along(d, twist), CRY, inflate=infl)
-        paint_crystal(c, done / total, (done + e) / total, root, mid, tip, core and thick + 2 * infl > 1.2, seed + i)
-        done += e
-        pos = pos + d * (e - 0.35 * min(1.0, thick + 2 * infl))
-        last = d
-    if point:
-        c = obox(p, part, pos + last * 0.85, (1, 2, 1), along(last, twist), CRY, inflate=-0.12)
-        paint_point(c, done / total, root, mid, tip)
-        pos = pos + last * 1.7
-    return pos
-
-
 def icicle(p, part, top, length, m=None, width=1, inflate=-0.12):
     """An icicle hanging from `top`: its sides painted as a downward point, white at the root fading to blue."""
     c = obox(p, part, np.asarray(top, float) - (m if m is not None else np.eye(3)) @ np.array([0, length / 2, 0]),
@@ -581,7 +553,7 @@ def jagged_top(face, period=5, depth=4, seed=0, edge=CRY_HI):
         x += per
 
 
-def icicle_hem(face, seed, depth=8, rim=CRY_HI, body=None):
+def icicle_hem(face, seed, depth=8, rim=CRY_HI):
     """Cuts the bottom of a face into a fringe of icicles of differing lengths, white at their roots."""
     rng = random.Random(seed)
     W, H = face.w, face.h
@@ -890,16 +862,15 @@ def chestplate():
         glow_box(sv, "v")
 
     # the cape of frozen mist: short, pale and clouded, fringed with icicles, clasped with silver snowflakes
-    rot = (9, 0, 0)
+    rot = (6, 0, 0)
     pv = (0, 23.6, 3.55)
     cape = p.box(B, (-4.5, 10.6, 3.3), (9, 13, 1), MIST, inflate=-0.18, rotation=rot, pivot=pv)
     for fc, seed in ((cape.back, 240), (cape.front, 241)):
         _mist(fc, seed, dim=fc is cape.front)
         icicle_hem(fc, 242, depth=9)
     for fc in (cape.right, cape.left):
-        _mist(fc, 243)
+        _mist(fc, 243, dim=True)
         icicle_hem(fc, 244, depth=9)
-        fc.vline(0, SIL_L)
     silver_band(cape.back, 0, 3, motif="frost")
     cape.top.fill(SIL)
     clear(cape.bottom)
@@ -1083,7 +1054,7 @@ def leggings():
         for f in (t.right, t.left, t.bottom, t.back):
             f.fill(SIL)
             f.hline(0, SIL_HI)
-        for k, (dx, L) in enumerate(((0.7, 2), (2.1, 3), (3.4, 1))):
+        for dx, L in ((0.7, 2), (2.1, 3), (3.4, 1)):
             icicle(p, part, tp((x - 0.15 + dx, 8.5, -3.0), rot, pvt), L, rot_matrix(*rot), inflate=-0.24)
         # a tasset on the outer side of the thigh
         ox = out - 0.85 * s
@@ -1200,48 +1171,48 @@ def _sym(half_rows):
 
 
 def icon_helmet():
-    """The helm from the front: a fountain of crystals above, swept horns, the cyan glare, silver mandibles."""
+    """The helm from the front: a fountain of crystals above, swept horns, the cyan glare, the insect's grille."""
     return icons.sprite16(_sym([
-        ".......w",
-        "...w...w",
-        "w..l..wl",
-        "lw.il.li",
-        ".li.KlKi",
-        "..lKiiil",
-        "..KlliiS",
-        "..KsssSS",
+        ".......K",
+        "......Kw",
+        "K....KKl",
+        "wK..KwKl",
+        "lwK.KlKi",
+        ".liKKiKK",
+        "..KllliS",
+        "..KliiiS",
         "..KdbccS",
-        "..KdbcCS",
-        "..KiiiiS",
-        "..KmmdmS",
-        "..KsmdmS",
-        "...ss.Kg",
-        "....SKK.",
+        "..KdcCCS",
+        "..KmiimS",
+        "..KmKmKs",
+        "..KmKmKs",
+        "..KgsSsS",
+        "...KKKKK",
         "........",
     ]), ICON_PAL, outline=False)
 
 
 def icon_chestplate():
-    """The breastplate: a crystal bursting from the right shoulder, the frost-heart in silver, the segmented belly."""
-    rows = [
-        "w...............",
-        ".lw.............",
-        "..li.w..........",
-        "..Kil.l.....l...",
-        ".KlilK.KK.KKl...",
-        "KlliiSKllKSilK..",
-        "KiilSsSllSsSilK.",
-        "KmiiKlSCCSlKimK.",
-        "KmmiKllccllKmmK.",
-        "Kmm.KSiSSiSK.mK.",
-        ".KK.KbbbbbbK.KK.",
-        "....KiSiiSiK....",
-        "....KbbbbbbK....",
-        "....KmiSSimK....",
-        ".....KKKKKK.....",
+    """The breastplate: a great crystal bursting from the right shoulder, the frost-heart in a silver star, the
+    segmented belly."""
+    return icons.sprite16([
+        "Kw..............",
+        "KlwK.Kw.........",
+        ".KilwKlw....Kw..",
+        ".KiilKil...KlwK.",
+        "KKiiiKiKKKKKilK.",
+        "KlliiiKSllSKiilK",
+        "KliiisKSllSKsiiK",
+        "KmiiiKlSCCSlKimK",
+        "KmmdKllScbSllKmK",
+        ".KKKKiSlSSlSiKK.",
+        "...KbbbbbbbbbK..",
+        "...KiiSiiSiimK..",
+        "...KbbbbbbbbbK..",
+        "...KmiiSSiimdK..",
+        "....KKKKKKKKK...",
         "................",
-    ]
-    return icons.sprite16(rows, ICON_PAL, outline=False)
+    ], ICON_PAL, outline=False)
 
 
 def icon_leggings():
@@ -1250,13 +1221,13 @@ def icon_leggings():
         "........",
         "..KKKKKK",
         "..KSSSSc",
-        "..KsbsSs",
+        "..KgbgsC",
+        "..KlilKs",
         "..KiilKl",
-        "..wlwlKw",
-        "..KiiKlw",
-        ".wKiiK..",
-        "..wSlK..",
-        "..KiiK..",
+        "..wlwKwl",
+        "..KiiKwK",
+        "..KmiK.w",
+        ".KwiiK..",
         "..KmiK..",
         "..KmiK..",
         "..KmiK..",
@@ -1267,25 +1238,25 @@ def icon_leggings():
 
 
 def icon_boots():
-    """The sabatons: silver cuffs broken into points, frost seams, a crystal fin at the ankle and a toe spike."""
-    return icons.sprite16(_sym([
-        "........",
-        "........",
-        "........",
-        "........",
-        "w.S.S...",
-        "lwKSSK..",
-        ".lKilK..",
-        "..KibK..",
-        "..KbiK..",
-        ".KKilK..",
-        "KiicmK..",
-        "KlibmK..",
-        "KsssgK..",
-        "wKKKKK..",
-        "........",
-        "........",
-    ]), ICON_PAL, outline=False)
+    """The sabatons: silver cuffs broken into points, frost seams, a crystal fin at the ankle, a toe spike."""
+    return icons.sprite16([
+        "................",
+        "................",
+        "................",
+        "................",
+        "Kw.S.S....S.S.Kw",
+        "KlKSSSK..KSSSKlK",
+        ".KKiilK..KliiKK.",
+        "..KibiK..KibiK..",
+        "..KbiiK..KiibK..",
+        ".KKilmK..KmliKK.",
+        "KliicmK..KmcilwK",
+        "KlibmmK..KmmbilK",
+        "KgsssgK..KgsssgK",
+        "wKKKKKK..KKKKKKw",
+        "................",
+        "................",
+    ], ICON_PAL, outline=False)
 
 
 ICONS = {

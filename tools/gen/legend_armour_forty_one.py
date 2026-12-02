@@ -772,6 +772,8 @@ def helmet():
             fc.fill(TRANSPARENT, 0, 0, fc.w, D)
             fc.fill(G_M, 0, D, fc.w, fc.h)
             fc.hline(D, G_HI)
+        if ang != 0:
+            gem3d(p, "head", centre - up * (H / 2 - 1.15) + out * 0.42, m @ Rz(45), inflate=-0.3)
         if ang == 0:  # a great black jewel at the foot of the tallest point, a gem burning in front of it
             jc = centre - up * (H / 2 - 1.3)
             jewel3d(p, "head", jc + out * 0.45, m @ Rz(45), (2, 2, 1), inflate=-0.15)
@@ -838,6 +840,7 @@ def ribcage(p):
                         fc.hline(0, G_HI)
                         fc.hline(1, G_W)
                         fc.hline(fc.h - 1, G_D)
+    gem3d(p, "body", (0, 22.3, -3.62), Rz(45), inflate=-0.3)
     for k, y in enumerate((16.35, 15.0, 13.65)):  # the vertebrae of the spine, seen through the belly
         v = obox(p, "body", (0, y, -3.2), (3 - (k == 2), 1, 1), None, G_M, inflate=-0.18)
         gold_bar(v)
@@ -935,6 +938,7 @@ def pauldron(p, part, sgn, seed):
         line(t, x0, int(13.5 + (z - 13.5) * 0.35) - 1, x1, int(z) - 1, G_M)
     t.border(G_M)
     round_off(bone, dome, 1, ends="top")
+    gem3d(p, part, X((-7.0, 23.15, -3.95)), Rz(45), inflate=-0.26)
     for i, (y, w, d, tilt, dx) in enumerate(((22.0, 6, 7, 10, -7.5), (20.4, 6, 7, 16, -7.9), (18.8, 5, 6, 22, -8.2))):
         lm = obox(p, part, X((dx, y, 0)), (w, 2, d), M(Rz(-tilt)), OBS, inflate=0.1 - 0.03 * i)
         for j, fc in enumerate(lm.faces):
@@ -950,9 +954,9 @@ def pauldron(p, part, sgn, seed):
         base = X((-8.9, 25.8, z))
         d = X((-0.75, 1.0, lean))
         if big:
-            segs = [(2, d, 2, -0.1), (2, d, 2, -0.42), (2, d, 1, -0.12), (1, d, 1, -0.32)]
+            segs = [(1, d, 2, -0.12), (1, d, 2, -0.3), (1, d, 2, -0.48), (1, d, 1, -0.06), (1, d, 1, -0.2), (1, d, 1, -0.36)]
         else:
-            segs = [(1, d, 2, -0.3), (2, d, 1, -0.1), (1, d, 1, -0.32)]
+            segs = [(1, d, 2, -0.36), (1, d, 1, -0.08), (1, d, 1, -0.22), (1, d, 1, -0.37)]
         spike(p, part, base, segs)
         gem3d(p, part, base + X((-1.15, -0.6, 0)), M(Ry(90) @ Rz(45)), inflate=-0.24)
 
@@ -1001,6 +1005,7 @@ def arms(p):
             spike(p, part, base, [(1, (-0.25 * sgn, -1, 0)), (1, (0.9 * sgn, -1, 0))], infl0=-0.22, infl1=-0.36)
         # a spike at the elbow
         spike(p, part, X((-8.5, 17.8, 1.6)), [(2, X((-0.5, 0.15, 1.0)))], infl0=-0.15, infl1=-0.3)
+        gem3d(p, part, X((-8.75, 17.6, 0.6)), M(Ry(90) @ Rz(45)), inflate=-0.28)
 
 
 def cape(p):
@@ -1014,6 +1019,8 @@ def cape(p):
     hem_cut(bk, "swallow", 0)
     for x in range(0, bk.w, 6):
         pgem(bk, x + 3, bk.h - 5, setting=True)
+    for x in (-5.0, 5.0):  # its clasps
+        gem3d(p, "body", (x, 23.7, 4.25), Rx(-14) @ Rz(45), inflate=-0.24)
     for fc in (cl.top, cl.right, cl.left):
         fc.fill(G_M)
         fc.hline(0, G_HI)
@@ -1131,18 +1138,13 @@ def leggings():
     hips, knee cops of gold."""
     p = FortyOnePiece(SET_KEY, "leggings", res=RES)
     belt = p.box("body", (-4, 11, -2), (8, 2, 4), CLOTH, inflate=1.1)
-    for i, fc in enumerate(belt.sides):
-        black_cloth(fc, 600 + i, folds=False)
-        fc.hline(0, G_HI)
-        fc.hline(1, G_M)
-        fc.hline(fc.h - 1, G_D)
-        fc.hline(fc.h - 2, G_M)
-        for x in range(2, fc.w, 8):
-            fc.fill(G_M, x, 2, x + 4, fc.h - 2)
-            fc.vline(x, G_HI, 2, fc.h - 2)
-            fc.vline(x + 3, G_D, 2, fc.h - 2)
-            fc.px(x + 1, 3, G_D)
-            fc.px(x + 2, 3, G_D)
+    for i, fc in enumerate(belt.sides):  # black leather between two bands of gold, black jewels set along it
+        black_cloth(fc, 600 + i, folds=False, light=1.3, dark=0.9)
+        band(fc, 0, 2)
+        band(fc, fc.h - 2, 2)
+        fc.hline(2, OBS_D)
+        for x in range(4, fc.w, 8):
+            pjewel(fc, x, 4, 1)
     belt.top.fill(G_M)
     # the buckle: a black jewel in a diamond of gold, a crimson gem at its heart
     bc = np.array([0.0, 12.0, -3.35])
@@ -1180,6 +1182,7 @@ def leggings():
     gold_frame(tb.back, 0, 2)
     tb.back.fill(CR, 4, 3, 16, 24)
     sigil(tb.back, 10, 12, 4, glow=False)
+    gem3d(p, "body", (0, 8.0, 3.62), Rx(4) @ Rz(45), inflate=-0.3)
     hem_cut(tb.back, "point", 5)
     hem_cut(tb.front, "point", 5, rim=G_D)
     for fc in (tb.right, tb.left):
@@ -1208,24 +1211,22 @@ def leggings():
         round_off(p.part(part), thigh, 1)
         # layered tassets over the outer front of the thigh
         for i, y in enumerate((11.3, 9.9, 8.5)):
-            ts = obox(p, part, (x + (1.5 if sgn == 1 else 2.5), y, -3.05 - 0.12 * i), (3, 2, 1),
-                      M(Ry(-18) @ Rx(10) @ Rz(-6)), OBS, inflate=0.1 - 0.03 * i)
+            ts = obox(p, part, (x + (0.9 if sgn == 1 else 3.1), y, -3.3 + 0.12 * i), (3, 2, 1),
+                      M(Ry(24) @ Rx(10) @ Rz(-6)), OBS, inflate=0.1 - 0.03 * i)
             for j, fc in enumerate(ts.faces):
                 obsidian(fc, 740 + i * 7 + j + 10 * (sgn > 0), light=1.5, dark=0.9, veins=0.4)
             fc = ts.front
             fc.hline(0, G_HI)
             fc.hline(1, G_M)
-            fc.hline(fc.h - 1, G_D)
-            fc.hline(fc.h - 2, G_M)
-            fc.vline(0, G_M)
-            fc.vline(fc.w - 1, G_D)
+            fc.hline(2, G_D)
+            fc.hline(fc.h - 1, CR_D)
+            fc.hline(fc.h - 2, OBS_D)
             if i == 2:
                 pjewel(fc, fc.w // 2, 4, 1)
-            for f2 in (ts.top, ts.right, ts.left, ts.bottom):
-                f2.fill(G_M)
-                f2.hline(0, G_HI)
+            for f2 in (ts.top, ts.right, ts.left):
+                f2.hline(0, G_M)
             if i == 0:
-                gem3d(p, part, (x + (1.5 if sgn == 1 else 2.5), y + 0.1, -3.55), M(Ry(-18) @ Rz(45)), inflate=-0.28)
+                gem3d(p, part, (x + (0.9 if sgn == 1 else 3.1) - 0.25 * sgn, y, -3.85), M(Ry(24) @ Rz(45)), inflate=-0.28)
         # a robe panel of crimson at the hip, falling over the outer side of the leg
         rp = obox(p, part, (outer - 0.75 * sgn, 6.6, 0.3), (1, 9, 4), M(Rz(-5)), CR, inflate=-0.2)
         for i, fc in enumerate(rp.faces):
@@ -1238,13 +1239,13 @@ def leggings():
                 pjewel(fc, fc.w // 2, yy, 1, setting=True)
             hem_cut(fc, "point", 3)
         rp.top.fill(G_M)
+        gem3d(p, part, (outer - 1.12 * sgn, 9.2, 0.3), M(Ry(90) @ Rz(45)), inflate=-0.28)
         # the knee: a cop of gold, a crimson gem set in it, and a spike
         kc = np.array([x + (1.7 if sgn == 1 else 2.3), 5.6, -3.2])
-        kn = obox(p, part, kc, (2, 2, 1), Rz(45), G_M, inflate=0.1)
+        kn = obox(p, part, kc, (2, 2, 1), Rz(45), G_M, inflate=-0.12)
         gold_bar(kn)
         kn.front.fill(G_D, 2, 2, 6, 6)
         gem3d(p, part, kc + (0, 0, -0.55), Rz(45), inflate=-0.24)
-        spike(p, part, kc + (0, 1.1, -0.1), [(1, (0, 1, -0.6)), (1, (0, 1, -1.2))], infl0=-0.25, infl1=-0.36)
     return p
 
 
@@ -1268,10 +1269,10 @@ def boots():
         shell.front.fill(G_M, 7, 4, 9, 18)  # a ridge of gold down the shin
         shell.front.vline(7, G_HI, 4, 18)
         shell.back.fill(G_M, 7, 4, 9, 21)
-        for fc in (shell.right, shell.left):
-            for yy in range(6, 20, 4):
-                line(fc, 4, yy, 8, yy + 2, G_D)
-                line(fc, 12, yy + 2, 8, yy, G_D) if False else None
+        for fc in (shell.right, shell.left):  # gold ribs down the sides, like the bones of a foot
+            for xx in (3, 13):
+                fc.vline(xx, G_D, 5, 20)
+                fc.vline(xx - 1, G_M, 5, 20)
         out_face = shell.right if sgn == 1 else shell.left
         pjewel(out_face, 8, 12, 2)
         shell.top.fill(OBS_D)
@@ -1283,7 +1284,7 @@ def boots():
         for fc in cf.sides:
             for xx in range(1, fc.w, 4):
                 fc.px(xx, 2, G_D)
-        cp = obox(p, part, (cx, 6.9, -3.15), (2, 2, 1), Rz(45), G_M, inflate=-0.1)
+        cp = obox(p, part, (cx, 6.7, -3.1), (2, 2, 1), Rz(45), G_M, inflate=-0.28)
         gold_bar(cp)
         cp.front.fill(G_D, 2, 2, 6, 6)
         cp.front.fill(G_W, 3, 3, 5, 5)
@@ -1293,21 +1294,21 @@ def boots():
             for j, fc in enumerate(lm.faces):
                 obsidian(fc, 840 + i * 7 + j + 10 * (sgn > 0), light=1.5, dark=1.0, veins=0.5)
             for fc in lm.sides:
-                fc.hline(0, G_HI)
-                fc.hline(1, G_M)
-                fc.hline(fc.h - 1, G_D)
-            lm.top.border(G_M)
-            lm.top.vline(lm.top.w // 2, G_D, 1, lm.top.h - 1)
+                fc.hline(0, G_M)
+                fc.hline(fc.h - 1, CR_D)
+            lm.top.hline(lm.top.h - 1, G_M)
+            lm.top.vline(lm.top.w // 2, G_M, 1, lm.top.h - 1)
+            lm.top.vline(lm.top.w // 2 - 1, G_HI, 1, lm.top.h - 1)
         toe = obox(p, part, (cx, 0.25, -5.25), (2, 1, 2), Ry(45), OBS, inflate=0.0)
         for j, fc in enumerate(toe.faces):
             obsidian(fc, 860 + j, light=1.5, dark=1.0, veins=0.3)
             fc.border(G_M)
         toe.top.fill(G_D, 3, 3, 5, 5)
+        gem3d(p, part, (cx, 0.9, -5.25), Ry(45) @ Rx(45), inflate=-0.3)
         # claws of gold over the point of the foot
         for dx in (-1.1, 0.0, 1.1):
             base = np.array([cx + dx, 1.0, -4.9 - (0.35 if dx == 0 else 0)])
-            spike(p, part, base, [(1, (0, -0.25, -1)), (1, (0, -0.8, -0.8)), (1, (0, -1, -0.25))],
-                  infl0=-0.2, infl1=-0.36)
+            spike(p, part, base, [(1, (0, -0.35, -1)), (1, (0, -1, -0.55))], infl0=-0.2, infl1=-0.36)
         # gems at the instep and at the outer ankle, in settings of gold
         st = obox(p, part, (cx, 3.5, -3.0), (2, 2, 1), Rz(45), G_M, inflate=-0.2)
         gold_bar(st)
@@ -1315,7 +1316,7 @@ def boots():
         gem3d(p, part, (cx, 3.5, -3.35), Rz(45), inflate=-0.22)
         gem3d(p, part, (outer - 1.05 * sgn, 2.0, 0.6), M(Ry(90) @ Rz(45)), inflate=-0.26)
         # a spur like a claw at the heel
-        spike(p, part, (cx, 1.4, 2.7), [(1, (0, 0.2, 1)), (1, (0, -0.4, 1)), (1, (0, -1, 0.5))], infl0=-0.18, infl1=-0.34)
+        spike(p, part, (cx, 1.2, 2.7), [(1, (0, 0.1, 1)), (1, (0, -0.8, 0.7))], infl0=-0.18, infl1=-0.34)
     return p
 
 

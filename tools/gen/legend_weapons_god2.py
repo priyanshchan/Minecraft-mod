@@ -166,15 +166,23 @@ def limb(w, start, rots, seg, n_sec, inflate, r0, r1, colour, glow=False, overla
             elif f in ("front", "back"):
                 off = abs(q[0] - piv[0])
             else:
-                off = 0.0
                 if f == "top" and k == last and point and r1 < 0.2:
                     return CLEAR
+                off = max(abs(q[0] - piv[0]), abs(q[2] - piv[2]))
             if off > r + 0.015:
                 return CLEAR
             return colour(f, u, x, y)
         _paint(c, fn)
         p = p + _rot_matrix(*rot) @ np.array((0.0, step, 0.0))
     return p
+
+
+def spike(w, start, rot, length, r0, colour, r1=0.02):
+    """A single tapering spike `length` long from `start` along the rotation's +Y, painted finely (texels a
+    tenth of a unit or so whatever its size). Returns its end."""
+    seg = max(1, int(math.floor(2 + length - 2 * r0 - 0.05)))
+    inflate = (length - seg) / 2
+    return limb(w, start, [rot], seg, 2, inflate, r0, r1, colour, overlap=0.0)
 
 
 def _ramp(stops, t):
@@ -416,10 +424,8 @@ def tsukuyomi_blade():
         P, dv = spine.at(s0)
         base = math.degrees(math.atan2(-dv[1], dv[0]))
         for tilt, side, ln in shards:
-            seg = 2 if ln >= 0.65 else 1
             r0 = 0.1 + 0.2 * size * (0.6 + 0.4 * ln)
-            limb(w, (0, P[0], P[1] + 0.15), [(base + tilt, 0, side)], seg, 1, -0.5 + 0.3 * (seg == 1) + 0.25 * ln,
-                 r0, 0.02, ice_col, overlap=0.15)
+            spike(w, (0, P[0], P[1] + 0.15), (base + tilt, 0, side), 0.5 + 1.1 * ln * size ** 0.5, r0, ice_col)
 
     # ---- the habaki: a silver collar round the root of the blade, hatched with fine diagonal lines
     hb = vbox(w, (-0.55, 4.12, -1.02), (1, 1, 2), SILVER, inflate=0.05)
@@ -667,6 +673,114 @@ def _scale_px(x, y, ox=0.0, oy=0.0, seam=None):
     return SC_D
 
 
+def serpent_head(w, ho, tm, gape, eye):
+    """A viper's head in the frame tm at ho (local +Y along the snout, +Z its crown, the jaw hinge at the
+    origin): a wedge of two turned halves, a crown of plates under a gold diadem, slit eyes (eye: base, light,
+    pupil-dark colours) under horned brows, fangs, and the lower jaw dropped open by `gape` degrees, the mouth
+    alight with venom. Returns the front of the mouth and the points of the two great fangs."""
+    ho = np.asarray(ho, float)
+
+    def part(lo, size, inflate, rot=None, piv=(0.0, 0.0, 0.0), color=SC, glow=False):
+        r = np.eye(3) if rot is None else rot
+        pv = np.asarray(piv, float)
+        return fbox(w, ho + tm @ pv, tm @ r, np.asarray(lo, float) - pv, size, color, inflate=inflate, glow=glow)
+
+    def local(p):
+        return tm.T @ (np.asarray(p, float) - ho)
+
+    up = _axis_rot((1, 0, 0), 8 if gape else 0)  # the upper jaw lifts a little as the mouth opens
+    for sx in (-1, 1):
+        # the upper head: half a wedge, its outer wall turned in towards the snout
+        c = part((0.0 if sx > 0 else -0.8, 0.0, -0.15), (2, 3, 2), -0.6,
+                 up @ _axis_rot((0, 0, 1), 15 * sx), (0.8 * sx, 0.0, -0.15))
+
+        def upper(f, p, q, x, y, sx=sx):
+            l = local(p)
+            if f == "top":  # the crown: large plates, a gold diadem across the brow, nostrils at the snout
+                if 0.45 < l[1] < 0.68:
+                    return AGOLD_L if l[1] > 0.56 else AGOLD
+                if l[1] > 1.55 and 0.12 < abs(l[0]) < 0.3:
+                    return SC_DD
+                if abs(l[0]) < 0.1 and l[1] < 0.45:
+                    return Glow(ACID)  # a seam of venom-light down the back of the head
+                k = (int((l[0] + 2) * 3.2) + int(l[1] * 3.2)) % 2
+                return SC_L if k else SC_M
+            if f == "bottom":  # the roof of the mouth
+                return Glow(ACID_D) if gape and l[1] > 0.4 and abs(l[0]) < 0.45 else SC_DD
+            if f == "front":  # the tip of the snout
+                return SC_L if y < 2 else SC_M if y < 5 else SC_D
+            if f == "back":
+                return SC_D
+            if f == ("left" if sx > 0 else "right"):  # the outer cheek: scales, a row of teeth along its foot
+                if y == 7 and l[1] > 0.35:
+                    return FANG if x % 2 == 0 else SC_DD
+                if y == 0:
+                    return SC_L
+                return _scale_px(x, y, 1, 1)
+            return CLEAR
+        _paint(c, upper)
+        # the lower jaw: half a wedge, dropped open from the hinge
+        c = part((0.0 if sx > 0 else -0.6, 0.05, -0.75), (2, 3, 2), -0.7,
+                 _axis_rot((1, 0, 0), -gape) @ _axis_rot((0, 0, 1), 13 * sx), (0.6 * sx, 0.0, -0.15))
+
+        def lower(f, p, q, x, y, sx=sx):
+            l = local(p)
+            if f == "top":  # inside the mouth: the venom-wet floor
+                if not gape:
+                    return SC_DD
+                return Glow(ACID_L) if (x + y) % 3 else Glow(ACID)
+            if f == "bottom":
+                return BELLY_L if y % 2 else BELLY
+            if f == ("left" if sx > 0 else "right"):
+                if y == 0:
+                    return FANG if x % 2 else SC_DD
+                return _scale_px(x, y, 2, 0) if y < 6 else BELLY
+            if f == "front":
+                return SC_M
+            return CLEAR if f != "back" else SC_D
+        _paint(c, lower)
+        # a slit eye under a horned brow
+        e = part((0.6 * sx - 0.2, 0.55, 0.15), (1, 1, 1), -0.3, color=eye[0], glow=True)
+
+        def eye_paint(f, p, q, x, y, sx=sx):
+            if f == "top":
+                return SC_D
+            if x == 1 or x == 2:
+                return eye[2] if f in SIDES_X else eye[0]
+            return eye[1] if y < 2 else eye[0]
+        _paint(e, eye_paint)
+        spike(w, ho + tm @ np.array((0.45 * sx, 0.72, 0.5)),
+              _euler(tm @ _axis_rot((1, 0, 0), 128) @ _axis_rot((0, 0, 1), -20 * sx)), 0.75, 0.13,
+              lambda f, u, x, y: _ramp([(0, SC_M), (0.45, AGOLD_D), (1, AGOLD_L)], u))
+    # the back of the head, where the jaws hinge, and a hood of spines fanning back from it
+    nb = part((-0.7, -0.4, -0.7), (2, 1, 2), -0.3)
+    _paint(nb, lambda f, p, q, x, y: (SC_L if y < 2 else SC_M if y < 4 else BELLY) if f == "back" else
+           BELLY if f == "front" else _scale_px(x, y, 0, 2))
+    for k, (ang, side) in enumerate(((150, 0), (138, 34), (138, -34), (122, 60), (122, -60))):
+        spike(w, ho + tm @ np.array((0.0, 0.05, 0.3)),
+              _euler(tm @ _axis_rot((0, 1, 0), side) @ _axis_rot((1, 0, 0), ang)), 1.2 if k == 0 else 0.95,
+              0.16 if k == 0 else 0.13,
+              lambda f, u, x, y: Glow(ACID_L) if u > 0.85 else _ramp([(0, SC), (0.5, SC_L), (0.85, AGOLD)], u))
+    # fangs: two great ones from the upper jaw, two small ones rising from the lower
+    tips = []
+    fr = _axis_rot((1, 0, 0), -gape) if gape else np.eye(3)
+    for sx in (-1, 1):
+        root = ho + tm @ up @ np.array((0.25 * sx, 1.5, -0.12))
+        end = spike(w, root, _euler(tm @ up @ _axis_rot((1, 0, 0), -112)), 0.85 if gape else 0.4, 0.12,
+                    lambda f, u, x, y: Glow(ACID_L) if u > 0.85 else _ramp([(0, FANG), (1, "#fffbe8")], u)
+                    if f in ("right", "front") else FANG_D)
+        tips.append(end)
+        if gape:
+            spike(w, ho + tm @ fr @ np.array((0.22 * sx, 1.4, -0.2)), _euler(tm @ fr @ _axis_rot((1, 0, 0), 75)),
+                  0.4, 0.08, lambda f, u, x, y: FANG if f in ("right", "front") else FANG_D)
+    if gape:  # a forked tongue flicking out
+        for sx in (-1, 1):
+            spike(w, ho + tm @ np.array((0.0, 1.1, -0.35)),
+                  _euler(tm @ _axis_rot((0, 0, 1), -14 * sx) @ _axis_rot((1, 0, 0), -14)), 0.8, 0.06,
+                  lambda f, u, x, y: "#b02858" if u < 0.7 else "#ff6f9a", r1=0.04)
+    return ho + tm @ np.array((0.0, 1.9, -0.3)), tips
+
+
 def echidna_lash():
     """Echidna's Lash, Whip of the Venom Queen (god-tier)."""
     w = GlowWeapon("echidna_lash", "whip")
@@ -721,54 +835,15 @@ def echidna_lash():
         if c2 is not None:
             _paint(c2, coil_paint)
 
-    # ---- the pommel: the snake's head, turned down past the gold band, emerald-eyed
+    # ---- the pommel: the snake's head, turned down past the gold band, emerald-eyed, its jaws shut
     top = hel[0]
-    neck_end = np.array((0.0, -4.15, 0.0))
+    neck_end = np.array((0.0, -4.0, 0.0))
     m = _frame(neck_end - top, (0, 0, -1))
     mid = (top + neck_end) / 2
     L = float(np.linalg.norm(neck_end - top)) + 0.2
     nk = fbox(w, mid, m, (-0.33, -L / 2, -0.33), (1, 1, 1), SC, inflate=-0.17)
     _paint(nk, lambda f, p, q, x, y: _scale_px(x, y) if f != "front" else BELLY)
-    hm = _frame((0, -1, -0.15), (0, 0.2, -1))  # the head: snout down, its crown towards -Z
-    ho = neck_end
-    skull = fbox(w, ho, hm, (-0.6, -1.2, -0.45), (2, 2, 2), SC, inflate=-0.4)
-
-    def skull_paint(f, p, q, x, y):
-        if f in SIDES_X:  # the cheeks, the emerald eye at the top
-            if 1 <= y <= 3 and 2 <= x <= 4:
-                e = [".EE", "EWE", ".Ed"][y - 1][x - 2]
-                if e != ".":
-                    return Glow({"E": EMER, "W": EMER_L, "d": EMER_D}[e])
-            if y <= 1:
-                return AGOLD if y == 0 else AGOLD_D  # a gold brow
-            return _scale_px(x, y, 1, 0)
-        if f == "back":  # under the jaw
-            return BELLY_L if y % 2 else BELLY
-        if f == "front":  # the crown: a gold diadem over large plates
-            if y < 2:
-                return AGOLD_L if y == 0 else AGOLD
-            return SC_L if (x // 2 + y // 2) % 2 else SC_M
-        return SC_D
-    _paint(skull, skull_paint)
-    snout = fbox(w, ho, hm, (-0.42, -1.95, -0.32), (1, 1, 1), SC, inflate=-0.08)
-
-    def snout_paint(f, p, q, x, y):
-        if f == "bottom":  # the tip of the snout, two nostrils
-            return SC_DD if x in (0, 3) or y in (0,) else SC_M
-        if f in SIDES_X:
-            if y == 3:
-                return FANG if x % 2 else SC_DD  # the closed mouth's line of teeth
-            return _scale_px(x, y, 2, 1)
-        if f == "front":
-            return SC_L if y < 2 else SC_M
-        return BELLY
-    _paint(snout, snout_paint)
-    for sx in (-1, 1):  # fangs at the corners of the mouth, and little gold horns over the eyes
-        limb(w, ho + hm @ np.array((0.3 * sx, -1.85, 0.32)), [_euler(hm @ _axis_rot((1, 0, 0), 10))], 1, 1, -0.3,
-             0.12, 0.02, lambda f, u, x, y: FANG if f in ("right", "front") else FANG_D, overlap=0.0)
-        limb(w, ho + hm @ np.array((0.42 * sx, -0.35, -0.4)),
-             [_euler(hm @ _axis_rot((1, 0, 0), 150) @ _axis_rot((0, 0, 1), -25 * sx))], 1, 1, -0.2, 0.2, 0.03,
-             lambda f, u, x, y: _ramp([(0, AGOLD_D), (0.6, AGOLD), (1, AGOLD_L)], u), overlap=0.0)
+    serpent_head(w, np.array((0.0, -3.75, 0.0)), _frame((0, -1, 0), (0, 0, -1)), 0.0, (EMER, EMER_L, EMER_D))
 
     # ---- the lash: serpent vertebrae shrinking as it coils over, acid light burning between them
     N = 22
@@ -841,101 +916,26 @@ def echidna_lash():
             ln = 0.55 + 0.75 * sec
             spm = m @ _axis_rot((1, 0, 0), 118)  # out of the back, leaning back down the lash
             base = mid + m @ np.array((0.0, 0.0, sec / 2 - 0.08))
-            seg = 2 if ln > 1.0 else 1
-            limb(w, base, [_euler(spm)], seg, 1, (ln - seg) / 2, 0.08 + 0.2 * sec, 0.02,
-                 lambda f, u, x, y: Glow(ACID_L) if u > 0.82 else
-                 (_ramp([(0, SPINE), (0.6, SPINE_L), (0.82, ACID_D)], u) if f in ("right", "front") else SPINE),
-                 overlap=0.0)
+            spike(w, base, _euler(spm), ln, 0.07 + 0.18 * sec,
+                  lambda f, u, x, y: Glow(ACID_L) if u > 0.82 else
+                  (_ramp([(0, SPINE), (0.6, SPINE_L), (0.82, ACID_D)], u) if f in ("right", "front") else SPINE))
         if i % 2 == 0 and 2 <= i < N - 4:
             for sx in (-1, 1):
                 bm = m @ _axis_rot((0, 0, 1), -112 * sx)
-                limb(w, mid + m @ np.array((sx * (sec / 2 - 0.05), 0.0, 0.0)), [_euler(bm)], 1, 1,
-                     -0.5 + 0.25 * sec, 0.06 + 0.12 * sec, 0.02,
-                     lambda f, u, x, y: Glow(ACID) if u > 0.8 else SPINE_L if f in ("right", "front") else SPINE,
-                     overlap=0.0)
+                spike(w, mid + m @ np.array((sx * (sec / 2 - 0.05), 0.0, 0.0)), _euler(bm), 0.3 + 0.5 * sec,
+                      0.05 + 0.1 * sec,
+                      lambda f, u, x, y: Glow(ACID) if u > 0.8 else SPINE_L if f in ("right", "front") else SPINE)
 
     # ---- the serpent's head at the tip: jaws open, fangs bared, venom dripping
     tm = _frame(tangent(tip_s), outer(tip_s))  # +Y forward along the snout, +Z its crown
-    ho = tip_pos
-    cran = fbox(w, ho, tm, (-0.75, -0.1, -0.55), (2, 2, 2), SC, inflate=-0.25)
-
-    def cran_paint(f, P, q, x, y):
-        if f in SIDES_X:
-            # an acid-yellow slit eye under a heavy brow, a gold scale beneath it
-            if 1 <= y <= 3 and 3 <= x <= 5:
-                e = ["LAA", "AWd", "AAd"][y - 1][x - 3] if f == "left" else ["AAL", "dWA", "dAA"][y - 1][x - 3]
-                return Glow({"L": ACID_W, "A": ACID, "W": "#f6ff9a", "d": SC_DD}[e])
-            if y == 0:
-                return SC_L
-            return _scale_px(x, y, 1, 2)
-        if f == "back":  # the crown: big plates, a gold diadem across the brow
-            if y in (1, 2):
-                return AGOLD_L if y == 1 else AGOLD
-            return SC_L if (x // 2 + y // 2) % 2 else SC_M
-        if f == "front":  # the throat
-            return BELLY_L if y % 2 else BELLY
-        if f == "top":  # the back of the snout, seen past the upper jaw
-            return SC_M
-        return SC_D
-    _paint(cran, cran_paint)
-    # the upper jaw, tipped up a little, and the lower dropped open
-    uj = fbox(w, ho + tm @ np.array((0, 1.35, 0.05)), tm @ _axis_rot((1, 0, 0), -12), (-0.55, -0.1, -0.15),
-              (1, 2, 1), SC, inflate=0.05)
-
-    def ujaw(f, P, q, x, y):
-        if f == "front":  # the roof of the mouth, glowing with venom
-            return Glow(ACID_D) if y > 1 else SC_DD
-        if f in SIDES_X:
-            if x == 0:
-                return FANG if y % 2 else SC_DD  # a row of small teeth
-            return _scale_px(x, y, 2, 0) if x > 1 else SC_M
-        if f == "back":
-            return SC_L if x in (1, 2) else SC_M
-        if f == "top":
-            return SC_DD if x in (1, 2) and y in (1, 2) else SC_M  # nostrils
-        return SC_D
-    _paint(uj, ujaw)
-    lj = fbox(w, ho + tm @ np.array((0, 1.25, -0.4)), tm @ _axis_rot((1, 0, 0), 32), (-0.5, -0.1, -0.25),
-              (1, 2, 1), SC, inflate=-0.05)
-
-    def ljaw(f, P, q, x, y):
-        if f == "back":  # the tongue-bed, all venom
-            return Glow(ACID_L) if (x + y) % 3 else Glow(ACID)
-        if f in SIDES_X:
-            return FANG if x == 3 and y % 2 == 0 else BELLY if x < 2 else SC
-        if f == "front":
-            return BELLY_L if y % 2 else BELLY
-        return SC_M
-    _paint(lj, ljaw)
-    # a forked tongue flicking out between the jaws
-    for sx in (-1, 1):
-        limb(w, ho + tm @ np.array((0.0, 2.2, -0.3)), [_euler(tm @ _axis_rot((1, 0, 0), 20) @ _axis_rot((0, 0, 1), -14 * sx))],
-             1, 1, -0.35, 0.08, 0.02, lambda f, u, x, y: "#c0305a" if u < 0.7 else "#ff6f9a", overlap=0.0)
-    # fangs: two long ones from the upper jaw, two short from the lower, all dripping
-    drops = []
-    for sx in (-1, 1):
-        root = ho + tm @ np.array((0.33 * sx, 2.25, -0.1))
-        fm = tm @ _axis_rot((1, 0, 0), -150)
-        end = limb(w, root, [_euler(fm)], 1, 1, 0.0, 0.17, 0.02,
-                   lambda f, u, x, y: Glow(ACID_L) if u > 0.85 else _ramp([(0, FANG), (1, "#fffbe8")], u)
-                   if f in ("right", "front") else FANG_D, overlap=0.0)
-        drops.append(end)
-        limb(w, ho + tm @ np.array((0.3 * sx, 2.05, -0.62)), [_euler(tm @ _axis_rot((1, 0, 0), 62))], 1, 1, -0.3,
-             0.12, 0.02, lambda f, u, x, y: FANG if f in ("right", "front") else FANG_D, overlap=0.0)
-    # the hood: a crown of spines fanning back from the skull
-    for k, (ang, side) in enumerate(((150, 0), (140, 30), (140, -30), (125, 52), (125, -52))):
-        hm2 = tm @ _axis_rot((1, 0, 0), ang) @ _axis_rot((0, 0, 1), side)
-        limb(w, ho + tm @ np.array((0.0, 0.1, 0.3)), [_euler(hm2)], 1, 1, -0.15 if k == 0 else -0.25,
-             0.2 if k == 0 else 0.15, 0.02,
-             lambda f, u, x, y: Glow(ACID_L) if u > 0.85 else _ramp([(0, SC), (0.5, SC_L), (0.85, AGOLD)], u),
-             overlap=0.0)
+    mouth, fangs = serpent_head(w, tip_pos - tm @ np.array((0, 0.1, 0)), tm, 30.0, (ACID, "#f6ff9a", ACID_D))
     # the venom: drops hanging from the fangs, falling
-    for k, d in enumerate(drops):
-        for j, (dy, sz) in enumerate(((-0.25, 0.3), (-0.85, 0.22))):
-            c = vbox(w, (d[0] - sz / 2, d[1] + dy - sz / 2 - 0.1 * k, d[2] - sz / 2), (1, 1, 1), ACID,
+    for k, d in enumerate(fangs):
+        for j, (dy, sz) in enumerate(((-0.3, 0.3), (-0.95, 0.22))):
+            c = vbox(w, (d[0] - sz / 2, d[1] + dy - sz / 2 - 0.15 * k, d[2] - sz / 2), (1, 1, 1), ACID,
                      inflate=(sz - 1) / 2, glow=True)
             _paint(c, lambda f, P, q, x, y: ACID_W if (x, y) == (1, 1) else ACID_L if y < 2 else ACID)
-    w.tip = tuple(round(float(v), 3) for v in ho + tm @ np.array((0.0, 2.1, -0.2)))
+    w.tip = tuple(round(float(v), 3) for v in mouth)
     return w
 
 
