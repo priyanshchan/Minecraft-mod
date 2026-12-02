@@ -550,8 +550,8 @@ def icicle(p, part, top, length, m=None, width=1, inflate=-0.12):
         W, H = f.w, f.h
         for y in range(H):
             t = (y + 0.5) / H
-            half = (W / 2) * (1 - t) ** 0.8 + 0.35
-            col = shade(mix(CRY_HI, CRY_D, t * 0.9), L)
+            half = (W / 2) * (1 - t) ** 1.2 + 0.3
+            col = shade(mix(CRY_L, CRY_DD, t * 0.75), L)
             for x in range(W):
                 if abs(x + 0.5 - W / 2) <= half:
                     f.px(x, y, mix(col, CRY_HI, 0.5) if x == 0 else col)
