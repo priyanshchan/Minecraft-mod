@@ -4,8 +4,9 @@
   * Gungnir, Spear of the All-Father (polearm, fire): a long divine spear. Its head is a broad leaf-shaped blade
     of white-gold sun-metal, stepped in two bevels to a bright edge, split by a molten-orange fuller in which
     runes burn white-hot; two smaller swept-back wings flank its root. A socket collar of dark iron and gold
-    carved with Norse knotwork holds it, two ravens' heads with swept wings sitting on its flats, and a ring of
-    floating rune-sparks circles the head. The long shaft of dark ash-wood is inlaid with a spiral of gold,
+    carved with Norse knotwork holds it, embers set in its flats; two ravens' heads with gold beaks reach out
+    from it under the blade's wings, their feathers folded down the collar, and a ring of floating rune-sparks
+    circles the head. The long shaft of dark ash-wood is inlaid with a spiral of gold,
     bound with gold bands and burning rune rings, wrapped in leather at the grip, and ends in a gold butt-spike
     under an ember gem.
 
@@ -269,7 +270,7 @@ def rune_at(gx, gy, k):
 
 # ------------------------------------------------------------------ the spear's measures
 YB, YT = 23.7, 32.4                # the leaf blade: its root and its point
-LEAF = [(0.0, 0.7), (0.1, 1.7), (0.23, 2.55), (0.37, 2.86), (0.52, 2.66), (0.68, 2.05), (0.85, 1.15), (1.0, 0.0)]
+LEAF = [(0.0, 0.7), (0.1, 1.6), (0.23, 2.4), (0.37, 2.68), (0.52, 2.5), (0.68, 1.95), (0.85, 1.1), (1.0, 0.0)]
 SHAFT_LO, SHAFT_HI = -11.6, 19.8   # the ash-wood haft
 COLLAR_Y0, COLLAR_Y1 = 19.4, 23.4  # the socket collar
 
@@ -290,8 +291,8 @@ def fuller_hw(y):
     if y < YB + 0.5:
         return 0.0
     if y < 29.0:
-        return 0.42
-    return max(0.0, 0.42 * (31.0 - y) / 2.0)
+        return 0.33
+    return max(0.0, 0.33 * (31.0 - y) / 2.0)
 
 
 def ash_wood(f, p, x, y, spiral=True):
@@ -309,7 +310,7 @@ def ash_wood(f, p, x, y, spiral=True):
     if spiral:  # the wire winds round the haft: its phase runs on round the four faces and up
         perim = (SIDES.index(f) * 4 + x) / 16.0
         ph = (perim + p[1] / 3.0) % 1.0
-        if ph < 0.07:
+        if ph < 0.1:
             return GOLD_L if f in ("right", "front") else GOLD_M
     return col
 
@@ -534,15 +535,18 @@ def gungnir():
                 col = mix(SUN_W, SUN_L, min(1.0, e / 0.5))
                 col = mix(col, SUN, 0.25 * t)
                 return shade(mix(col, SUN_W, 0.5 * sheen), 0.98 + 0.04 * n)
-            if e < 0.12:
+            def out(dy, dz):  # whether a texel this far off lies outside the inner plate
+                return abs(p[2] + dz) > leaf_hw(p[1] + dy, sc)
+            near = [(0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25)]
+            if any(out(dy, dz) for dy, dz in near):
                 return SUN_D if f == "left" else SUN_M  # the step down to the bevel
+            if any(out(2 * dy, 2 * dz) for dy, dz in near):
+                return SUN_W  # its lit lip
             # the flat: rich gold-white, lighter towards the ridge by the fuller
             k = min(1.0, (d - fh) / max(0.2, hw - fh))
-            col = mix(SUN_L, SUN_M, 0.15 + 0.7 * k)
-            if 0.28 < e < 0.4 and 0.1 < t < 0.82:
-                col = mix(col, SUN_D, 0.55)  # an engraved line following the edge
+            col = mix(SUN_L, SUN_M, 0.1 + 0.6 * k)
             col = mix(col, SUN_W, 0.45 * sheen)
-            return shade(col, 0.97 + 0.06 * n)
+            return shade(col, 0.98 + 0.04 * n)
         paint(w, plate, leafcol)
 
     # the edge: thin bright strips round the leaf, meeting at the point
@@ -556,22 +560,22 @@ def gungnir():
     w.tip = (0.0, YT, 0.0)
 
     # the molten fuller, a white-hot seam in its heart and runes burning in it
-    fl = vbox(w, (-0.42, YB + 0.4, -0.5), (1, 7, 1), MOLT_O, inflate=-0.08, glow=True)  # up to y 31.0
+    fl = vbox(w, (-0.33, YB + 0.4, -0.33), (1, 7, 1), MOLT_O, inflate=-0.17, glow=True)  # up to y 31.0
 
     def fuller(f, p, q, x, y):
         fh = fuller_hw(p[1])
         if f in ("top", "bottom"):
             return CLEAR
         if f in SIDES_Z:
-            return CLEAR if fh < 0.38 else lit(MOLT_R)
+            return CLEAR if fh < 0.3 else lit(MOLT_R)
         if abs(p[2]) > fh or fh <= 0:
             return CLEAR
-        k = int((YB + 0.4 + 6.84 - p[1]) * 4)  # texel rows from the top of the fuller
+        k = int((YB + 0.4 + 6.66 - p[1]) * 4)  # texel rows from the top of the fuller
         gy = (k - 5) % 7
         cell = (k - 5) // 7
         if 0 <= cell < 3 and gy < 5 and rune_at(x if f == "left" else 3 - x, gy, cell * 2 + (f == "left")):
             return lit(MOLT_W)
-        edge = abs(p[2]) > fh - 0.2
+        edge = abs(p[2]) > fh - 0.12
         return lit(MOLT_R if edge else (MOLT_O if (x + k) % 5 else MOLT_Y))
     paint(w, fl, fuller)
 
@@ -607,29 +611,30 @@ def gungnir():
 
 # ------------------------------------------------------------------ icon
 def gungnir_icon():
-    """A long dark spear rising to the upper right: gold butt, banded haft, knotted collar, white-gold leaf
-    head split by a molten fuller."""
-    s = Sprite()
-    s.shaft(1, 14, 8, ASH_L, ASH_D)
-    for i in (1, 4, 7):  # gold bands / rune rings
-        s.px(1 + i, 14 - i, GOLD_L if i != 4 else MOLT_Y).px(2 + i, 14 - i, GOLD_D if i != 4 else MOLT_O)
-    s.px(0, 15, GOLD_L).px(1, 15, MOLT_O).px(0, 14, GOLD)  # butt spike and ember gem
-    # the collar and its swept wings
-    s.stamp([
-        ".S.",
-        "GKG",
-        "gG.",
-    ], {"G": GOLD, "K": "#2a2629", "g": GOLD_D, "S": SUN_M}, 8, 5)
-    s.px(7, 4, SUN_M).px(6, 4, SUN_D).px(11, 8, SUN_M).px(11, 9, SUN_D)
-    # the leaf head: from (10, 5) up to (15, 0)
-    for i in range(6):
-        x, y = 10 + i, 5 - i
-        hw = (1, 2, 2, 2, 1, 0)[i]
-        s.px(x, y, MOLT_Y if i < 4 else SUN_W)
-        for k in range(1, hw + 1):
-            s.px(x - k, y - k, SUN_L if k == hw else SUN)   # upper-left flank
-            s.px(x + k, y + k, SUN_M if k == hw else SUN)   # lower-right flank
-    s.px(10, 5, MOLT_O).px(15, 0, SUN_W)
+    """A long dark spear rising to the upper right: gold butt-spike and ember gem, banded haft, a dark collar
+    with ravens' heads, swept wings, and a white-gold leaf head split by a molten fuller."""
+    rows = [
+        "..............LW",
+        "............WLwM",
+        "...........WLoyD",
+        ".........WLLwoSD",
+        "........WLLoySD.",
+        ".......LWLyoMD..",
+        "......W..GSD....",
+        ".....lRlegD.....",
+        "......lKgWM.....",
+        "......ABRD......",
+        ".....lgG........",
+        "....AB..........",
+        "...yr...........",
+        "..AB............",
+        ".Gg.............",
+        "er..............",
+    ]
+    pal = {"W": SUN_W, "L": SUN_L, "S": SUN, "M": SUN_M, "D": SUN_D, "o": MOLT_O, "y": MOLT_Y, "w": MOLT_W,
+           "r": MOLT_R, "e": MOLT_Y, "G": GOLD, "g": GOLD_D, "l": GOLD_L, "K": IRON, "R": RAVEN_L,
+           "A": ASH_L, "B": ASH_D}
+    s = Sprite().stamp(rows, pal)
     return s.outline(0.32).img
 
 
