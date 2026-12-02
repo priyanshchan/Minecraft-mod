@@ -44,9 +44,10 @@ def rot_matrix(rx, ry, rz):
 class Piece:
     """One armour piece in the making: boxes hung from the wearer's bones."""
 
-    def __init__(self, set_key, piece):
+    def __init__(self, set_key, piece, res=1):
+        """`res` is texels painted per model unit (1 for the older sets; the finer v11.4 sets use more)."""
         self.set_key, self.piece = set_key, piece
-        self.model = Model(f"armor_{set_key}_{piece}", bounds=(3.0, 3.0, 1.0))
+        self.model = Model(f"armor_{set_key}_{piece}", bounds=(3.0, 3.0, 1.0), res=res)
         for name, parent, pivot in SKELETON:
             self.model.bone(name, pivot, parent)
         self.parts = {}
@@ -96,7 +97,7 @@ class Piece:
     def texture(self):
         img = self.model.hd().copy()
         a = np.asarray(img).copy()
-        k = self.model.HD
+        k = self.model.res if self.model.res > 1 else self.model.HD
         for c in self.glowing:
             u, v = c.uv
             w, h, d = c.size

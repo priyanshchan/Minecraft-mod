@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 NS = "overlord"
-VERSION = [11, 3, 0]
+VERSION = [11, 4, 0]
 MIN_ENGINE = [1, 21, 90]
 UUID_BP = "e6440d11-49cb-4a78-994b-2621743284c3"
 UUID_BP_DATA = "92b407c1-2afe-47be-96e5-2ca63d6e95e3"
@@ -378,6 +378,20 @@ ITEMS = {
     "supreme_chestplate": ("Raiment of the Supreme Beings", "equipment", {**_armor("slot.armor.chest", 10, 2400, "armor_torso"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     "supreme_leggings": ("Greaves of the Supreme Beings", "equipment", {**_armor("slot.armor.legs", 8, 2400, "armor_legs"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     "supreme_boots": ("Sabatons of the Supreme Beings", "equipment", {**_armor("slot.armor.feet", 5, 2400, "armor_feet"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    # v11.4: the legendary arms - god-tier (level 80) and of the unknown tier (level 100) (arms.js, divine.js)
+    "yggdrasil_core": ("Core of Yggdrasil", "items", {"minecraft:max_stack_size": 16, "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "thanatos_scythe": ("Thanatos, Scythe of the Reaper King", "equipment", _weapon(23, {"minecraft:glint": True})),
+    "dragon_emperor_gauntlets": ("Gauntlets of the Dragon Emperor", "equipment", _weapon(22, {"minecraft:glint": True})),
+    "world_tree_staff": ("Yggdrasil, Staff of the World Tree", "equipment", _weapon(18, {"minecraft:glint": True})),
+    "ragnarok_blade": ("Ragnarok, Blade of the Last Day", "equipment", _weapon(30, {"minecraft:glint": True})),
+    "dragon_emperor_helmet": ("Helm of the Dragon Emperor", "equipment", {**_armor("slot.armor.head", 6, 3200, "armor_head"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "dragon_emperor_chestplate": ("Breastplate of the Dragon Emperor", "equipment", {**_armor("slot.armor.chest", 11, 3200, "armor_torso"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "dragon_emperor_leggings": ("Greaves of the Dragon Emperor", "equipment", {**_armor("slot.armor.legs", 9, 3200, "armor_legs"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "dragon_emperor_boots": ("Sabatons of the Dragon Emperor", "equipment", {**_armor("slot.armor.feet", 6, 3200, "armor_feet"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "world_end_helmet": ("Crown of the World's End", "equipment", {**_armor("slot.armor.head", 7, 5000, "armor_head"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "world_end_chestplate": ("Vestments of the World's End", "equipment", {**_armor("slot.armor.chest", 12, 5000, "armor_torso"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "world_end_leggings": ("Greaves of the World's End", "equipment", {**_armor("slot.armor.legs", 10, 5000, "armor_legs"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "world_end_boots": ("Sabatons of the World's End", "equipment", {**_armor("slot.armor.feet", 7, 5000, "armor_feet"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     # v9.6: the Siege of the Great Wall (wall.js) and its halberd (arms.js)
     "wall_seal": ("Seal of the Great Wall", "equipment", {
         "minecraft:max_stack_size": 1, "minecraft:rarity": "epic", "minecraft:glint": True,
@@ -493,6 +507,10 @@ WEAPON_ARTS = {
     "longinus_reforged": ("overlord_erasure", 90.0),
     "world_breaker": ("overlord_severance", 25.0),
     "nidhogg_fang": ("overlord_world_eater", 20.0),
+    "thanatos_scythe": ("overlord_harvest_of_souls", 20.0),
+    "dragon_emperor_gauntlets": ("overlord_dragon_roar", 22.0),
+    "world_tree_staff": ("overlord_roots_of_all_worlds", 30.0),
+    "ragnarok_blade": ("overlord_end_of_days", 45.0),
 }
 for _key, (_category, _seconds) in WEAPON_ARTS.items():
     ITEMS[_key][2].update(_cooldown(_category, _seconds))
@@ -783,6 +801,27 @@ def recipe_files():
         **{f"supreme_{piece}": _shapeless(f"supreme_{piece}", [oid(f"regalia_{piece}"), oid("world_fragment"), oid("world_fragment"),
                                                                oid("divine_ingot")], oid(f"supreme_{piece}"))
            for piece in ("helmet", "chestplate", "leggings", "boots")},
+        # v11.4: the legendary arms
+        "yggdrasil_core": _shaped("yggdrasil_core", ["WDW", "DND", "WDW"], {
+            "W": oid("world_fragment"), "D": oid("divine_ingot"), "N": "minecraft:nether_star"}, oid("yggdrasil_core"),
+            unlock=oid("world_fragment")),
+        "thanatos_scythe": _shaped("thanatos_scythe", [" W ", "WSW", "IWI"], {
+            "W": oid("world_fragment"), "S": oid("ghoulfang_sickle"), "I": oid("divine_ingot")}, oid("thanatos_scythe"), unlock=oid("world_fragment")),
+        "dragon_emperor_gauntlets": _shaped("dragon_emperor_gauntlets", [" W ", "WGW", "IWI"], {
+            "W": oid("world_fragment"), "G": oid("iron_gauntlets"), "I": oid("divine_ingot")}, oid("dragon_emperor_gauntlets"),
+            unlock=oid("world_fragment")),
+        "world_tree_staff": _shaped("world_tree_staff", ["CEC", " H ", " I "], {
+            "C": oid("yggdrasil_core"), "E": oid("eight_elements_staff"), "H": oid("heartwood_staff"), "I": oid("divine_ingot")},
+            oid("world_tree_staff"), unlock=oid("yggdrasil_core")),
+        "ragnarok_blade": _shaped("ragnarok_blade", ["CWC", " B ", " I "], {
+            "C": oid("yggdrasil_core"), "W": oid("world_fragment"), "B": oid("world_breaker"), "I": oid("divine_ingot")},
+            oid("ragnarok_blade"), unlock=oid("yggdrasil_core")),
+        **{f"dragon_emperor_{piece}": _shapeless(f"dragon_emperor_{piece}", [oid(f"dragonscale_{piece}"), oid("world_fragment"),
+                                                                             oid("world_fragment"), oid("divine_ingot")], oid(f"dragon_emperor_{piece}"))
+           for piece in ("helmet", "chestplate", "leggings", "boots")},
+        **{f"world_end_{piece}": _shapeless(f"world_end_{piece}", [oid(f"supreme_{piece}"), oid("yggdrasil_core"), oid("world_fragment"),
+                                                                   oid("world_fragment")], oid(f"world_end_{piece}"))
+           for piece in ("helmet", "chestplate", "leggings", "boots")},
         "wall_seal": _shaped("wall_seal", ["GFG", "FHF", "GFG"], {
             "G": "minecraft:gold_ingot", "F": oid("angel_feather"), "H": oid("demon_heart")}, oid("wall_seal"),
             unlock=oid("demon_heart")),
@@ -946,7 +985,7 @@ def loot_files():
                      _pool(_entry("minecraft:blaze_rod", 2, 5))],
         "sebas": [one(crest), _pool(_entry(cry, 4, 8)), _pool(_entry(coin, 12, 20)),
                   _pool(_entry(oid("red_potion"), 2, 4, looting=False)), one(oid("iron_gauntlets"))],
-        "ainz": [_pool(_entry(oid("world_fragment"), 1, 2, looting=False)), one(oid("staff_of_ainz_ooal_gown")), one(oid("ring_of_ainz_ooal_gown")),
+        "ainz": [_pool(_entry(oid("world_fragment"), 1, 2, looting=False)), _pool(_entry(oid("yggdrasil_core"), 1, 1, looting=False)), one(oid("staff_of_ainz_ooal_gown")), one(oid("ring_of_ainz_ooal_gown")),
                  _pool(_entry(cry, 8, 12)), _pool(_entry(coin, 24, 32)),
                  _pool(_entry(oid("tome_create_undead"), 1, 1, looting=False))],
         "narberal": [_pool(_entry(oid("pleiades_emblem"), 1, 2, looting=False)),
@@ -1019,8 +1058,9 @@ def loot_files():
         "platinum_dragon_lord": [_pool(_entry(oid("codex_of_skills"), 2, 2, looting=False)),
                                  _pool(_entry(oid("platinum_scale"), 10, 14, looting=False)),
                                  one(oid("avarice_and_generosity")), _pool(_entry(crest, 4, 4, looting=False)),
-                                 _pool(_entry(cry, 12, 18)), _pool(_entry(coin, 24, 36)), _pool(_entry(oid("world_fragment"), 2, 2, looting=False))],
-        "rubedo": [one(oid("longinus")), _pool(_entry(crest, 4, 4, looting=False)), _pool(_entry(cry, 14, 20)),
+                                 _pool(_entry(cry, 12, 18)), _pool(_entry(coin, 24, 36)), _pool(_entry(oid("world_fragment"), 2, 2, looting=False)),
+                                 _pool(_entry(oid("yggdrasil_core"), 1, 1, looting=False))],
+        "rubedo": [one(oid("longinus")), _pool(_entry(oid("yggdrasil_core"), 1, 1, looting=False)), _pool(_entry(crest, 4, 4, looting=False)), _pool(_entry(cry, 14, 20)),
                    _pool(_entry(coin, 30, 40))],
         "skeletal_dragon": [_pool(_entry(oid("codex_of_skills"), 1, 1, looting=False)),
                             _pool(_entry(oid("dragon_bone"), 8, 12, looting=False)),
@@ -1051,7 +1091,7 @@ def loot_files():
                            _pool(_entry(coin, 10, 18)), _pool(_entry(oid("refining_stone"), 1, 2))],
         "rune_golem": [_pool(_entry(oid("royal_rune"), 3, 6, looting=False)), _pool(_entry(oid("adamantite_ingot"), 1, 3)),
                        _pool(_entry(coin, 12, 20)), _pool(_entry(cry, 3, 6))],
-        "zytl_qae": [_pool(_entry(oid("world_fragment"), 1, 1, looting=False)), one(oid("codex_of_skills")), _pool(_entry(oid("heartwood"), 6, 10, looting=False)),
+        "zytl_qae": [_pool(_entry(oid("world_fragment"), 1, 1, looting=False)), _pool(_entry(oid("yggdrasil_core"), 1, 1, looting=False)), one(oid("codex_of_skills")), _pool(_entry(oid("heartwood"), 6, 10, looting=False)),
                      one(oid("heartwood_staff")), _pool(_entry(coin, 30, 50)), _pool(_entry(oid("data_crystal"), 8, 14))],
         "frost_giant": [
             _pool(_entry("minecraft:packed_ice", 1, 3)), _pool(_entry(coin, 1, 4)),
@@ -4115,6 +4155,8 @@ WEARABLES = {
     **{f"seraph_{piece}": (piece, f"{NS}_seraph_{layer}") for piece, (layer, _s) in ARMOR.items()},
     **{f"maid_{piece}": (piece, f"{NS}_maid_{layer}") for piece, (layer, _s) in ARMOR.items()},
     **{f"supreme_{piece}": (piece, f"{NS}_supreme_{layer}") for piece, (layer, _s) in ARMOR.items()},
+    **{f"dragon_emperor_{piece}": (piece, f"{NS}_dragon_emperor_{layer}") for piece, (layer, _s) in ARMOR.items()},
+    **{f"world_end_{piece}": (piece, f"{NS}_world_end_{layer}") for piece, (layer, _s) in ARMOR.items()},
 }
 
 

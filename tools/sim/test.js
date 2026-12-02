@@ -2431,6 +2431,70 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   script.length = 0; g.dimension.mobs = []; players.splice(players.indexOf(g), 1);
 }
 
+// ---- v11.4: the legendary arms - god-tier and of the unknown tier ----
+{
+  const arms = await import("./arms.js");
+  const divine = await import("./divine.js");
+  const L = mkPlayer("legend"); const pl = rpg.profileOf(L); L.dimension.mobs = [];
+  let hand = "overlord:ragnarok_blade"; let worn = {};
+  L.getComponent = ((base) => (c) => (c === "minecraft:equippable" ? { getEquipment: (slot) => (slot === "Mainhand" ? (hand ? { typeId: hand } : undefined) : worn[slot] ? { typeId: worn[slot] } : undefined) } : base(c)))(L.getComponent);
+  L.applyKnockback = () => {}; L.startItemCooldown = () => {}; L.isSneaking = false;
+  const foe = (x, z, hp = 200, fam = ["monster"]) => { const m = mob("minecraft:zombie", hp, fam); Object.assign(m, { id: `L${Math.random()}`, location: { x, y: 64, z }, tags: new Set(), afflicted: [], burning: 0,
+    hasTag: (tt) => m.tags.has(tt), addEffect(e) { m.afflicted.push(e); }, setOnFire(n) { m.burning = n; }, applyKnockback() { m.thrown = (m.thrown ?? 0) + 1; },
+    applyDamage(n) { m.health.currentValue = Math.max(0, m.health.currentValue - n); } }); return m; };
+  // the ranks: two new god-tier weapons and a set at level 80; two weapons and a set of the unknown tier at level 100
+  for (const key of ["thanatos_scythe", "dragon_emperor_gauntlets", "dragon_emperor"]) { assert.equal(arms.rankName(key), "God-tier", key); assert.equal(arms.DIVINE[key], 80); }
+  for (const key of ["world_tree_staff", "ragnarok_blade", "world_end"]) { assert.equal(arms.rankName(key), "Unknown tier", key); assert.equal(arms.DIVINE[key], 100); }
+  for (const key of ["thanatos_scythe", "dragon_emperor_gauntlets", "world_tree_staff", "ragnarok_blade"]) assert.ok(arms.WEAPONS[key] && arms.NEW_ARTS[key], key);
+  assert.ok(arms.SETS.dragon_emperor && arms.SETS.world_end);
+  // below level 100 Ragnarok is only a sword
+  pl.level = 90; const lesser = foe(0, 4, 200); L.dimension.mobs = [lesser];
+  assert.equal(arms.useWeaponArt(L, "overlord:ragnarok_blade"), true); assert.ok(L.bar.includes("level 100"), L.bar); assert.equal(lesser.health.currentValue, 200);
+  // End of Days: lesser foes on its line are erased, great ones lose a fifth
+  pl.level = 100; const great = foe(0, 12, 1000); L.dimension.mobs = [lesser, great]; arms.useWeaponArt(L, "overlord:ragnarok_blade");
+  assert.equal(lesser.health.currentValue, 0, "erased"); assert.equal(great.health.currentValue, 800); assert.ok(L.bar.includes("End of Days"));
+  // its blows cut again for half, and one in ten erases a lesser foe
+  const realRandom = Math.random; Math.random = () => 0.5; const hit = foe(0, 2, 200); arms.divineTrait(L, hit, 20, "ragnarok_blade"); assert.equal(hit.health.currentValue, 190);
+  Math.random = () => 0.05; arms.divineTrait(L, hit, 20, "ragnarok_blade"); assert.equal(hit.health.currentValue, 0, "erased outright"); Math.random = realRandom;
+  // Thanatos: the Harvest of Souls - the slain give health and mana
+  hand = "overlord:thanatos_scythe"; const souls = [foe(2, 0, 30), foe(-3, 0, 35), foe(0, 5, 200)]; L.dimension.mobs = souls; L.health.currentValue = 6; pl.mana = 0;
+  arms.useWeaponArt(L, "overlord:thanatos_scythe"); assert.deepEqual(souls.map((m) => m.health.currentValue), [0, 0, 160]);
+  assert.equal(L.health.currentValue, 14); assert.equal(pl.mana, 20); assert.ok(L.bar.includes("2 souls"));
+  const reaped = foe(0, 2, 100); arms.divineTrait(L, reaped, 10, "thanatos_scythe"); assert.ok(reaped.afflicted.includes("wither")); assert.equal(pl.mana, 22);
+  // the Gauntlets of the Dragon Emperor: a roar of dragonfire, and every third blow bursts
+  hand = "overlord:dragon_emperor_gauntlets"; const roared = [foe(0, 4), foe(0, 10)]; L.dimension.mobs = roared; arms.useWeaponArt(L, "overlord:dragon_emperor_gauntlets");
+  assert.ok(roared.every((m) => m.health.currentValue === 155 && m.burning === 6 && m.thrown === 1), String(roared.map((m) => m.health.currentValue)));
+  const anvil = foe(0, 2, 400), beside = foe(1, 2, 400); L.dimension.mobs = [anvil, beside];
+  for (let i = 0; i < 3; i++) arms.divineTrait(L, anvil, 10, "dragon_emperor_gauntlets"); assert.equal(beside.health.currentValue, 400 - 9, "every third blow bursts round the foe"); assert.ok(beside.burning > 0);
+  // Yggdrasil: roots that bind and crush for three seconds, allies healed; spells stronger and cheaper while held
+  hand = "overlord:world_tree_staff"; const rooted = foe(6, 6, 200); L.dimension.mobs = [rooted]; L.health.currentValue = 10;
+  arms.useWeaponArt(L, "overlord:world_tree_staff"); advance(2 * 20 + 2); assert.equal(rooted.health.currentValue, 140); assert.ok(rooted.afflicted.includes("slowness") && L.health.currentValue >= 18);
+  hand = "overlord:razor_edge"; const bare = rpg.spellPower(L); hand = "overlord:world_tree_staff"; assert.ok(Math.abs(rpg.spellPower(L) - bare - 0.5) < 1e-9, "+50% spell power");
+  pl.spells.push("haste"); pl.mana = 100; spells.resetCooldowns(L); assert.equal(spells.castKey(L, "haste"), true); assert.equal(pl.mana, 100 - 9, "Haste costs 9 instead of 12");
+  pl.level = 99; spells.resetCooldowns(L); pl.mana = 100; spells.castKey(L, "haste"); assert.equal(pl.mana, 88, "not for the unworthy"); pl.level = 100;
+  // the Dragon Emperor's Plate: its grace, its art, and its attackers burn
+  const dragon = { Head: "overlord:dragon_emperor_helmet", Chest: "overlord:dragon_emperor_chestplate", Legs: "overlord:dragon_emperor_leggings", Feet: "overlord:dragon_emperor_boots" };
+  worn = dragon; assert.equal(arms.fullSet(L), "dragon_emperor"); L.effects.clear(); assert.deepEqual(divine.grace(L, 0), ["dragon_emperor"]);
+  assert.ok(L.effects.get("strength").amplifier === 1 && L.effects.get("resistance").amplifier === 1 && L.effects.has("fire_resistance") && L.effects.has("regeneration"));
+  const engulfed = [foe(4, 0), foe(-6, 4)]; L.dimension.mobs = engulfed; arms.armourArt(L, "dragon_emperor");
+  assert.ok(engulfed.every((m) => m.health.currentValue === 155 && m.burning === 6)); assert.ok(L.effects.get("absorption").amplifier === 3);
+  const biter = foe(1, 1, 100); L.health.currentValue = 20; world.afterEvents.entityHurt.fire({ hurtEntity: L, damage: 2, damageSource: { damagingEntity: biter, cause: "entityAttack" } });
+  assert.ok(biter.burning === 4 && biter.health.currentValue === 96, "the Dragon Emperor's attackers burn");
+  // the Vestments of the World's End: Resistance III, no slowness, +50% spell power, Last Stand twice as often, and Absolute Domain
+  worn = { Head: "overlord:world_end_helmet", Chest: "overlord:world_end_chestplate", Legs: "overlord:world_end_leggings", Feet: "overlord:world_end_boots" };
+  L.effects.clear(); L.effects.set("slowness", { duration: 100, amplifier: 2 }); L.health.currentValue = 20;
+  assert.deepEqual(divine.grace(L, 50000), ["world_end"]); assert.ok(L.effects.get("resistance").amplifier === 2 && !L.effects.has("slowness") && L.effects.get("regeneration").amplifier === 1);
+  hand = "overlord:razor_edge"; worn = {}; const plain = rpg.spellPower(L); worn = { Head: "overlord:world_end_helmet", Chest: "overlord:world_end_chestplate", Legs: "overlord:world_end_leggings", Feet: "overlord:world_end_boots" };
+  assert.ok(Math.abs(rpg.spellPower(L) - plain - 0.5) < 1e-9);
+  divine.lastStand.delete(L.id); L.health.currentValue = 3; assert.ok(divine.grace(L, 50000).includes("last_stand")); assert.equal(L.health.currentValue, 20);
+  L.health.currentValue = 3; assert.ok(!divine.grace(L, 50000 + 100 * 20).includes("last_stand")); assert.ok(divine.grace(L, 50000 + 151 * 20).includes("last_stand"), "every 150 seconds");
+  const domain = [foe(5, 0, 400), foe(-4, 7, 400)]; L.dimension.mobs = domain; arms.armourArt(L, "world_end");
+  assert.ok(domain.every((m) => m.afflicted.includes("slowness"))); advance(8 * 20 + 2);
+  assert.ok(domain.every((m) => m.health.currentValue === 400 - 8 * 20), String(domain.map((m) => m.health.currentValue)));
+  pl.level = 90; L.effects.clear(); assert.deepEqual(divine.grace(L, 90000), [], "the unworthy get nothing"); assert.ok(arms.armourArt(L, "world_end").includes("level 100"));
+  worn = {}; hand = undefined; L.dimension.mobs = []; players.splice(players.indexOf(L), 1);
+}
+
 // ---- v10: one or more new things for everything ----
 {
   const arms = await import("./arms.js");

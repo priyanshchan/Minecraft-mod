@@ -1328,6 +1328,38 @@ below that their arts, on-hit powers and set bonuses do nothing (the Arsenal pag
   Regeneration, Fire Resistance, no poison or wither, +25% spell power, **Last Stand** (once every five minutes,
   near-death restores all your health), and the Presence of the Supreme Being art.
 
+### Legendary Arms: god-tier and unknown-tier gear (v11.4)
+
+Gear to match the unknown-tier spells, and more god-tier gear. **God-tier** arms need **level 80**; **unknown-tier**
+arms need **level 100**. Below that, their arts, on-hit powers and set bonuses do nothing. All of them are new 3D models,
+painted four times finer than the older arms.
+
+- **New material:** the **Core of Yggdrasil**. Ainz, Rubedo, Zy'tl Q'ae and the Platinum Dragon Lord each drop one, or
+  you can craft one from four World Item Fragments, four Divine Ingots and a Nether Star.
+- **Unknown-tier weapons:**
+  - **Ragnarok, Blade of the Last Day** (greatsword, 30 attack): every blow cuts again for half its harm, and one blow in
+    ten erases a lesser foe outright. Art, **End of Days**: a 24-block cleave; lesser foes in its path are erased, great
+    ones lose a fifth of their life. Made from World Breaker, 2 Cores of Yggdrasil, a World Fragment and a Divine Ingot.
+  - **Yggdrasil, Staff of the World Tree** (staff): +50% spell power, and spells cost a quarter less mana while it is
+    held. Art, **Roots of All Worlds**: roots bind and crush every foe within 14 blocks for three seconds while you and
+    your allies are healed. Made from the Staff of the Eight Elements, the Heartwood Staff, 2 Cores and a Divine Ingot.
+- **God-tier weapons:**
+  - **Thanatos, Scythe of the Reaper King** (polearm): blows wither and draw mana. Art, **Harvest of Souls**: a sweeping
+    cut through every foe within 8 blocks; each one slain gives you health and mana. Upgraded from the Ghoulfang Sickle.
+  - **Gauntlets of the Dragon Emperor** (fist): every third blow bursts in dragonfire. Art, **Dragon Emperor's Roar**: a
+    torrent of dragonfire 12 blocks long. Upgraded from Sebas's Iron Gauntlets.
+- **Vestments of the World's End** (unknown tier, upgraded from the Raiment of the Supreme Beings with a Core of
+  Yggdrasil and two World Fragments per piece):
+  - **worn in full:** Resistance III, Strength II, Regeneration II, Speed I and Fire Resistance; poison, wither,
+    slowness and weakness cannot take hold; +50% spell power; **Last Stand** every two and a half minutes;
+  - **art, Absolute Domain:** time stops for every foe within 12 blocks for 8 seconds while the domain cuts them each
+    second.
+- **Dragon Emperor's Plate** (god-tier, upgraded from Dragonscale with two World Fragments and a Divine Ingot per
+  piece):
+  - **worn in full:** Strength II, Resistance II, Fire Resistance and Regeneration I; your attackers burn;
+  - **art, Draconic Ascension:** wings of dragonfire lift you, every foe within 9 blocks is engulfed, and you are
+    shielded.
+
 ### The Everything Update (v10.0)
 
 Something new for every part of the add-on:

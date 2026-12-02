@@ -44,6 +44,11 @@ export const FINISHERS = {
  * @type {Record<string, { kind: Kind, element: string, trait: string, art: string }>}
  */
 export const WEAPONS = {
+  // v11.4: the legendary arms - god-tier (level 80) and of the unknown tier (level 100)
+  thanatos_scythe: { kind: "polearm", element: "dark", trait: "withers the target and draws 2 mana from every blow", art: "Harvest of Souls: a sweeping cut through every foe within 8 blocks; each one it slays gives you 4 health and 10 mana" },
+  dragon_emperor_gauntlets: { kind: "fist", element: "fire", trait: "one blow in three bursts in dragonfire round the foe", art: "Dragon Emperor's Roar: a torrent of dragonfire 12 blocks long, burning and hurling back everything before you" },
+  world_tree_staff: { kind: "staff", element: "holy", trait: "+50% spell power and spells cost a quarter less mana while held", art: "Roots of All Worlds: roots burst up across 14 blocks, binding and crushing every foe for three seconds while you and your allies are healed" },
+  ragnarok_blade: { kind: "greatsword", element: "arcane", trait: "every blow cuts again for half its harm, and one in ten erases a lesser foe outright", art: "End of Days: a 24-block cleave through the world - lesser foes in its path are erased, great ones lose a fifth of their life" },
   // v10: Neia's bow, the gift of the Sorcerer King
   shooting_star_bow: { kind: "staff", element: "holy", trait: "a fifth of blows loose a star at another foe", art: "Shooting Star: a volley of five stars, each falling on a foe within 24 blocks" },
   // v9.7: the divine arms - super-tier (level 70) and god-tier (level 80); see DIVINE below
@@ -95,6 +100,10 @@ export const WEAPONS = {
 /** The new weapon arts: weapon -> [cooldown category, seconds]. */
 /** @type {Record<string, [string, number]>} */
 export const NEW_ARTS = {
+  thanatos_scythe: ["overlord_harvest_of_souls", 20],
+  dragon_emperor_gauntlets: ["overlord_dragon_roar", 22],
+  world_tree_staff: ["overlord_roots_of_all_worlds", 30],
+  ragnarok_blade: ["overlord_end_of_days", 45],
   spuit_lance: ["overlord_blood_lance", 8],
   god_slaying_emperor_blade: ["overlord_azure_draw", 8],
   death_knight_sword: ["overlord_undead_wrath", 10],
@@ -125,6 +134,9 @@ export const NEW_ARTS = {
  * @type {Record<string, { name: string, element: string, particle: string, two: string, full: string, art: string, cooldown: number }>}
  */
 export const SETS = {
+  // v11.4: the legendary sets
+  dragon_emperor: { name: "Dragon Emperor's Plate", element: "fire", particle: "ember", two: "Fire Resistance", full: "Strength II, Resistance II, Fire Resistance and Regeneration I; attackers burn", art: "Draconic Ascension: wings of dragonfire lift you up, every foe within 9 blocks is engulfed, and you are shielded", cooldown: 45 },
+  world_end: { name: "Vestments of the World's End", element: "arcane", particle: "glyph", two: "Resistance I", full: "Resistance III, Strength II, Regeneration II, Speed I, Fire Resistance, +50% spell power; poison, wither, slowness and weakness cannot take hold; Last Stand every two and a half minutes", art: "Absolute Domain: time stops for every foe within 12 blocks for 8 seconds, and the domain cuts each of them every second", cooldown: 60 },
   maid: { name: "Pleiades Battle Maid", element: "arcane", particle: "glyph", two: "Speed I", full: "Speed II and Haste I", art: "Pleiades Formation: knives fly at up to six foes within 10 blocks, and you and your allies are quickened", cooldown: 30 }, // v10
   seraph: { name: "Seraph's Holy Plate", element: "holy", particle: "ray", two: "Regeneration I", full: "Resistance II, Regeneration I and Fire Resistance; sneak in the air to glide", art: "Seraphic Ascension: you rise on wings of light, smiting every foe within 7 blocks and healing yourself", cooldown: 45 },
   supreme: { name: "Raiment of the Supreme Beings", element: "dark", particle: "orbit", two: "Strength I", full: "Strength II, Resistance II, Regeneration I, Fire Resistance, +25% spell power, no poison or wither, and Last Stand", art: "Presence of the Supreme Being: every foe within 12 blocks is struck down, weakened and slowed while you are shielded", cooldown: 60 },
@@ -409,6 +421,29 @@ export function divineTrait(player, victim, damage, key) {
     if (unholy) strike(player, victim, damage / 4);
   } else if (key === "world_breaker") strike(player, victim, damage / 5);
   else if (key === "nidhogg_fang") heal(player, damage / 5);
+  else if (key === "thanatos_scythe") {
+    victim.addEffect("wither", 3 * TICKS, { amplifier: 1 });
+    restoreMana(player, 2);
+  } else if (key === "dragon_emperor_gauntlets") {
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 3);
+    if (n % 3 === 0) {
+      for (const foe of foesNear(player, victim.location, 3)) {
+        strike(player, foe, 6 + damage * 0.3);
+        foe.setOnFire(3, true);
+      }
+      fx.nova(d, above(victim, 0.5), "fire", 3);
+      sound(player, "mob.ghast.fireball", 1.1);
+    }
+  } else if (key === "ragnarok_blade") {
+    strike(player, victim, damage / 2);
+    const health = victim.getComponent("minecraft:health");
+    if (health && health.currentValue > 0 && health.effectiveMax < 250 && Math.random() < 0.1) {
+      strike(player, victim, health.effectiveMax * 4);
+      fx.implode(d, above(victim, 1), "arcane", 1.6);
+      notify(player, "§dErased");
+    }
+  }
 }
 
 /** Whether a creature is a demon (the Demonbane Halberd's prey). @param {Entity} e */
@@ -757,6 +792,91 @@ export function useWeaponArt(player, item) {
     fx.implode(d, above(player, 0.4), "dark", 7);
     fx.pose(player, "summon");
     sound(player, "mob.wither.ambient", 0.7);
+  } else if (key === "thanatos_scythe") {
+    let reaped = 0;
+    for (const foe of foesNear(player, player.location, 8)) {
+      strike(player, foe, 40);
+      fx.slash(d, above(foe), "dark", 1.6);
+      const health = foe.getComponent("minecraft:health");
+      if (!foe.isValid || !health || health.currentValue <= 0) {
+        reaped += 1;
+        fx.beam(d, above(foe, 1), fx.towards(player, foe.location), "dark", 0.8);
+      }
+    }
+    if (reaped > 0) {
+      heal(player, reaped * 4);
+      restoreMana(player, reaped * 10);
+    }
+    fx.ring(d, player.location, "dark", 8);
+    fx.implode(d, above(player, 0.5), "dark", 4);
+    fx.pose(player, "sweep");
+    sound(player, "mob.wither.shoot", 0.6);
+    if (reaped > 0) notify(player, `§5${reaped} soul${reaped === 1 ? "" : "s"} harvested`);
+  } else if (key === "dragon_emperor_gauntlets") {
+    const struck = new Set();
+    for (const foe of [...foesInLine(player, 12), ...foesNear(player, ahead(2), 3)]) {
+      if (struck.has(foe.id)) continue;
+      struck.add(foe.id);
+      strike(player, foe, 45);
+      foe.setOnFire(6, true);
+      try {
+        foe.applyKnockback({ x: dir.x * 2.2, z: dir.z * 2.2 }, 0.5);
+      } catch {
+        // immovable
+      }
+    }
+    for (let n = 2; n <= 12; n += 2) fx.nova(d, ahead(n), "fire", 1 + n * 0.12);
+    fx.beam(d, fx.handOf(player), ahead(12), "fire", 2.2);
+    fx.shake(d, player.location, 12, 0.5, 0.5);
+    fx.pose(player, "thrust");
+    sound(player, "mob.enderdragon.growl", 1.1);
+  } else if (key === "world_tree_staff") {
+    for (let i = 0; i < 3; i++) {
+      system.runTimeout(() => {
+        try {
+          for (const foe of foesNear(player, player.location, 14)) {
+            strike(player, foe, 20);
+            foe.addEffect("slowness", 3 * TICKS, { amplifier: 4 });
+            fx.pillar(d, foe.location, "acid", 3, 0.8);
+          }
+          fx.ring(d, player.location, "holy", 14);
+        } catch {
+          // the wielder left
+        }
+      }, i * TICKS);
+    }
+    try {
+      for (const ally of player.dimension.getPlayers({ location: player.location, maxDistance: 14 })) {
+        heal(ally, 8);
+        ally.addEffect("regeneration", 6 * TICKS, { amplifier: 1, showParticles: false });
+        fx.rise(d, ally.location, "holy", 1);
+      }
+    } catch {
+      // alone
+    }
+    fx.dome(d, player.location, "holy");
+    fx.pose(player, "raise");
+    sound(player, "beacon.activate", 0.7);
+  } else if (key === "ragnarok_blade") {
+    let erased = 0;
+    for (const foe of foesInLine(player, 24)) {
+      const health = foe.getComponent("minecraft:health");
+      const max = health?.effectiveMax ?? 20;
+      if (max >= 250) strike(player, foe, Math.max(80, max * 0.2));
+      else {
+        strike(player, foe, max * 4);
+        erased += 1;
+      }
+      fx.implode(d, above(foe, 1), "arcane", 1.4);
+    }
+    const from = fx.handOf(player);
+    fx.beam(d, from, ahead(24), "arcane", 3);
+    fx.beam(d, from, ahead(24), "dark", 1.6);
+    for (let n = 3; n <= 24; n += 3) fx.slash(d, ahead(n), "arcane", 2.2);
+    fx.shake(d, player.location, 24, 1, 0.8);
+    fx.pose(player, "sweep");
+    sound(player, "mob.wither.death", 0.6);
+    notify(player, `§dEnd of Days${erased > 0 ? `: ${erased} erased` : ""}`);
   } else if (key === "demonbane_halberd") {
     const line = foesInLine(player, 10);
     for (const foe of line) {
@@ -1092,6 +1212,44 @@ export function armourArt(player, set) {
     fx.nova(d, player.location, "holy", 7);
     fx.pose(player, "raise");
     sound(player, "beacon.activate", 1.5);
+  } else if (set === "dragon_emperor") {
+    player.addEffect("levitation", 1 * TICKS, { amplifier: 3, showParticles: false });
+    player.addEffect("slow_falling", 6 * TICKS, { amplifier: 0, showParticles: false });
+    player.addEffect("absorption", 15 * TICKS, { amplifier: 3, showParticles: false });
+    for (const foe of foesNear(player, player.location, 9)) {
+      strike(player, foe, 45);
+      foe.setOnFire(6, true);
+      fx.pillar(d, foe.location, "fire", 6, 1.2);
+    }
+    fx.nova(d, player.location, "fire", 9);
+    fx.ring(d, player.location, "fire", 9); // at the feet: nothing forms in the wearer's face
+    fx.circle(d, player.location, "fire", 3);
+    fx.pose(player, "raise");
+    sound(player, "mob.enderdragon.flap", 0.7);
+  } else if (set === "world_end") {
+    const held = foesNear(player, player.location, 12);
+    for (const foe of held) {
+      foe.addEffect("slowness", 8 * TICKS, { amplifier: 10 });
+      foe.addEffect("weakness", 8 * TICKS, { amplifier: 3 });
+    }
+    for (let s = 1; s <= 8; s++) {
+      system.runTimeout(() => {
+        try {
+          for (const foe of held) {
+            if (!foe.isValid) continue;
+            strike(player, foe, 20);
+            fx.slash(d, above(foe), "arcane", 1.2);
+          }
+          fx.ring(d, player.location, "arcane", 12);
+        } catch {
+          // the wearer left
+        }
+      }, s * TICKS);
+    }
+    fx.dome(d, player.location, "arcane");
+    fx.circle(d, player.location, "dark", 12);
+    fx.pose(player, "raise");
+    sound(player, "beacon.activate", 0.5);
   } else if (set === "supreme") {
     for (const foe of foesNear(player, player.location, 12)) {
       strike(player, foe, 25);
@@ -1234,6 +1392,11 @@ world.afterEvents.entityHurt.subscribe((event) => {
     const sets = wornSets(player);
     const cause = String(event.damageSource.cause);
     const magical = ["magic", "fire", "lightning", "entityExplosion", "wither", "fireTick"].includes(cause);
+    const burner = event.damageSource.damagingEntity;
+    if ((sets.dragon_emperor ?? 0) >= 4 && worthy(player, "dragon_emperor") && burner && burner.isValid && burner.typeId !== "minecraft:player") {
+      burner.setOnFire(4, true); // the Dragon Emperor's attackers burn
+      strike(player, burner, 4);
+    }
     if (magical && (sets.bonedragon ?? 0) >= 2 && (sets.bonedragon ?? 0) < 4) heal(player, event.damage * 0.15);
     const attacker = event.damageSource.damagingEntity;
     if (attacker && attacker.isValid && attacker.typeId !== "minecraft:player" && system.currentTick < (bulwark.get(player.id) ?? 0)) {
@@ -1248,6 +1411,8 @@ world.afterEvents.entityHurt.subscribe((event) => {
 /** The effects two pieces of each set keep up. */
 /** @type {Record<string, [string, number] | undefined>} */
 const TWO_EFFECTS = {
+  dragon_emperor: ["fire_resistance", 0],
+  world_end: ["resistance", 0],
   dark_warrior: ["resistance", 0],
   world_champion: ["speed", 0],
   dragonscale: ["fire_resistance", 0],
@@ -1269,12 +1434,14 @@ const TWO_EFFECTS = {
 export const DIVINE = {
   twilight_greatsword: 70, thunderlord_glaive: 70, eight_elements_staff: 70, seraph: 70,
   longinus_reforged: 80, world_breaker: 80, nidhogg_fang: 80, supreme: 80,
+  thanatos_scythe: 80, dragon_emperor_gauntlets: 80, dragon_emperor: 80, // v11.4
+  world_tree_staff: 100, ragnarok_blade: 100, world_end: 100, // v11.4: the unknown tier
 };
 
-/** "Super-tier", "God-tier" or "" for a weapon or set key. @param {string} key */
+/** "Unknown tier", "Super-tier", "God-tier" or "" for a weapon or set key. @param {string} key */
 export function rankName(key) {
   const need = DIVINE[key];
-  return need === undefined ? "" : need >= 80 ? "God-tier" : "Super-tier";
+  return need === undefined ? "" : need >= 100 ? "Unknown tier" : need >= 80 ? "God-tier" : "Super-tier";
 }
 
 /** Whether a player may wield a weapon or wear a set to the full. @param {Player} player @param {string} key */
