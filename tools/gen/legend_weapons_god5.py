@@ -534,7 +534,7 @@ EYE = (-2.05, 3.05)  # (z, y) of the eye on the side of the head
 
 def build_head(w):
     # ---- the throat under the fang, recessed between the cheeks: the floor of the mouth
-    th = vbox(w, (-0.6, 1.35, -1.5), (1, 1, 3), GD, inflate=0.2)  # 1.4 x 1.4 x 3.4: y 1.35..2.75
+    th = vbox(w, (-0.7, 1.35, -1.5), (1, 1, 3), GD, inflate=0.2)  # 1.4 x 1.4 x 3.4: y 1.35..2.75
 
     def throat(f, p, q, x, y):
         if f == "top":
@@ -596,7 +596,7 @@ def build_head(w):
         return GD_L
     mz = rbox(w, UJ_PIV, UJ_RX, (-0.75, 0.0, -1.5), (2, 3, 2), GD, inflate=-0.25)  # 1.5 x 2.5 x 1.5
     _paint(mz, muzzle)
-    nz = rbox(w, UJ_PIV, UJ_RX, (-0.55, 2.35, -1.2), (1, 1, 1), GD, inflate=0.1)  # 1.2 cube, the nose
+    nz = rbox(w, UJ_PIV, UJ_RX, (-0.6, 2.35, -1.2), (1, 1, 1), GD, inflate=0.1)  # 1.2 cube, the nose
 
     def nose(f, p, q, x, y):
         l = q - np.asarray(UJ_PIV)
