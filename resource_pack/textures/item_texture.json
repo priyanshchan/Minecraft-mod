@@ -350,6 +350,9 @@
     "overlord_egg_khajiit": {
       "textures": "textures/items/overlord/egg_khajiit"
     },
+    "overlord_egg_kharzul": {
+      "textures": "textures/items/overlord/egg_kharzul"
+    },
     "overlord_egg_lakyus": {
       "textures": "textures/items/overlord/egg_lakyus"
     },
@@ -376,6 +379,9 @@
     },
     "overlord_egg_nigun": {
       "textures": "textures/items/overlord/egg_nigun"
+    },
+    "overlord_egg_nyxara": {
+      "textures": "textures/items/overlord/egg_nyxara"
     },
     "overlord_egg_ogre": {
       "textures": "textures/items/overlord/egg_ogre"
@@ -445,6 +451,9 @@
     },
     "overlord_egg_vampire_bride": {
       "textures": "textures/items/overlord/egg_vampire_bride"
+    },
+    "overlord_egg_vorghast": {
+      "textures": "textures/items/overlord/egg_vorghast"
     },
     "overlord_egg_war_troll": {
       "textures": "textures/items/overlord/egg_war_troll"
@@ -638,6 +647,12 @@
     "overlord_maid_leggings": {
       "textures": "textures/items/overlord/maid_leggings"
     },
+    "overlord_mark_of_ruin": {
+      "textures": "textures/items/overlord/mark_of_ruin"
+    },
+    "overlord_mark_of_sorrow": {
+      "textures": "textures/items/overlord/mark_of_sorrow"
+    },
     "overlord_martial_lord_club": {
       "textures": "textures/items/overlord/martial_lord_club"
     },
@@ -677,11 +692,17 @@
     "overlord_pleiades_emblem": {
       "textures": "textures/items/overlord/pleiades_emblem"
     },
+    "overlord_polaris_staff": {
+      "textures": "textures/items/overlord/polaris_staff"
+    },
     "overlord_ragnarok_blade": {
       "textures": "textures/items/overlord/ragnarok_blade"
     },
     "overlord_raid_horn": {
       "textures": "textures/items/overlord/raid_horn"
+    },
+    "overlord_raiju_fang": {
+      "textures": "textures/items/overlord/raiju_fang"
     },
     "overlord_ranger_boots": {
       "textures": "textures/items/overlord/ranger_boots"
@@ -988,6 +1009,9 @@
     },
     "overlord_wise_kings_acorn": {
       "textures": "textures/items/overlord/wise_kings_acorn"
+    },
+    "overlord_withered_seal": {
+      "textures": "textures/items/overlord/withered_seal"
     },
     "overlord_world_breaker": {
       "textures": "textures/items/overlord/world_breaker"

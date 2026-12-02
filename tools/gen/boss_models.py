@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import importlib
 
-BOSS_MODULES = ("boss_vorghast", "boss_kharzul", "boss_nyxara")
+BOSS_MODULES = ("boss_kharzul", "boss_nyxara")  # boss_vorghast: his own model is still being made
 
 
 def _maker(name):

@@ -1411,8 +1411,8 @@ A demon god sealed away two hundred years ago is stirring, and his two heralds w
   Sorrow).
 - **Seal of the Withered Crown:** the two Marks and a Nether Star. Use it under the open sky at **level 60** or more:
   after a five-second rite, the Demon God rises ten blocks in front of you.
-- **Vor'ghast, the Demon God** (main boss, 1,600 health): a towering demon king with a withered crown of horns, burning
-  wings and a molten greatsword. He fights in three phases: withering cleaves and rings of embers; then he blinks on
+- **Vor'ghast, the Demon God** (main boss, 1,600 health): for now he takes the form of a giant Evil Lord; his own model
+  is still being made and will come in a later update. He fights in three phases: withering cleaves and rings of embers; then he blinks on
   you, rains ash and calls shades; and at the end the crown withers in a huge blast while chains drag you in. He is
   weak to holy light and ice. When he falls, everyone near is rewarded as for a world boss, and he drops a Core of
   Yggdrasil, World Fragments, Divine Ingots, demon hearts, crystals, gold and a Codex of the Supreme Beings.

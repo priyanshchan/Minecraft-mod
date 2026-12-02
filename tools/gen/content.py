@@ -2075,7 +2075,7 @@ def entity_files():
     out["brain_eater"] = _entity("brain_eater", c)
 
     # v11.4: the heralds of the Demon God, and the Demon God himself (heralds.js, bosses.js)
-    c = _mob("kharzul", ["kharzul", "herald", "monster", "mob"], 560, 0.3, (1.3, 3.2), loot="kharzul", xp=420, kb=0.9,
+    c = _mob("kharzul", ["kharzul", "herald", "monster", "mob"], 560, 0.3, (0.9, 2.1), loot="kharzul", xp=420, kb=0.9,
              follow=40, persistent=True)
     c["minecraft:boss"] = {"hud_range": 40, "should_darken_sky": False}
     c["minecraft:attack"] = {"damage": 18, "effect_name": "slowness", "effect_duration": 2}
@@ -2085,7 +2085,7 @@ def entity_files():
     out["kharzul"] = _entity("kharzul", c)
 
     c = caster("nyxara", ["nyxara", "herald", "undead", "monster", "mob"], 480, oid("crystal_shard"), 1.2, 2.2, 22.0,
-               xp=420, kb=0.6, follow=40, persistent=True, box=(0.8, 2.6))
+               xp=420, kb=0.6, follow=40, persistent=True, box=(0.7, 2.2))
     c["minecraft:boss"] = {"hud_range": 40, "should_darken_sky": False}
     c["minecraft:damage_sensor"] = _no_fall()
     out["nyxara"] = _entity("nyxara", c)
@@ -2098,7 +2098,6 @@ def entity_files():
     comps["minecraft:health"] = {"value": 1600, "max": 1600}
     comps["minecraft:loot"] = {"table": loot_path("vorghast")}
     comps["minecraft:boss"] = {"hud_range": 64, "should_darken_sky": True}
-    comps["minecraft:collision_box"] = {"width": 1.3, "height": 3.0}
     comps["minecraft:experience_reward"] = {"on_death": "query.last_hit_by_player ? 1500 : 0"}
     d["component_groups"]["overlord:melee_mode"]["minecraft:attack"] = {"damage": 26}
     out["vorghast"] = god
@@ -4131,6 +4130,7 @@ def render_controllers_json():
 
 # creatures drawn with another one's model and skin
 MODEL_ALIASES = {"soul_steed": "soul_eater", "hell_steed": "hellhound", **{f"guardian_{k}": k for k in GUARDIAN_COMPANIONS}, **FAMILIAR_LOOKS}
+MODEL_ALIASES["vorghast"] = "evil_lord_wrath"  # v11.4: until the Demon God's own model is finished, he wears an Evil Lord's form
 
 
 def _people():
