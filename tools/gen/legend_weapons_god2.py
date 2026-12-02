@@ -787,7 +787,20 @@ def echidna_lash():
 
     # ---- the handle's core: black scale bound in antique gold, y -3.6 .. 3.6
     core = vbox(w, (-0.6, -3.6, -0.6), (2, 8, 2), SC, inflate=-0.4)
-    _paint(core, lambda f, p, q, x, y: (_scale_px(x, y, 0, 1) if f in SIDES else SC_D))
+    def wrap(f, p, q, x, y):
+        """Black leather bound round it in a spiral, a thread of acid-green stitched along each turn."""
+        if f not in SIDES:
+            return SC_D
+        u = x + 8 * SIDES.index(f)
+        b = (y + u * 0.5) % 7
+        if b < 1:
+            return SC_DD
+        if b < 2:
+            return SC_L
+        if b < 2.5 and u % 4 == 1:
+            return Glow(ACID_D)
+        return SC_M if b < 4 else SC
+    _paint(core, wrap)
     for y0 in (-3.75, 3.05):
         band = vbox(w, (-0.75, y0, -0.75), (2, 1, 2), AGOLD, inflate=-0.25)
 
@@ -801,8 +814,8 @@ def echidna_lash():
         _paint(band, band_paint)
 
     # ---- the coiled snake wound up the handle: from its head at the pommel, round and round to its tail
-    R, Y0, Y1, TURNS = 0.82, -3.1, 2.75, 2.2
-    nseg = 19
+    R, Y0, Y1, TURNS = 0.85, -3.1, 2.75, 2.2
+    nseg = 21
     hel = []
     for i in range(nseg + 1):
         u = i / nseg
@@ -813,13 +826,8 @@ def echidna_lash():
         mid = (a + b) / 2
         out = np.array((mid[0], 0.0, mid[2]))
         m = _frame(b - a, out)
-        sec = 0.66 - 0.18 * (i / nseg)
-        L = float(np.linalg.norm(b - a)) + 0.12
-        n = 2
-        inf = (sec - n) / 2
-        hl = L - sec  # extra length beyond a cube, made up by a second box
-        c = fbox(w, mid, m, (-sec / 2, -L / 2, -sec / 2), (n, n, n), SC, inflate=inf)
-        c2 = fbox(w, mid, m, (-sec / 2, L / 2 - sec, -sec / 2), (n, n, n), SC, inflate=inf) if hl > 0.05 else None
+        sec = 0.72 - 0.2 * (i / nseg)
+        c = fbox(w, mid, m, (-sec / 2, -sec / 2, -sec / 2), (2, 2, 2), SC, inflate=(sec - 2) / 2)
 
         def coil_paint(f, p, q, x, y, i=i):
             if f == "back":  # its back, turned outwards: a row of large dorsal scales, a seam glowing down it
@@ -832,8 +840,6 @@ def echidna_lash():
                 return BELLY_L if y % 3 else BELLY_D
             return SC_D
         _paint(c, coil_paint)
-        if c2 is not None:
-            _paint(c2, coil_paint)
 
     # ---- the pommel: the snake's head, turned down past the gold band, emerald-eyed, its jaws shut
     top = hel[0]
@@ -854,13 +860,18 @@ def echidna_lash():
     pts, frames = [], []
     s_acc = 0.0
 
+    def theta(s):
+        """The lash rises, arcs over forward and down, and the head rears to face forward again."""
+        u = max(0.0, min(1.0, s / S))
+        return math.radians(280.0 * u ** 1.6 - 2000.0 * max(0.0, u - 0.7) ** 2)
+
     def tangent(s):
-        th = math.radians(212.0 * (s / S) ** 1.45)
+        th = theta(s)
         sway = 0.22 * math.cos(math.pi * s / S * 1.3)
         return np.array((sway, math.cos(th), -math.sin(th)))
 
     def outer(s):
-        th = math.radians(212.0 * (s / S) ** 1.45)
+        th = theta(s)
         return np.array((0.0, math.sin(th), math.cos(th)))
 
     def advance(p, s, ds, k=6):

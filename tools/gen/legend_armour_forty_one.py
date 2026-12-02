@@ -1321,9 +1321,9 @@ def boots():
 
 
 # ------------------------------------------------------------------ icons
-ICON_PAL = {"K": "#07050a", "k": "#1c1420", "l": "#3a2c40", "c": "#241820", "C": "#40303c",
-            "G": "#e2b456", "g": "#9a661e", "h": "#ffeaa8", "R": "#d8162a", "r": "#7e0a18",
-            "W": "#ffd0c8", "s": "#050305", "e": "#5a0a14", "b": "#3c3232"}
+ICON_PAL = {"K": "#07050a", "k": "#1e1522", "l": "#3c2d44", "c": "#221820", "C": "#3e2e3a",
+            "G": "#e2b456", "g": "#9a661e", "h": "#ffeaa8", "R": "#e8263a", "r": "#7e0a18",
+            "W": "#ffb4a8", "s": "#060306", "b": "#4a3e3e", "j": "#2c2236", "J": "#9a8cb0"}
 
 
 def _icon(rows):
@@ -1333,91 +1333,96 @@ def _icon(rows):
 
 def _sym(half_rows):
     """Rows drawn as their left half and mirrored."""
+    assert all(len(r) == 8 for r in half_rows), half_rows
     return [r + r[::-1] for r in half_rows]
 
 
 def icon_helmet():
+    """The crown over the hood, two crimson eyes in the dark of it."""
     return _icon(_sym([
-        "...h...h",
-        "...G...G",
-        "..hG..hG",
-        "..GG.hGG",
-        ".KGGkGGG",
-        ".KgRgkhR",
-        ".KhGGGGG",
-        ".KCcrsss",
-        ".KCcrsWs",
-        ".KccrseR",
-        ".KccrKbs",
-        ".KCcrsbs",
-        ".KccGsss",
-        "..KcgGGG",
-        "...KKKKK",
+        ".......h",
+        "...h...G",
+        "...G..hG",
+        ".h.Gh.Gj",
+        ".GhGGhGJ",
+        "KgRgjgRg",
+        "KhGGGGGG",
+        "KcCrssss",
+        "KcCrsWss",
+        "KccrsRss",
+        "Kccrssss",
+        "KcCrsbsb",
+        "Kccrssss",
+        "KccGGGGG",
+        ".KKKKKKK",
         "........",
     ]))
 
 
 def icon_chestplate():
+    """A ribcage of gold over black plate, the crimson orb at its heart, spiked pauldrons, a high collar."""
     return _icon(_sym([
-        ".h......",
-        ".Gh...h.",
-        "KGGK..Gk",
-        "KllKK.Gl",
-        "KlRlKKGG",
-        "KhhhgKKk",
-        ".KkkKGGk",
-        "..KkGkkG",
-        "..KkkGGh",
-        "..KkGkkR",
-        "..KkkGGk",
-        "..KlkkGk",
-        "..KGGgGG",
-        "..KrrRrr",
+        "........",
+        ".h....h.",
+        ".Gh..KGr",
+        "KGGK.KGr",
+        "KllkKkkG",
+        "KlRlKhGG",
+        "KgggKkkG",
+        ".KkKgGkR",
+        ".KkKkkGR",
+        ".KlKgGkG",
+        ".KkKkkkG",
+        ".hGKgGkg",
+        ".g.KkkkG",
+        "...KGGGR",
         "...KKKKK",
         "........",
     ]))
 
 
 def icon_leggings():
+    """A belt of gold, the tabard of crimson between black legs, knees of gold."""
     return _icon(_sym([
         "........",
-        "...KKKKK",
-        "...KhGRG",
-        "...KgGgr",
-        "...KlkKR",
-        "...KkkKr",
-        "...KhGKG",
-        "...KlkKr",
-        "...KkRKr",
-        "...KhGKr",
-        "...KkkKG",
-        "...KlkKr",
-        "...KkkKK",
-        "...KKKK.",
-        "........",
+        "..KKKKKK",
+        "..KhGjGh",
+        "..KgggGR",
+        "..KkkKGr",
+        "..KlkKGR",
+        "..KkkKGr",
+        "..KGgKGr",
+        "..KRgKGr",
+        "..KkkKGr",
+        "..KlkKgG",
+        "..KkkKKh",
+        "..KlkK..",
+        "..KkkK..",
+        "..KKKK..",
         "........",
     ]))
 
 
 def icon_boots():
-    return _icon([
-        "................",
-        "................",
-        "................",
-        "....KhGK..KGhK..",
-        "....KkRK..KRkK..",
-        "....KlkK..KklK..",
-        "....KkkK..KkkK..",
-        "....KlhK..KhlK..",
-        "....KkkK..KkkK..",
-        "...KKkRK..KRkKK.",
-        "..KlkkkK..KkkklK",
-        ".KhGkkkK..KkkkGh",
-        "KgGKKKKK..KKKKKG",
-        ".g.g............",
-        "................",
-        "................",
-    ])
+    """A pair of pointed sabatons, gold at the cuff, crimson gems, claws of gold at the toes."""
+    return _icon(_sym([
+        "........",
+        "........",
+        "...KhGK.",
+        "...KkRK.",
+        "...KlkK.",
+        "...KkgK.",
+        "...KlkK.",
+        "..KkkkK.",
+        ".KlkRkK.",
+        "KhGkkkK.",
+        "KgGGGGK.",
+        "hKgKKKK.",
+        "g.g.....",
+        "........",
+        "........",
+        "........",
+    ]))
 
 
 ICONS = {
