@@ -2505,8 +2505,8 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   // ---- the second forging: Genesis Hammer and the Regalia of the Forty-One (unknown tier); Tsukuyomi, Echidna's Lash,
   // the Judgement of the Seraphim and the Frost Sovereign's Plate (god-tier)
   for (const key of ["tsukuyomi_blade", "echidna_lash", "seraphim_judgement", "frost_sovereign"]) { assert.equal(arms.rankName(key), "God-tier", key); assert.equal(arms.DIVINE[key], 80); }
-  for (const key of ["genesis_hammer", "forty_one"]) { assert.equal(arms.rankName(key), "Unknown tier", key); assert.equal(arms.DIVINE[key], 100); }
-  for (const key of ["genesis_hammer", "tsukuyomi_blade", "echidna_lash", "seraphim_judgement"]) assert.ok(arms.WEAPONS[key] && arms.NEW_ARTS[key], key);
+  for (const key of ["genesis_hammer", "forty_one", "gungnir"]) { assert.equal(arms.rankName(key), "Unknown tier", key); assert.equal(arms.DIVINE[key], 100); }
+  for (const key of ["genesis_hammer", "gungnir", "tsukuyomi_blade", "echidna_lash", "seraphim_judgement"]) assert.ok(arms.WEAPONS[key] && arms.NEW_ARTS[key], key);
   assert.ok(arms.SETS.forty_one && arms.SETS.frost_sovereign);
   worn = {}; L.effects.clear(); pl.level = 99; hand = "overlord:genesis_hammer"; const forged = [foe(3, 0, 200), foe(0, 10, 1000)]; L.dimension.mobs = forged;
   assert.equal(arms.useWeaponArt(L, "overlord:genesis_hammer"), true); assert.ok(L.bar.includes("level 100")); assert.equal(forged[0].health.currentValue, 200);
@@ -2534,6 +2534,15 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   arms.useWeaponArt(L, "overlord:seraphim_judgement"); assert.deepEqual(judged.map((m) => m.health.currentValue), [140, 170]); assert.equal(L.health.currentValue, 15); assert.equal(L.effects.get("resistance").amplifier, 1);
   const ghoul = foe(0, 2, 400, ["monster", "undead"]); L.dimension.mobs = [ghoul]; L.health.currentValue = 10;
   for (let i = 0; i < 5; i++) arms.divineTrait(L, ghoul, 30, "seraphim_judgement"); assert.equal(ghoul.health.currentValue, 400 - 5 * 10 - 10); assert.equal(L.health.currentValue, 13);
+  // Gungnir: the Never-Missing Throw strikes eight foes one after another (a great one loses a tenth), then returns and shields
+  hand = "overlord:gungnir"; L.effects.clear(); const hunted = [foe(0, 20, 1000), ...Array.from({ length: 8 }, (_, i) => foe(i * 3 - 12, 10, 100))]; L.dimension.mobs = hunted;
+  arms.useWeaponArt(L, "overlord:gungnir"); assert.ok(L.bar.includes("8 marked")); advance(4 + 8 * 4 + 6);
+  assert.equal(hunted[0].health.currentValue, 900); assert.equal(hunted.slice(1, 8).filter((m) => m.health.currentValue === 40 && m.burning === 6).length, 7);
+  assert.equal(hunted[8].health.currentValue, 100, "eight and no more"); assert.equal(L.effects.get("absorption").amplifier, 3);
+  // its blows run on through the foes behind, and every fourth calls its fire down
+  const speared = foe(0, 2, 400), beyondIt = foe(0, 5, 400); L.dimension.mobs = [speared, beyondIt];
+  for (let i = 0; i < 4; i++) arms.divineTrait(L, speared, 20, "gungnir");
+  assert.equal(beyondIt.health.currentValue, 400 - 4 * 10); assert.ok(beyondIt.burning > 0); assert.equal(speared.health.currentValue, 400 - 20, "the fourth blow");
   // the Frost Sovereign's Plate: its grace, Eternal Winter (and the shatter six seconds later), and its attackers freeze
   hand = "overlord:razor_edge"; worn = { Head: "overlord:frost_sovereign_helmet", Chest: "overlord:frost_sovereign_chestplate", Legs: "overlord:frost_sovereign_leggings", Feet: "overlord:frost_sovereign_boots" };
   assert.equal(arms.fullSet(L), "frost_sovereign"); L.effects.clear(); L.effects.set("slowness", { duration: 100, amplifier: 2 }); pl.level = 90;

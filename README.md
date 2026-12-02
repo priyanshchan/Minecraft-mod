@@ -1343,6 +1343,11 @@ painted four times finer than the older arms.
   - **Yggdrasil, Staff of the World Tree** (staff): +50% spell power, and spells cost a quarter less mana while it is
     held. Art, **Roots of All Worlds**: roots bind and crush every foe within 14 blocks for three seconds while you and
     your allies are healed. Made from the Staff of the Eight Elements, the Heartwood Staff, 2 Cores and a Divine Ingot.
+  - **Gungnir, Spear of the All-Father** (spear, 28 attack): every blow runs on through the foes behind the target for
+    half its harm and sets them burning, and every fourth blow calls the spear's fire down on the target. Art,
+    **Never-Missing Throw**: the spear is hurled at up to eight foes within 32 blocks, one after another; it never
+    misses, piercing each for 60 (a great foe loses a tenth of its life) and setting it ablaze, then returns to your
+    hand and shields you. Made from Longinus Reforged, 2 Cores of Yggdrasil, a World Fragment and a Divine Ingot.
   - **Genesis Hammer, the World-Forger** (war hammer, 31 attack): lightning falls on every foe it strikes for a third of
     the blow, and every fifth blow shakes the earth for 6 blocks round. Art, **Genesis**: the ground breaks open for 16
     blocks round, hurling every foe into the air, then the storm strikes each of them three times while you are
@@ -1490,7 +1495,7 @@ gold ingot / stick in a column).
 | 10 | Reality Slash, Time Stop, Meteor Fall, Nuclear Blast, Implosion |
 | Super | Fallen Down, Ia Shub-Niggurath, Sword of Damocles, Black Hole, Wish Upon a Star, Creation, Summon Behemoth, **Sacred Ground**, **Great Tsunami** |
 | **God** | **The Goal of All Life Is Death**, **Pantheon**, **Cataclysm** (see below), Requiem of the Forty-One, Ouroboros, Absolute Zero, **Eclipse**, **Tempest of the Nine Worlds** |
-| **Unknown** | **The Last Day of Yggdrasil**, **Ascension of the Supreme Being** (v11.3, see below) |
+| **Unknown** | **The Last Day of Yggdrasil**, **Ascension of the Supreme Being** (v11.3), **Grand Catastrophe** (v11.4) (see below) |
 
 #### The highest magic (v11.3)
 
@@ -1500,6 +1505,7 @@ spells (80 Data Crystals each):
 | Spell | What happens |
 | --- | --- |
 | **The Last Day of Yggdrasil** (arcane, 320 mana, 15 min) | The world's servers shut down. A ten-second countdown fills the sky for everyone near, the world greying a little more each second while rings and pillars of static spread over the land. At zero the screen goes black: every lesser monster within 64 blocks is **erased**, and bosses lose seven tenths of their health and are left slowed and weakened. Then the world reboots: you and your allies within 40 blocks are fully healed, made untouchable for 20 seconds, and your mana is restored. |
+| **Grand Catastrophe** (fire, 280 mana, 10 min, v11.4) | The last magic of the World Disaster. Seven rifts, one of each element, tear open round the place you point at, and every monster within 24 blocks is drawn in and bound. Seven calamities then fall on them one after another (fire, ice, lightning, acid, holy, dark and arcane), each striking for 40 and leaving its mark: burning, frozen, stunned, poisoned, withered or weakened (holy strikes the undead and demons twice as hard). Then the catastrophe collapses: lesser monsters are destroyed and bosses lose half their life. |
 | **Ascension of the Supreme Being** (dark, 300 mana, 15 min) | For 45 seconds you are the Overlord: untouchable, with Regeneration III, Strength III and Speed II, and full mana. Every other spell is ready at once, costs no mana, recharges instantly (god-tier spells after 3 seconds) and is cast at its utmost (+80% power). An aura of death drinks the life of every monster within 10 blocks each second and heals you. |
 
 **God-tier:**

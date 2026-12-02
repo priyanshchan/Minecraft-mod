@@ -757,6 +757,8 @@ ALL = {
 
 
 def build_all():
+    import legend  # v11.4: the legendary arms, modelled in their own modules
+    ALL.update(legend.weapons())
     return {key: fn().finish() for key, fn in ALL.items()}
 
 

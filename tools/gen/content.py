@@ -394,6 +394,7 @@ ITEMS = {
     "world_end_boots": ("Sabatons of the World's End", "equipment", {**_armor("slot.armor.feet", 7, 5000, "armor_feet"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     # v11.4, the second forging: one more weapon and set of the unknown tier, three weapons and a set of god-tier
     "genesis_hammer": ("Genesis Hammer, the World-Forger", "equipment", _weapon(31, {"minecraft:glint": True})),
+    "gungnir": ("Gungnir, Spear of the All-Father", "equipment", _weapon(28, {"minecraft:glint": True})),
     "tsukuyomi_blade": ("Tsukuyomi, Blade of the Void Moon", "equipment", _weapon(22, {"minecraft:glint": True})),
     "echidna_lash": ("Echidna's Lash, Whip of the Venom Queen", "equipment", _weapon(20, {"minecraft:glint": True})),
     "seraphim_judgement": ("Judgement of the Seraphim", "equipment", _weapon(24, {"minecraft:glint": True})),
@@ -525,6 +526,7 @@ WEAPON_ARTS = {
     "world_tree_staff": ("overlord_roots_of_all_worlds", 30.0),
     "ragnarok_blade": ("overlord_end_of_days", 45.0),
     "genesis_hammer": ("overlord_genesis", 40.0),
+    "gungnir": ("overlord_never_missing", 30.0),
     "tsukuyomi_blade": ("overlord_void_moon", 18.0),
     "echidna_lash": ("overlord_brood_of_echidna", 20.0),
     "seraphim_judgement": ("overlord_seraph_judgement", 25.0),
@@ -843,6 +845,9 @@ def recipe_files():
         "genesis_hammer": _shaped("genesis_hammer", ["CWC", " M ", " I "], {
             "C": oid("yggdrasil_core"), "W": oid("world_fragment"), "M": oid("giants_maul"), "I": oid("divine_ingot")},
             oid("genesis_hammer"), unlock=oid("yggdrasil_core")),
+        "gungnir": _shaped("gungnir", ["CWC", " L ", " I "], {
+            "C": oid("yggdrasil_core"), "W": oid("world_fragment"), "L": oid("longinus_reforged"), "I": oid("divine_ingot")},
+            oid("gungnir"), unlock=oid("yggdrasil_core")),
         "tsukuyomi_blade": _shaped("tsukuyomi_blade", [" W ", "WKW", "IWI"], {
             "W": oid("world_fragment"), "K": oid("frost_pain"), "I": oid("divine_ingot")}, oid("tsukuyomi_blade"), unlock=oid("world_fragment")),
         "echidna_lash": _shaped("echidna_lash", [" W ", "WLW", "IWI"], {

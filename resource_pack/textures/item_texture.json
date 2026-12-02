@@ -158,6 +158,21 @@
     "overlord_dragon_bone": {
       "textures": "textures/items/overlord/dragon_bone"
     },
+    "overlord_dragon_emperor_boots": {
+      "textures": "textures/items/overlord/dragon_emperor_boots"
+    },
+    "overlord_dragon_emperor_chestplate": {
+      "textures": "textures/items/overlord/dragon_emperor_chestplate"
+    },
+    "overlord_dragon_emperor_gauntlets": {
+      "textures": "textures/items/overlord/dragon_emperor_gauntlets"
+    },
+    "overlord_dragon_emperor_helmet": {
+      "textures": "textures/items/overlord/dragon_emperor_helmet"
+    },
+    "overlord_dragon_emperor_leggings": {
+      "textures": "textures/items/overlord/dragon_emperor_leggings"
+    },
     "overlord_dragon_skewer": {
       "textures": "textures/items/overlord/dragon_skewer"
     },
@@ -181,6 +196,9 @@
     },
     "overlord_dryad_blossom": {
       "textures": "textures/items/overlord/dryad_blossom"
+    },
+    "overlord_echidna_lash": {
+      "textures": "textures/items/overlord/echidna_lash"
     },
     "overlord_egg_adventurer": {
       "textures": "textures/items/overlord/egg_adventurer"
@@ -470,6 +488,18 @@
     "overlord_fluder_staff": {
       "textures": "textures/items/overlord/fluder_staff"
     },
+    "overlord_forty_one_boots": {
+      "textures": "textures/items/overlord/forty_one_boots"
+    },
+    "overlord_forty_one_chestplate": {
+      "textures": "textures/items/overlord/forty_one_chestplate"
+    },
+    "overlord_forty_one_helmet": {
+      "textures": "textures/items/overlord/forty_one_helmet"
+    },
+    "overlord_forty_one_leggings": {
+      "textures": "textures/items/overlord/forty_one_leggings"
+    },
     "overlord_four_tribes_ring": {
       "textures": "textures/items/overlord/four_tribes_ring"
     },
@@ -478,6 +508,18 @@
     },
     "overlord_frost_pain": {
       "textures": "textures/items/overlord/frost_pain"
+    },
+    "overlord_frost_sovereign_boots": {
+      "textures": "textures/items/overlord/frost_sovereign_boots"
+    },
+    "overlord_frost_sovereign_chestplate": {
+      "textures": "textures/items/overlord/frost_sovereign_chestplate"
+    },
+    "overlord_frost_sovereign_helmet": {
+      "textures": "textures/items/overlord/frost_sovereign_helmet"
+    },
+    "overlord_frost_sovereign_leggings": {
+      "textures": "textures/items/overlord/frost_sovereign_leggings"
     },
     "overlord_gem_jade": {
       "textures": "textures/items/overlord/gem_jade"
@@ -499,6 +541,9 @@
     },
     "overlord_gem_topaz": {
       "textures": "textures/items/overlord/gem_topaz"
+    },
+    "overlord_genesis_hammer": {
+      "textures": "textures/items/overlord/genesis_hammer"
     },
     "overlord_ghoul_fang": {
       "textures": "textures/items/overlord/ghoul_fang"
@@ -629,6 +674,9 @@
     "overlord_pleiades_emblem": {
       "textures": "textures/items/overlord/pleiades_emblem"
     },
+    "overlord_ragnarok_blade": {
+      "textures": "textures/items/overlord/ragnarok_blade"
+    },
     "overlord_raid_horn": {
       "textures": "textures/items/overlord/raid_horn"
     },
@@ -751,6 +799,9 @@
     },
     "overlord_seraph_leggings": {
       "textures": "textures/items/overlord/seraph_leggings"
+    },
+    "overlord_seraphim_judgement": {
+      "textures": "textures/items/overlord/seraphim_judgement"
     },
     "overlord_shadow_contract": {
       "textures": "textures/items/overlord/shadow_contract"
@@ -878,6 +929,9 @@
     "overlord_takemikazuchi": {
       "textures": "textures/items/overlord/takemikazuchi"
     },
+    "overlord_thanatos_scythe": {
+      "textures": "textures/items/overlord/thanatos_scythe"
+    },
     "overlord_thunderlord_glaive": {
       "textures": "textures/items/overlord/thunderlord_glaive"
     },
@@ -901,6 +955,9 @@
     },
     "overlord_troll_elixir": {
       "textures": "textures/items/overlord/troll_elixir"
+    },
+    "overlord_tsukuyomi_blade": {
+      "textures": "textures/items/overlord/tsukuyomi_blade"
     },
     "overlord_twilight_greatsword": {
       "textures": "textures/items/overlord/twilight_greatsword"
@@ -944,11 +1001,29 @@
     "overlord_world_champion_leggings": {
       "textures": "textures/items/overlord/world_champion_leggings"
     },
+    "overlord_world_end_boots": {
+      "textures": "textures/items/overlord/world_end_boots"
+    },
+    "overlord_world_end_chestplate": {
+      "textures": "textures/items/overlord/world_end_chestplate"
+    },
+    "overlord_world_end_helmet": {
+      "textures": "textures/items/overlord/world_end_helmet"
+    },
+    "overlord_world_end_leggings": {
+      "textures": "textures/items/overlord/world_end_leggings"
+    },
     "overlord_world_fragment": {
       "textures": "textures/items/overlord/world_fragment"
     },
+    "overlord_world_tree_staff": {
+      "textures": "textures/items/overlord/world_tree_staff"
+    },
     "overlord_wyrm_whistle": {
       "textures": "textures/items/overlord/wyrm_whistle"
+    },
+    "overlord_yggdrasil_core": {
+      "textures": "textures/items/overlord/yggdrasil_core"
     },
     "overlord_yggdrasil_gold_coin": {
       "textures": "textures/items/overlord/yggdrasil_gold_coin"

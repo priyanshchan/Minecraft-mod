@@ -2436,7 +2436,14 @@ EGG_COLORS = {
 }
 
 
+def legend_layers(module):
+    """The flat armour layers (drawn on mobs and armour stands) of a legendary set, in its palette."""
+    pal = module.PALETTE
+    return armor_layers(pal["plate"], pal["light"], pal["dark"], pal["glow"])
+
+
 def all_item_icons():
+    import legend  # v11.4
     icons = {
         "staff_of_ainz_ooal_gown": staff(),
         "ring_of_ainz_ooal_gown": ring(),
@@ -2523,6 +2530,8 @@ def all_item_icons():
         "nidhogg_fang": blade_icon("#2a1a10", "#140c08", "#5a1f8c", "#e9e2cc", "#9cff6a", "#3a2a1a", length=6, glow="#b6ff4a"),
         **{f"seraph_{p}": fn(SERAPH_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
         **{f"supreme_{p}": fn(SUPREME_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
+        "yggdrasil_core": crystal("#7dffb0", "#e8fff0", "#ffffff", "#1f7a4a"),  # v11.4
+        **legend.icons(),
         "demonbane_halberd": halberd(),
         "familiar_bell": familiar_bell(),
         "dragonling_egg": egg("#bfe8ff", "#4ac8ff"),

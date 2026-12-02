@@ -424,12 +424,18 @@ def build_set(key):
 
 def build_all():
     """{set: {piece: Piece}} with every model packed."""
+    import legend  # v11.4: the legendary sets, modelled in their own modules
     out = {}
     for key in LOOKS:
         pieces = build_set(key)
         for piece in pieces.values():
             piece.model.pack()
         out[key] = pieces
+    for module in legend.armour_sets():
+        pieces = module.build()
+        for piece in pieces.values():
+            piece.model.pack()
+        out[module.SET_KEY] = pieces
     return out
 
 

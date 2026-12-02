@@ -50,6 +50,7 @@ export const WEAPONS = {
   world_tree_staff: { kind: "staff", element: "holy", trait: "+50% spell power and spells cost a quarter less mana while held", art: "Roots of All Worlds: roots burst up across 14 blocks, binding and crushing every foe for three seconds while you and your allies are healed" },
   ragnarok_blade: { kind: "greatsword", element: "arcane", trait: "every blow cuts again for half its harm, and one in ten erases a lesser foe outright", art: "End of Days: a 24-block cleave through the world - lesser foes in its path are erased, great ones lose a fifth of their life" },
   genesis_hammer: { kind: "heavy", element: "lightning", trait: "lightning falls on every foe it strikes for a third of the blow, and one blow in five shakes the earth for 6 blocks round", art: "Genesis: the hammer forges the world anew - the ground breaks open for 16 blocks round, hurling every foe skyward, then the storm strikes each of them three times while you are shielded" },
+  gungnir: { kind: "polearm", element: "fire", trait: "every blow runs on through the foes behind the target for half its harm and sets them burning, and one blow in four calls the spear's fire down on the target", art: "Never-Missing Throw: Gungnir is hurled at up to eight foes within 32 blocks, one after another - it never misses, piercing each for 60 (a great foe loses a tenth of its life) and setting it ablaze - then returns to your hand in a blaze that shields you" },
   tsukuyomi_blade: { kind: "blade", element: "ice", trait: "every blow chills the foe, and a blow on a chilled foe shatters the frost for a third more", art: "Void Moon: a crescent of moonlight sweeps 14 blocks before you, cutting and freezing every foe in it - by night it cuts twice" },
   echidna_lash: { kind: "whip", element: "acid", trait: "every lash poisons the foe, and a poisoned foe takes a fifth more", art: "Brood of Echidna: the lash splits into nine serpents that bite up to nine foes within 12 blocks, poisoning, withering and weakening each one; every bite closes your wounds" },
   seraphim_judgement: { kind: "heavy", element: "holy", trait: "undead and demons take a third more, and one blow in five calls down holy light that heals you", art: "Judgement of the Seraphim: six pillars of holy fire fall round you and every foe within 10 blocks is smitten (undead and demons twice as hard) while you and your allies are healed and warded" },
@@ -109,6 +110,7 @@ export const NEW_ARTS = {
   world_tree_staff: ["overlord_roots_of_all_worlds", 30],
   ragnarok_blade: ["overlord_end_of_days", 45],
   genesis_hammer: ["overlord_genesis", 40],
+  gungnir: ["overlord_never_missing", 30],
   tsukuyomi_blade: ["overlord_void_moon", 18],
   echidna_lash: ["overlord_brood_of_echidna", 20],
   seraphim_judgement: ["overlord_seraph_judgement", 25],
@@ -456,6 +458,20 @@ export function divineTrait(player, victim, damage, key) {
       fx.nova(d, victim.location, "lightning", 6);
       fx.shake(d, victim.location, 10, 0.5, 0.4);
       sound(player, "ambient.weather.thunder", 1.1);
+    }
+  } else if (key === "gungnir") {
+    for (const foe of foesInLine(player, 8)) {
+      if (foe.id === victim.id) continue;
+      strike(player, foe, damage / 2); // the spear runs on through
+      foe.setOnFire(3, true);
+    }
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 4);
+    if (n % 4 === 0) {
+      strike(player, victim, 10 + damage * 0.5);
+      victim.setOnFire(5, true);
+      fx.pillar(d, victim.location, "fire", 6, 1.2);
+      sound(player, "mob.blaze.shoot", 0.8);
     }
   } else if (key === "tsukuyomi_blade") {
     if (victim.getEffect("slowness")) {
@@ -963,6 +979,39 @@ export function useWeaponArt(player, item) {
     fx.pose(player, "smash");
     sound(player, "ambient.weather.thunder", 0.6);
     notify(player, `§bGenesis${caught.length > 0 ? `: ${caught.length} struck` : ""}`);
+  } else if (key === "gungnir") {
+    const marked = foesNear(player, player.location, 32).slice(0, 8);
+    let from = fx.handOf(player);
+    marked.forEach((foe, i) => {
+      system.runTimeout(() => {
+        try {
+          if (!foe.isValid) return;
+          const at = above(foe, 1);
+          const max = foe.getComponent("minecraft:health")?.effectiveMax ?? 20;
+          strike(player, foe, Math.max(60, max * 0.1));
+          foe.setOnFire(6, true);
+          fx.beam(d, from, at, "fire", 1.4);
+          fx.implode(d, at, "fire", 1.2);
+          sound(player, "item.trident.riptide_1", 1.2 + i * 0.05);
+          from = at;
+        } catch {
+          // the foe or the wielder left
+        }
+      }, 4 + i * 4);
+    });
+    system.runTimeout(() => {
+      try {
+        player.addEffect("absorption", 10 * TICKS, { amplifier: 3, showParticles: false });
+        fx.circle(d, player.location, "fire", 3);
+        fx.ring(d, player.location, "fire", 6);
+        sound(player, "mob.blaze.shoot", 0.6);
+      } catch {
+        // the wielder left
+      }
+    }, 4 + marked.length * 4 + 4);
+    fx.pose(player, "thrust");
+    sound(player, "random.bow", 0.6);
+    notify(player, `§6Gungnir${marked.length > 0 ? `§7: ${marked.length} marked - it never misses` : ""}`);
   } else if (key === "tsukuyomi_blade") {
     let night = false;
     try {
@@ -1641,7 +1690,7 @@ export const DIVINE = {
   thanatos_scythe: 80, dragon_emperor_gauntlets: 80, dragon_emperor: 80, // v11.4
   world_tree_staff: 100, ragnarok_blade: 100, world_end: 100, // v11.4: the unknown tier
   tsukuyomi_blade: 80, echidna_lash: 80, seraphim_judgement: 80, frost_sovereign: 80, // v11.4, the second forging
-  genesis_hammer: 100, forty_one: 100,
+  genesis_hammer: 100, forty_one: 100, gungnir: 100,
 };
 
 /** "Unknown tier", "Super-tier", "God-tier" or "" for a weapon or set key. @param {string} key */
