@@ -20,11 +20,10 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from PIL import Image
 
 from modelkit import rgba, shade, mix
 from weapons3d import Weapon, GRIP
-from icons import Sprite
+from icons import Sprite, sprite16
 
 CLEAR = (0, 0, 0, 0)
 RES = 4
@@ -94,11 +93,6 @@ def _paint(c, fn, faces=None):
                 col = fn(name, p, q, x, y)
                 if col is not None:
                     f.px(x, y, col)
-
-
-def _clear(c, faces):
-    for name in faces:
-        getattr(c, name).fill(CLEAR)
 
 
 def vbox(w, lo, size, color, inflate=0.0, glow=False, rotation=None, pivot=None, noise=0):
@@ -834,26 +828,37 @@ def dragon_emperor_gauntlets():
 
 # ------------------------------------------------------------------ icons
 def thanatos_icon():
-    """The scythe in the inventory: a black shaft rising to a crowned skull, the crescent blade sweeping over
-    and down to the left, its inner edge burning soul-green, a lantern hanging beneath it."""
+    """The scythe in the inventory: a black shaft rising to a crowned skull with green eyes, and the crescent
+    blade sweeping over and down to the left, its inner edge burning soul-green."""
     s = Sprite()
-    s.shaft(1, 14, 8, "#3a3048", "#1d1824")
-    for i in (1, 4):  # silver bands
+    s.shaft(1, 14, 9, "#3a3048", "#1d1824")
+    for i in (2, 5):  # silver bands
         s.px(1 + i, 14 - i, SILVER_L).px(2 + i, 14 - i, SILVER_D)
-    s.px(1, 15, SILVER).px(0, 15, SILVER_D)  # the butt spike
+    s.px(0, 15, SILVER)  # the butt spike
+    # the crescent: inside one circle and outside another, left of the head
+    for y in range(16):
+        for x in range(16):
+            do = math.hypot(x + 0.5 - 9.0, y + 0.5 - 12.5)
+            di = math.hypot(x + 0.5 - 7.2, y + 0.5 - 14.5)
+            if do <= 11.5 and di > 10.6 and x <= 8 and y <= 9:
+                if do > 10.5:
+                    col = SILVER_L if y < 2 else SILVER
+                elif di < 11.5:
+                    col = SOUL_L if x > 3 else SOUL
+                else:
+                    col = STEEL_M if (x + y) % 3 else STEEL
+                s.px(x, y, col)
     s.stamp([
-        ".........S.S....",
-        "...SSSSS.ScS....",
-        "..SdddddSBBB....",
-        ".SddDDDDDgBg....",
-        "SdDWWWWWvBtB....",
-        "SdWv.Vv.v.Bb....",
-        "SW.....s.Bb.....",
-        "W.....sgs.......",
-        "......sGs.......",
-        ".......s........",
-    ], {"S": SILVER, "s": SILVER_D, "c": SOUL, "B": BONE, "b": BONE_D, "g": SOUL, "t": "#2a2030",
-        "d": STEEL_M, "D": STEEL, "W": SOUL_L, "v": VIOLET, "V": VIOLET_L, "G": SOUL_W}, 0, 0)
+        ".S.S.",
+        "SScSS",
+        ".BBB.",
+        ".gBg.",
+        ".BtB.",
+        "..b..",
+    ], {"S": SILVER, "c": SOUL, "B": BONE, "b": BONE_D, "g": SOUL, "t": "#2a2030"}, 8, 1)
+    for x, y in ((3, 4), (5, 4), (7, 4)):  # tongues of violet fire under the edge
+        if s.img.getpixel((x, y))[3] == 0:
+            s.px(x, y, VIOLET)
     return s.outline().img
 
 
@@ -862,27 +867,26 @@ def dragon_gauntlets_icon():
     dragon's head on the knuckles breathing embers, black claws below."""
     rows = [
         "................",
-        "...h.GLGLGLGL...",
-        "..hH.GGGGGGGG...",
-        "...HHRrRRrRRd...",
-        "....HrRRrRRrd...",
-        "...heeEeeeEee...",
-        "..hHRRrRRrRRd...",
-        "...HGGGGGGGGGa..",
-        "....RrRRrRRaAa..",
-        "...oRRrRRrCCCCc.",
-        "...ORrRRrRCxCCcF",
-        "....RRrRRrRCtttF",
-        "....GGGGGGGCfffE",
-        "....KgKgKgKCCt..",
-        ".....K.K.K......",
+        "...LGLGLGLG.....",
+        "..GGGGGGGGGG....",
+        "h..RrRRrRRd.....",
+        ".hHRRRrRRrd.....",
+        "..HRrRRRrRd.....",
+        "...eEeeEeeE.....",
+        "...RRrRRrRd..A..",
+        "..hRrRRrRRdaA...",
+        ".hHRRrRRCCaCC...",
+        "..HoORRCCxCCCC..",
+        "...ooRRCCCtttCF.",
+        "...GGGGcCfFFEE..",
+        "...KgKgKcCtttC..",
+        "...K.K.K..ccc...",
         "................",
     ]
     pal = {"R": CRIMSON, "r": CRIMSON_L, "d": CRIMSON_D, "G": GOLD, "L": GOLD_L, "g": GOLD_D, "h": IVORY,
-           "H": GOLD_D, "e": EMBER, "E": EMBER_L, "a": GOLD, "A": GOLD_L, "C": "#c8202e", "c": CRIMSON_D,
+           "H": GOLD_D, "e": EMBER, "E": EMBER_L, "a": GOLD, "A": GOLD_L, "C": "#d02232", "c": CRIMSON_D,
            "x": EMBER_W, "t": "#f4ecd4", "F": EMBER_L, "f": EMBER, "o": GOLD, "O": EMBER, "K": CLAW}
-    s = Sprite().stamp(rows, pal)
-    return s.outline().img
+    return sprite16(rows, pal)
 
 
 WEAPONS = {"thanatos_scythe": thanatos_scythe, "dragon_emperor_gauntlets": dragon_emperor_gauntlets}
