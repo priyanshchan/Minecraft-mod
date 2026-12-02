@@ -9,7 +9,7 @@ import { giveItem, hasAllies, healPlayer, maxMana, notify, profileOf, restoreMan
 import * as skills from "./skills.js";
 import { heldWeapon, worthy } from "./arms.js";
 import { absoluteZero, cataclysm, creation, goalOfAllLife, ouroboros, pantheon, requiemOfFortyOne, summonBehemoth } from "./godspells.js";
-import { ascended, eclipse, greatTsunami, lastDayOfYggdrasil, sacredGround, supremeAscension, tempestOfNineWorlds } from "./worldspells.js";
+import { ascended, eclipse, grandCatastrophe, greatTsunami, lastDayOfYggdrasil, sacredGround, supremeAscension, tempestOfNineWorlds } from "./worldspells.js";
 import * as fx from "./vfx.js";
 
 const NS = "overlord";
@@ -647,6 +647,7 @@ export const SPELLS = [
   { key: "eclipse", name: "Eclipse", tier: GOD, mana: 210, cooldown: 300, element: "dark", help: "God-tier (for those who have conquered the Great Tomb): a black sun swallows the light over the place you point at; for twelve seconds it burns every foe within 30 blocks, hotter each second, and drags them in, then collapses on them. Your allies fight with Strength II.", cast: eclipse },
   { key: "tempest_nine_worlds", name: "Tempest of the Nine Worlds", tier: GOD, mana: 200, cooldown: 300, element: "lightning", help: "God-tier (for those who have conquered the Great Tomb): the storm of every world at once, out to 36 blocks - lightning falls on three of your foes every half second for ten seconds, leaping on to the next, and ends in one great bolt on all of them.", cast: tempestOfNineWorlds },
   { key: "last_day_of_yggdrasil", name: "The Last Day of Yggdrasil", tier: UNKNOWN, mana: 320, cooldown: 900, element: "arcane", help: "Unknown tier (beyond god-tier): the world's servers shut down. A ten-second countdown fills the sky; at zero every lesser foe within 64 blocks is erased, bosses lose seven tenths of their health, and you and your allies are fully restored and untouchable for 20 seconds as the world reboots.", cast: lastDayOfYggdrasil },
+  { key: "grand_catastrophe", name: "Grand Catastrophe", tier: UNKNOWN, mana: 280, cooldown: 600, element: "fire", help: "Unknown tier (beyond god-tier), the last magic of the World Disaster: seven rifts tear open where you point and draw every foe within 24 blocks in; seven calamities fall on them - fire, ice, lightning, acid, holy, dark and arcane - each leaving its mark; then the catastrophe collapses, destroying lesser foes and taking half the life of bosses.", cast: grandCatastrophe },
   { key: "supreme_ascension", name: "Ascension of the Supreme Being", tier: UNKNOWN, mana: 300, cooldown: 900, element: "dark", help: "Unknown tier (beyond god-tier): for 45 seconds you are the Overlord - untouchable, every spell free, ready again at once and cast at its utmost (god-tier spells after 3 seconds), and an aura of death drinks the life of every foe within 10 blocks each second.", cast: supremeAscension },
 ];
 

@@ -178,7 +178,7 @@ assert.equal(spells.masteryOf(c, "magic_arrow"), 2);
 advance(20); dummy.damaged = []; spells.castSelected(c); assert.deepEqual(dummy.damaged, [8], "7 * 1.08 rounds to 8");
 // every spell is castable without throwing and has sane data
 assert.equal(new Set(spells.SPELLS.map((s) => s.key)).size, spells.SPELLS.length);
-assert.equal(spells.SPELLS.length, 66);
+assert.equal(spells.SPELLS.length, 67);
 for (let tier = 1; tier <= 12; tier++) assert.ok(spells.SPELLS.filter((s) => s.tier === tier).length >= 3, `tier ${tier}`);
 // dark magic is weak against undead: Death (52) on an undead dummy deals a quarter
 pc.level = 100; c.inv.push(new ItemStack("overlord:data_crystal", 64)); assert.ok(spells.learnSpell(c, "death").includes("Learned"));
@@ -1465,7 +1465,7 @@ players.splice(0, players.length, ...everyone, zoe);
   {
     const ws = await import("./worldspells.js");
     advance(400); // the Cataclysm cast through the wand above has finished falling
-    assert.deepEqual(spells.SPELLS.filter((sp) => sp.tier === spells.UNKNOWN).map((sp) => sp.key).sort(), ["last_day_of_yggdrasil", "supreme_ascension"]);
+    assert.deepEqual(spells.SPELLS.filter((sp) => sp.tier === spells.UNKNOWN).map((sp) => sp.key).sort(), ["grand_catastrophe", "last_day_of_yggdrasil", "supreme_ascension"]);
     assert.equal(spells.levelForTier(spells.UNKNOWN), 100); assert.equal(spells.costForTier(spells.UNKNOWN), 80); assert.equal(spells.tierName(spells.UNKNOWN), "Unknown tier");
     // learning an unknown tier: level 100, the Great Tomb, three god-tier spells known, 80 crystals
     pz.level = 99; pz.bosses = []; pz.spells = ["pantheon", "cataclysm"]; z.inv.push(new ItemStack("overlord:data_crystal", 64), new ItemStack("overlord:data_crystal", 64));
@@ -1515,6 +1515,16 @@ players.splice(0, players.length, ...everyone, zoe);
     assert.equal(ws.greatTsunami(z, 1), true); advance(32);
     assert.equal(ahead.health.currentValue, 500 - 70, "struck once"); assert.ok(ahead.knocked === 1 && ahead.effects.includes("slowness"));
     assert.equal(behind.health.currentValue, 500); assert.equal(aside.health.currentValue, 500);
+    // Grand Catastrophe (v11.4): seven calamities on every foe within 24 blocks of the place, then the collapse
+    field.length = 0; const titan = creature("overlord:gargantua", 5000, 30, 0), lich = creature("overlord:elder_lich", 5000, 34, 6, ["monster", "undead"]);
+    const imp = creature("overlord:goblin", 200, 26, -4), past = creature("overlord:ogre", 500, 60, 0), kin = creature("overlord:retainer", 60, 28, 2);
+    z.getEntitiesFromViewDirection = () => [{ entity: titan }]; z.titles.length = 0;
+    assert.equal(ws.grandCatastrophe(z, 1), true); assert.ok(z.titles.some((tt) => tt.includes("Grand Catastrophe"))); assert.ok(titan.effects.includes("slowness") && titan.knocked === 1, "drawn in and bound");
+    advance(30 + 3 * 12 + 1); assert.equal(titan.health.currentValue, 5000 - 4 * 40, "four calamities so far"); assert.ok(titan.fire > 0 && titan.effects.includes("poison"));
+    advance(3 * 12 + 22); assert.equal(titan.health.currentValue, 5000 - 7 * 40 - 2500 - 150, "the collapse takes half a boss's life");
+    assert.equal(lich.health.currentValue, 5000 - 8 * 40 - 2500 - 150, "holy calamity burns the undead twice"); assert.ok(lich.effects.includes("wither") && lich.effects.includes("weakness"));
+    assert.equal(imp.health.currentValue, 0, "lesser foes are destroyed"); assert.equal(past.health.currentValue, 500, "beyond 24 blocks"); assert.equal(kin.health.currentValue, 60, "allies are spared");
+    assert.ok(z.bar.includes("destroyed"));
     // the Grimoire: find, slot, loadouts, what can be learned now, and its pages open
     assert.ok(spells.findSpells("meteor").some((sp) => sp.key === "meteor_fall")); assert.equal(spells.findSpells("god").length, 8); assert.equal(spells.findSpells("  ").length, 0);
     pz.spells = ["magic_arrow", "haste", "eclipse", "fireball"]; pz.slots = ["magic_arrow", "", "", ""]; pz.slot = 0;

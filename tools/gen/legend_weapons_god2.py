@@ -28,7 +28,7 @@ from PIL import Image
 
 from modelkit import rgba, shade, mix
 from weapons3d import Weapon, GRIP, GLOW_ALPHA
-from icons import Sprite, sprite16
+from icons import Sprite
 
 CLEAR = (0, 0, 0, 0)
 RES = 4
@@ -950,5 +950,66 @@ def echidna_lash():
     return w
 
 
+# ------------------------------------------------------------------ icons
+def tsukuyomi_icon():
+    """The katana in the inventory: an indigo hilt wrapped in diamonds, a silver crescent guard with its
+    moonstone, and a long pale blade bending back towards the point, its hamon burning icy blue, frost on
+    its back."""
+    s = Sprite()
+    s.px(0, 15, SILVER_L).px(1, 15, ICE)  # the kashira, a glint of the tassel
+    for i in range(4):  # the hilt: indigo silk with pale diamonds of same
+        x, y = 1 + i, 14 - i
+        s.px(x, y, SAME if i % 2 else IND_L).px(x + 1, y, IND_D if i % 2 else IND)
+    s.stamp(["..L", ".mS", "LS."], {"L": SILVER_L, "S": SILVER, "m": MSTONE_B}, 3, 10)  # the crescent guard
+    s.px(2, 10, SILVER_D)
+    for i in range(10):
+        x, y = 5 + i, 10 - i
+        if i >= 8:
+            x -= 1 if i == 9 else 0  # the point bends back
+        s.px(x, y, MOON_W if i % 2 else MOON_L)  # the back, rimed white
+        s.px(x + 1, y, ICE if i % 3 != 1 else ICE_L)  # the hamon's glow over the edge
+        if i % 3 == 0 and i < 8:
+            s.px(x + 1, y + 1, MOON_M)
+    s.px(14, 0, MOON_W)
+    for x, y in ((6, 8), (9, 5)):  # frost crystals on the back
+        s.px(x, y, ICE_L)
+    return s.outline().img
+
+
+def echidna_icon():
+    """The whip in the inventory: a snake-coiled handle bound in gold, the lash of scaled vertebrae rising
+    and arcing over, glowing green at its seams, to a fanged serpent's head dripping venom."""
+    s = Sprite()
+    for i in range(4):  # the handle, a green coil wound round it
+        x, y = 1 + i, 14 - i
+        s.px(x, y, SC_M).px(x + 1, y, SC_D)
+        if i % 2 == 0:
+            s.px(x + 1, y, ACID)
+    s.px(0, 15, AGOLD).px(1, 15, EMER)  # the pommel's emerald eye
+    s.px(5, 10, AGOLD_L).px(6, 10, AGOLD).px(5, 11, AGOLD_D)
+    # the lash: an arc from the collar up and over to the right, thinning
+    cx, cy, r = 9.6, 6.6, 4.6
+    pts = []
+    for k in range(60):
+        a = math.radians(215 - 245 * k / 59)
+        pts.append((int(round(cx + r * math.cos(a))), int(round(cy - r * math.sin(a)))))
+    seen = []
+    for p in pts:
+        if p not in seen:
+            seen.append(p)
+    for j, (x, y) in enumerate(seen):
+        s.px(x, y, ACID if j % 3 == 1 else SC_L if j % 3 == 0 else SC_M)
+        if j < len(seen) * 0.55:  # thicker towards the handle
+            s.px(x + (-1 if x < cx else 1), y + (-1 if y < cy else 0), SC_D)
+    s.stamp([
+        "hHHH.",
+        "HHeHH",
+        ".jjjf",
+        "..f.d",
+        "....d",
+    ], {"h": SC_L, "H": SC_M, "e": ACID_W, "j": ACID, "f": FANG, "d": ACID_L}, 11, 9)
+    return s.outline().img
+
+
 WEAPONS = {"tsukuyomi_blade": tsukuyomi_blade, "echidna_lash": echidna_lash}
-ICONS = {}
+ICONS = {"tsukuyomi_blade": tsukuyomi_icon, "echidna_lash": echidna_icon}
