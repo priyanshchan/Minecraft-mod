@@ -178,7 +178,7 @@ assert.equal(spells.masteryOf(c, "magic_arrow"), 2);
 advance(20); dummy.damaged = []; spells.castSelected(c); assert.deepEqual(dummy.damaged, [8], "7 * 1.08 rounds to 8");
 // every spell is castable without throwing and has sane data
 assert.equal(new Set(spells.SPELLS.map((s) => s.key)).size, spells.SPELLS.length);
-assert.equal(spells.SPELLS.length, 60);
+assert.equal(spells.SPELLS.length, 66);
 for (let tier = 1; tier <= 12; tier++) assert.ok(spells.SPELLS.filter((s) => s.tier === tier).length >= 3, `tier ${tier}`);
 // dark magic is weak against undead: Death (52) on an undead dummy deals a quarter
 pc.level = 100; c.inv.push(new ItemStack("overlord:data_crystal", 64)); assert.ok(spells.learnSpell(c, "death").includes("Learned"));
@@ -1390,7 +1390,7 @@ players.splice(0, players.length, ...everyone, zoe);
 {
   const god = await import("./godspells.js");
   const keys = spells.SPELLS.filter((s) => s.tier === spells.GOD).map((s) => s.key);
-  assert.deepEqual(keys.sort(), ["absolute_zero", "cataclysm", "goal_of_all_life", "ouroboros", "pantheon", "requiem_of_the_41"]);
+  assert.deepEqual(keys.sort(), ["absolute_zero", "cataclysm", "eclipse", "goal_of_all_life", "ouroboros", "pantheon", "requiem_of_the_41", "tempest_nine_worlds"]);
   assert.equal(spells.levelForTier(spells.GOD), 80); assert.equal(spells.costForTier(spells.GOD), 48);
   // a battlefield: creatures are found by distance
   const field = []; const spawned = [];
@@ -1460,7 +1460,76 @@ players.splice(0, players.length, ...everyone, zoe);
   pz.slot = 1; assert.equal(spells.castSelected(z), false, "cataclysm is still recharging");
   pz.slot = 0; assert.equal(spells.castSelected(z), true); assert.equal(z.health.currentValue, 20); assert.ok(z.effects.has("absorption") && z.effects.has("resistance"));
   pz.slot = 1; assert.equal(spells.castSelected(z), true, "the wish made cataclysm ready"); pz.slot = 0; assert.equal(spells.castSelected(z), false, "but not the wish itself");
-  assert.equal(spells.SPELLS.filter((sp) => sp.tier === spells.SUPER).length, 7);
+  assert.equal(spells.SPELLS.filter((sp) => sp.tier === spells.SUPER).length, 9);
+  // ---- v11.3: the highest magic ----
+  {
+    const ws = await import("./worldspells.js");
+    advance(400); // the Cataclysm cast through the wand above has finished falling
+    assert.deepEqual(spells.SPELLS.filter((sp) => sp.tier === spells.UNKNOWN).map((sp) => sp.key).sort(), ["last_day_of_yggdrasil", "supreme_ascension"]);
+    assert.equal(spells.levelForTier(spells.UNKNOWN), 100); assert.equal(spells.costForTier(spells.UNKNOWN), 80); assert.equal(spells.tierName(spells.UNKNOWN), "Unknown tier");
+    // learning an unknown tier: level 100, the Great Tomb, three god-tier spells known, 80 crystals
+    pz.level = 99; pz.bosses = []; pz.spells = ["pantheon", "cataclysm"]; z.inv.push(new ItemStack("overlord:data_crystal", 64), new ItemStack("overlord:data_crystal", 64));
+    assert.ok(spells.learnSpell(z, "supreme_ascension").includes("level 100")); pz.level = 100;
+    assert.ok(spells.learnSpell(z, "supreme_ascension").includes("conquered the Great Tomb")); pz.bosses = ["great_tomb"];
+    assert.ok(spells.learnSpell(z, "supreme_ascension").includes("3 god-tier"), "two god-tier spells are not enough");
+    pz.spells.push("eclipse"); const crystals = spells.countItem(z, "overlord:data_crystal");
+    assert.ok(spells.learnSpell(z, "supreme_ascension").includes("Learned")); assert.equal(crystals - spells.countItem(z, "overlord:data_crystal"), 80);
+    // The Last Day of Yggdrasil: nothing until zero; then the lesser are erased, bosses lose 70%, allies are spared and restored
+    field.length = 0; z.effects.clear(); z.titles.length = 0; z.health.currentValue = 4;
+    const grunt = creature("overlord:goblin", 40, 20, 0), lord = creature("overlord:gargantua", 1000, 50, 0), outside = creature("overlord:goblin", 40, 70, 0), friend = creature("overlord:retainer", 60, 4, 0);
+    assert.equal(ws.lastDayOfYggdrasil(z, 1), true); assert.ok(z.titles.some((tt) => tt.includes("Last Day of Yggdrasil"))); assert.ok(grunt.effects.includes("slowness"));
+    advance(9 * 20); assert.equal(grunt.health.currentValue, 40, "not before zero"); assert.ok(z.titles.some((tt) => tt.includes("1")), "the countdown");
+    advance(20 + 1); assert.equal(grunt.health.currentValue, 0, "erased"); assert.ok(Math.abs(lord.health.currentValue - 300) < 1e-6, `a boss loses seven tenths: ${lord.health.currentValue}`);
+    assert.equal(outside.health.currentValue, 40, "beyond 64 blocks"); assert.equal(friend.health.currentValue, 60, "allies are spared");
+    advance(31); assert.equal(z.health.currentValue, 20, "the caster is restored"); assert.ok(z.effects.has("resistance") && z.titles.some((tt) => tt.includes("REBOOT")));
+    // Ascension of the Supreme Being: an aura that drinks from foes near; spells free and ready at once; then it fades
+    field.length = 0; const near = creature("overlord:ogre", 1000, 5, 0), away = creature("overlord:ogre", 1000, 30, 0);
+    pz.mana = 1000; assert.ok(spells.waitFor(z, "cataclysm") > 60, "cataclysm is recharging from before");
+    assert.equal(spells.castKey(z, "supreme_ascension"), true); assert.ok(ws.ascended(z)); assert.ok(z.effects.has("resistance")); assert.equal(spells.waitFor(z, "cataclysm"), 0, "ascending makes every spell ready");
+    assert.ok(spells.waitFor(z, "supreme_ascension") > 800, "but not itself");
+    advance(3 * 20 + 1); assert.ok(1000 - near.health.currentValue >= 14 * 3 - 1e-6, `${near.health.currentValue}`); assert.equal(away.health.currentValue, 1000);
+    pz.spells.push("haste"); pz.mana = 5; assert.equal(spells.castKey(z, "haste"), true, "free while ascended"); assert.equal(pz.mana, 5);
+    assert.equal(spells.castKey(z, "haste"), true, "and ready again at once"); assert.equal(spells.waitFor(z, "haste"), 0);
+    assert.equal(spells.castKey(z, "cataclysm"), true); assert.equal(spells.castKey(z, "cataclysm"), false, "god-tier still needs a breath"); assert.ok(spells.waitFor(z, "cataclysm") <= 3);
+    advance(45 * 20); assert.ok(!ws.ascended(z), "it fades"); pz.mana = 100; assert.equal(spells.castKey(z, "haste"), true); assert.equal(spells.castKey(z, "haste"), false, "recharges as usual again");
+    assert.equal(spells.castKey(z, "fireball"), false, "only spells one knows");
+    // Eclipse: the black sun burns everything within 30 blocks of where it hangs, hotter each second, then collapses
+    advance(600); field.length = 0; const darkTarget = creature("overlord:ogre", 2000, 20, 0), farDark = creature("overlord:ogre", 2000, 60, 0);
+    z.getEntitiesFromViewDirection = () => [{ entity: darkTarget }];
+    assert.equal(ws.eclipse(z, 1), true); advance(20 + 12 * 20 + 7);
+    assert.ok(2000 - darkTarget.health.currentValue >= 18 * (12 + 0.06 * 66) + 120 - 1e-6, `${darkTarget.health.currentValue}`); assert.ok(darkTarget.knocked >= 1 && darkTarget.fire > 0);
+    assert.equal(farDark.health.currentValue, 2000);
+    // Tempest of the Nine Worlds: three bolts every half second for ten seconds, then one on all
+    field.length = 0; const stormed = creature("overlord:ogre", 3000, 12, 0), beyond = creature("overlord:ogre", 3000, 50, 0);
+    assert.equal(ws.tempestOfNineWorlds(z, 1), true); advance(30 + 20 * 10 + 7);
+    assert.ok(3000 - stormed.health.currentValue >= 26 * 20 + 90 - 1e-6, `${stormed.health.currentValue}`); assert.equal(beyond.health.currentValue, 3000);
+    // Sacred Ground: allies inside healed each second, foes inside burned (the undead twice as hard)
+    field.length = 0; const ward = creature("overlord:old_guarder", 60, 3, 0); ward.tags.add(`overlord_ally_${z.id}`); ward.health.currentValue = 20;
+    const ghast = creature("overlord:ogre", 500, 6, 0), wight = creature("overlord:old_guarder", 500, -6, 0, ["monster", "undead"]), clearOut = creature("overlord:ogre", 500, 20, 0);
+    assert.equal(ws.sacredGround(z, 1), true); advance(5 * 20);
+    assert.ok(ward.health.currentValue >= 20 + 3 * 5 - 1e-6, `${ward.health.currentValue}`); assert.ok(Math.abs((500 - wight.health.currentValue) - 2 * (500 - ghast.health.currentValue)) < 1e-6);
+    assert.ok(500 - ghast.health.currentValue >= 8 * 5 - 1e-6); assert.equal(clearOut.health.currentValue, 500); advance(20 * 20);
+    // Great Tsunami: the wave rolls 30 blocks ahead, 12 wide; each foe in its path is struck once and swept away
+    field.length = 0; z.getViewDirection = () => ({ x: 1, y: 0, z: 0 });
+    const ahead = creature("overlord:ogre", 500, 10, 2), behind = creature("overlord:ogre", 500, -10, 0), aside = creature("overlord:ogre", 500, 10, 12);
+    assert.equal(ws.greatTsunami(z, 1), true); advance(32);
+    assert.equal(ahead.health.currentValue, 500 - 70, "struck once"); assert.ok(ahead.knocked === 1 && ahead.effects.includes("slowness"));
+    assert.equal(behind.health.currentValue, 500); assert.equal(aside.health.currentValue, 500);
+    // the Grimoire: find, slot, loadouts, what can be learned now, and its pages open
+    assert.ok(spells.findSpells("meteor").some((sp) => sp.key === "meteor_fall")); assert.equal(spells.findSpells("god").length, 8); assert.equal(spells.findSpells("  ").length, 0);
+    pz.spells = ["magic_arrow", "haste", "eclipse", "fireball"]; pz.slots = ["magic_arrow", "", "", ""]; pz.slot = 0;
+    assert.equal(spells.assign(z, 2, "haste"), true); assert.equal(pz.slots[2], "haste"); assert.equal(pz.slot, 2); assert.equal(spells.assign(z, 3, "pantheon"), false, "only known spells");
+    assert.equal(spells.assign(z, 0, "haste"), true); assert.deepEqual(pz.slots, ["haste", "", "magic_arrow", ""], "swapped, not duplicated");
+    spells.saveLoadout(z, 1); spells.assign(z, 0, "eclipse"); spells.assign(z, 1, "fireball"); assert.equal(spells.useLoadout(z, 1), true); assert.deepEqual(pz.slots, ["haste", "", "magic_arrow", ""]);
+    assert.equal(spells.useLoadout(z, 2), false, "an empty loadout");
+    pz.level = 13; pz.bosses = []; const now = spells.learnableNow(z).map((sp) => sp.key); assert.ok(now.includes("lightning") && !now.includes("haste") && !now.includes("pantheon"));
+    const first = shown.length; script.push(5, 0, 0, 0); spells.openGrimoire(z);
+    for (let k = 0; k < 6; k++) await new Promise((r) => setTimeout(r, 0));
+    const pages = shown.slice(first);
+    assert.equal(pages[0].title, "§5Grimoire"); assert.equal(pages[0].buttons.length, 4 + 6); assert.ok(pages[0].body.includes("Spells known"));
+    assert.ok(pages[1].title.includes("Spellbook") && pages[2].title.includes("Tier 1") && pages.length >= 4 && pages[3].body.includes("Mastery"), pages.map((f) => f.title).join(" | "));
+    script.length = 0;
+  }
   world.sendMessage = realSend; advance(600); players.splice(players.indexOf(z), 1);
 }
 
@@ -2480,6 +2549,7 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
     ring(); pe2.spells = [spell.key]; pe2.slots = [spell.key, "", "", ""]; pe2.slot = 0; pe2.mana = 1e6; spells.resetCooldowns(e);
     spells.castSelected(e); advance(90); check(`casting ${spell.name}`);
   }
+  advance(600); // the lasting ones (Sacred Ground heals for 20 seconds) run their course before the next test
   worn = {}; e.dimension.mobs = []; e.aimed = []; players.splice(players.indexOf(e), 1);
 }
 
