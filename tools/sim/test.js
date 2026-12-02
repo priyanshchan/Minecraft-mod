@@ -2440,7 +2440,7 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   L.getComponent = ((base) => (c) => (c === "minecraft:equippable" ? { getEquipment: (slot) => (slot === "Mainhand" ? (hand ? { typeId: hand } : undefined) : worn[slot] ? { typeId: worn[slot] } : undefined) } : base(c)))(L.getComponent);
   L.applyKnockback = () => {}; L.startItemCooldown = () => {}; L.isSneaking = false;
   const foe = (x, z, hp = 200, fam = ["monster"]) => { const m = mob("minecraft:zombie", hp, fam); Object.assign(m, { id: `L${Math.random()}`, location: { x, y: 64, z }, tags: new Set(), afflicted: [], burning: 0,
-    hasTag: (tt) => m.tags.has(tt), addEffect(e) { m.afflicted.push(e); }, setOnFire(n) { m.burning = n; }, applyKnockback() { m.thrown = (m.thrown ?? 0) + 1; },
+    hasTag: (tt) => m.tags.has(tt), addEffect(e) { m.afflicted.push(e); }, getEffect: (e) => (m.afflicted.includes(e) ? {} : undefined), setOnFire(n) { m.burning = n; }, applyKnockback() { m.thrown = (m.thrown ?? 0) + 1; },
     applyDamage(n) { m.health.currentValue = Math.max(0, m.health.currentValue - n); } }); return m; };
   // the ranks: two new god-tier weapons and a set at level 80; two weapons and a set of the unknown tier at level 100
   for (const key of ["thanatos_scythe", "dragon_emperor_gauntlets", "dragon_emperor"]) { assert.equal(arms.rankName(key), "God-tier", key); assert.equal(arms.DIVINE[key], 80); }
@@ -2492,6 +2492,62 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   assert.ok(domain.every((m) => m.afflicted.includes("slowness"))); advance(8 * 20 + 2);
   assert.ok(domain.every((m) => m.health.currentValue === 400 - 8 * 20), String(domain.map((m) => m.health.currentValue)));
   pl.level = 90; L.effects.clear(); assert.deepEqual(divine.grace(L, 90000), [], "the unworthy get nothing"); assert.ok(arms.armourArt(L, "world_end").includes("level 100"));
+  // ---- the second forging: Genesis Hammer and the Regalia of the Forty-One (unknown tier); Tsukuyomi, Echidna's Lash,
+  // the Judgement of the Seraphim and the Frost Sovereign's Plate (god-tier)
+  for (const key of ["tsukuyomi_blade", "echidna_lash", "seraphim_judgement", "frost_sovereign"]) { assert.equal(arms.rankName(key), "God-tier", key); assert.equal(arms.DIVINE[key], 80); }
+  for (const key of ["genesis_hammer", "forty_one"]) { assert.equal(arms.rankName(key), "Unknown tier", key); assert.equal(arms.DIVINE[key], 100); }
+  for (const key of ["genesis_hammer", "tsukuyomi_blade", "echidna_lash", "seraphim_judgement"]) assert.ok(arms.WEAPONS[key] && arms.NEW_ARTS[key], key);
+  assert.ok(arms.SETS.forty_one && arms.SETS.frost_sovereign);
+  worn = {}; L.effects.clear(); pl.level = 99; hand = "overlord:genesis_hammer"; const forged = [foe(3, 0, 200), foe(0, 10, 1000)]; L.dimension.mobs = forged;
+  assert.equal(arms.useWeaponArt(L, "overlord:genesis_hammer"), true); assert.ok(L.bar.includes("level 100")); assert.equal(forged[0].health.currentValue, 200);
+  // Genesis: 35 (or a tenth of a great foe's life) and every foe thrown up, then the storm three times for 25
+  pl.level = 100; arms.useWeaponArt(L, "overlord:genesis_hammer"); assert.deepEqual(forged.map((m) => m.health.currentValue), [165, 900]);
+  assert.ok(forged.every((m) => m.thrown === 1)); assert.ok(L.effects.get("absorption").amplifier === 4 && L.bar.includes("Genesis"));
+  advance(3 * 15 + 2); assert.deepEqual(forged.map((m) => m.health.currentValue), [90, 825], "the storm strikes three times");
+  // its blows: lightning for a third, and every fifth shakes the earth round the foe
+  const struck = foe(0, 2, 400), near = foe(1, 2, 400); L.dimension.mobs = [struck, near];
+  for (let i = 0; i < 5; i++) arms.divineTrait(L, struck, 30, "genesis_hammer");
+  assert.equal(struck.health.currentValue, 350); assert.equal(near.health.currentValue, 380, "the fifth blow quakes"); assert.equal(near.thrown, 1);
+  // Tsukuyomi: by night the Void Moon cuts twice, and only before you; its blows chill, then shatter the frost
+  hand = "overlord:tsukuyomi_blade"; const before = foe(1, 5, 200), behind = foe(0, -5, 200); L.dimension.mobs = [before, behind];
+  world.clock.time = 15000; arms.useWeaponArt(L, "overlord:tsukuyomi_blade"); world.clock.time = 6000;
+  assert.equal(before.health.currentValue, 200 - 64); assert.equal(behind.health.currentValue, 200, "only what is before you"); assert.ok(before.afflicted.includes("slowness") && L.bar.includes("twice"));
+  const chill = foe(0, 2, 300); arms.divineTrait(L, chill, 30, "tsukuyomi_blade"); assert.equal(chill.health.currentValue, 300); assert.ok(chill.afflicted.includes("slowness"));
+  arms.divineTrait(L, chill, 30, "tsukuyomi_blade"); assert.equal(chill.health.currentValue, 290, "the frost shatters");
+  // Echidna's Lash: nine serpents bite nine foes, each bite closing the wielder's wounds; its lashes poison, and the poisoned take more
+  hand = "overlord:echidna_lash"; const brood = Array.from({ length: 10 }, (_, i) => foe(i - 5, 3, 100)); L.dimension.mobs = brood; L.health.currentValue = 2;
+  arms.useWeaponArt(L, "overlord:echidna_lash"); assert.equal(brood.filter((m) => m.health.currentValue === 72).length, 9); assert.equal(brood[9].health.currentValue, 100);
+  assert.ok(brood[0].afflicted.includes("poison") && brood[0].afflicted.includes("wither") && brood[0].afflicted.includes("weakness")); assert.equal(L.health.currentValue, 20);
+  const venom = foe(0, 2, 300); arms.divineTrait(L, venom, 20, "echidna_lash"); assert.equal(venom.health.currentValue, 300); arms.divineTrait(L, venom, 20, "echidna_lash"); assert.equal(venom.health.currentValue, 296);
+  // the Judgement of the Seraphim: undead and demons smitten twice as hard, allies healed and warded; every fifth blow heals
+  hand = "overlord:seraphim_judgement"; const judged = [foe(3, 0, 200, ["monster", "undead"]), foe(-3, 0, 200)]; L.dimension.mobs = judged; L.health.currentValue = 5; L.effects.clear();
+  arms.useWeaponArt(L, "overlord:seraphim_judgement"); assert.deepEqual(judged.map((m) => m.health.currentValue), [140, 170]); assert.equal(L.health.currentValue, 15); assert.equal(L.effects.get("resistance").amplifier, 1);
+  const ghoul = foe(0, 2, 400, ["monster", "undead"]); L.dimension.mobs = [ghoul]; L.health.currentValue = 10;
+  for (let i = 0; i < 5; i++) arms.divineTrait(L, ghoul, 30, "seraphim_judgement"); assert.equal(ghoul.health.currentValue, 400 - 5 * 10 - 10); assert.equal(L.health.currentValue, 13);
+  // the Frost Sovereign's Plate: its grace, Eternal Winter (and the shatter six seconds later), and its attackers freeze
+  hand = "overlord:razor_edge"; worn = { Head: "overlord:frost_sovereign_helmet", Chest: "overlord:frost_sovereign_chestplate", Legs: "overlord:frost_sovereign_leggings", Feet: "overlord:frost_sovereign_boots" };
+  assert.equal(arms.fullSet(L), "frost_sovereign"); L.effects.clear(); L.effects.set("slowness", { duration: 100, amplifier: 2 }); pl.level = 90;
+  assert.deepEqual(divine.grace(L, 0), ["frost_sovereign"]); assert.ok(L.effects.get("resistance").amplifier === 1 && L.effects.has("strength") && L.effects.has("speed") && !L.effects.has("slowness"));
+  const winter = [foe(4, 0, 200), foe(-6, 4, 200)]; L.dimension.mobs = winter; arms.armourArt(L, "frost_sovereign");
+  assert.ok(winter.every((m) => m.health.currentValue === 170 && m.afflicted.includes("slowness"))); advance(6 * 20 + 2); assert.ok(winter.every((m) => m.health.currentValue === 150), "the ice shatters");
+  const frostbitten = foe(1, 1, 100); L.dimension.mobs = [frostbitten]; L.health.currentValue = 20; world.afterEvents.entityHurt.fire({ hurtEntity: L, damage: 2, damageSource: { damagingEntity: frostbitten, cause: "entityAttack" } });
+  assert.ok(frostbitten.afflicted.includes("slowness") && frostbitten.health.currentValue === 96, "the Frost Sovereign's attackers freeze");
+  // the Regalia of the Forty-One: only at level 100; Strength III, Haste II, no weakness, mana, +40% spell power, its own Last Stand, and the Call
+  worn = { Head: "overlord:forty_one_helmet", Chest: "overlord:forty_one_chestplate", Legs: "overlord:forty_one_leggings", Feet: "overlord:forty_one_boots" };
+  L.effects.clear(); assert.deepEqual(divine.grace(L, 0), [], "level 90 is not enough"); pl.level = 100; assert.equal(arms.fullSet(L), "forty_one");
+  L.effects.set("weakness", { duration: 100, amplifier: 1 }); L.health.currentValue = 20; pl.mana = 0;
+  assert.deepEqual(divine.grace(L, 200000), ["forty_one"]); assert.ok(L.effects.get("strength").amplifier === 2 && L.effects.get("haste").amplifier === 1 && L.effects.has("night_vision") && !L.effects.has("weakness"));
+  assert.equal(pl.mana, 1);
+  worn = {}; const unworn = rpg.spellPower(L); worn = { Head: "overlord:forty_one_helmet", Chest: "overlord:forty_one_chestplate", Legs: "overlord:forty_one_leggings", Feet: "overlord:forty_one_boots" };
+  assert.ok(Math.abs(rpg.spellPower(L) - unworn - 0.4) < 1e-9, "+40% spell power");
+  const answered = foe(3, 3, 100); L.dimension.mobs = [answered]; divine.lastStand.delete(L.id); L.health.currentValue = 3;
+  assert.ok(divine.grace(L, 300000).includes("last_stand")); assert.equal(L.health.currentValue, 20); assert.equal(answered.health.currentValue, 59); assert.ok(L.bar.includes("Forty-One"));
+  L.health.currentValue = 3; assert.ok(!divine.grace(L, 300000 + 170 * 20).includes("last_stand")); assert.ok(divine.grace(L, 300000 + 181 * 20).includes("last_stand"), "every 180 seconds");
+  const council = [foe(5, 0, 400), foe(-4, 7, 400)]; L.dimension.mobs = council; arms.armourArt(L, "forty_one");
+  assert.ok(council.every((m) => m.health.currentValue === 359)); assert.ok(L.effects.get("absorption").amplifier === 4);
+  advance(2 * 20 + 2); assert.ok(council.every((m) => m.health.currentValue === 318), String(council.map((m) => m.health.currentValue)));
+  const insolent = foe(1, 1, 100); L.dimension.mobs = [insolent]; world.afterEvents.entityHurt.fire({ hurtEntity: L, damage: 2, damageSource: { damagingEntity: insolent, cause: "entityAttack" } });
+  assert.ok(insolent.afflicted.includes("weakness"), "those who strike the Forty-One are weakened");
   worn = {}; hand = undefined; L.dimension.mobs = []; players.splice(players.indexOf(L), 1);
 }
 
@@ -2587,7 +2643,7 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   e.getComponent = ((base) => (c) => (c === "minecraft:equippable" ? { getEquipment: (slot) => (slot === "Mainhand" ? { typeId: hand } : worn[slot] ? { typeId: worn[slot] } : undefined) } : base(c)))(e.getComponent);
   e.applyKnockback = () => {}; e.startItemCooldown = () => {}; e.isSneaking = false; e.teleport = () => {}; e.inv.length = 0;
   const foe = (x, z) => { const m = mob("overlord:ogre", 400, ["monster"]); Object.assign(m, { id: `eye${Math.random()}`, location: { x, y: 64, z }, tags: new Set(), hasTag: (t) => m.tags.has(t),
-    addEffect() {}, setOnFire() {}, applyKnockback() {}, applyImpulse() {}, applyDamage(n) { m.health.currentValue = Math.max(1, m.health.currentValue - n); } }); return m; };
+    addEffect() {}, getEffect: () => undefined, setOnFire() {}, applyKnockback() {}, applyImpulse() {}, applyDamage(n) { m.health.currentValue = Math.max(1, m.health.currentValue - n); } }); return m; };
   const eye = { x: 0, y: 65.62, z: 0 };
   const tooClose = () => e.fx.filter((f) => f.loc && Math.hypot(f.loc.x - eye.x, f.loc.y - eye.y, f.loc.z - eye.z) < 1.0);
   const check = (what) => { const near = tooClose(); assert.equal(near.length, 0, `${what} drew ${near.map((f) => `${f.effect} at ${JSON.stringify(f.loc)}`).join(", ")} in the wielder's face (eyes at ${JSON.stringify(eye)}, standing at ${JSON.stringify(e.location)})`); e.fx = []; };

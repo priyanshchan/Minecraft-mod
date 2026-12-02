@@ -1,0 +1,34 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "overlord:world_end_chestplate"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "overlord:supreme_chestplate"
+      },
+      {
+        "item": "overlord:yggdrasil_core"
+      },
+      {
+        "item": "overlord:world_fragment"
+      },
+      {
+        "item": "overlord:world_fragment"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "overlord:world_fragment"
+      }
+    ],
+    "result": {
+      "item": "overlord:world_end_chestplate",
+      "count": 1
+    }
+  }
+}

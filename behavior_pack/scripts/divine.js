@@ -8,18 +8,24 @@
 // - Dragon Emperor's Plate (god-tier, v11.4), in full: Strength II, Resistance II, Fire Resistance, Regeneration I.
 // - Vestments of the World's End (unknown tier, v11.4), in full: Resistance III, Strength II, Regeneration II, Speed I,
 //   Fire Resistance; poison, wither, slowness and weakness cannot take hold; +50% spell power; Last Stand every 150 s.
+// - Frost Sovereign's Plate (god-tier, v11.4), in full: Resistance II, Strength I, Regeneration I, Speed I; slowness
+//   cannot take hold (its attackers freeze: arms.js).
+// - Regalia of the Forty-One (unknown tier, v11.4), in full: Strength III, Resistance II, Regeneration I, Haste II,
+//   Night Vision, Fire Resistance; poison, wither and weakness cannot take hold; +40% spell power; 2 mana a second;
+//   every 180 s the Forty-One answer at the edge of death - all health back, and every foe within 10 blocks struck.
 // - Raiment of the Supreme Beings, in full: Strength II, Resistance II, Regeneration I and Fire Resistance; poison
 //   and wither cannot take hold; +25% spell power; and Last Stand - once every five minutes, falling below a fifth
 //   of your health restores all of it and shields you.
 import { world, system } from "@minecraft/server";
-import { healPlayer, hooks, notify } from "./rpg.js";
-import { heldWeapon, wornSets, worthy } from "./arms.js";
+import { healPlayer, hooks, notify, restoreMana } from "./rpg.js";
+import { foesNear, heldWeapon, strike, wornSets, worthy } from "./arms.js";
 import * as fx from "./vfx.js";
 
 const TICKS = 20;
 export const LAST_STAND_EVERY = 300; // seconds
 export const LAST_STAND_AT = 0.2; // share of health
 export const WORLD_END_STAND_EVERY = 150; // seconds: the Vestments of the World's End stand twice as often
+export const FORTY_ONE_STAND_EVERY = 180; // seconds
 
 /** @typedef {import("@minecraft/server").Player} Player */
 
@@ -34,8 +40,9 @@ export function wearsDivine(player, set) {
 /**
  * Last Stand: falling below a fifth of one's health restores all of it and shields the wearer, once every `every` seconds.
  * @param {Player} player @param {number} now @param {number} every @param {string[]} did
+ * @param {string} [message] @param {() => void} [also] what else happens as the wearer stands
  */
-function standLast(player, now, every, did) {
+function standLast(player, now, every, did, message = "§6Last Stand! §fThe Supreme Beings will not let you fall.", also) {
   const health = player.getComponent("minecraft:health");
   if (health && health.currentValue > 0 && health.currentValue <= health.effectiveMax * LAST_STAND_AT && now >= (lastStand.get(player.id) ?? 0)) {
     lastStand.set(player.id, now + every * TICKS);
@@ -48,7 +55,8 @@ function standLast(player, now, every, did) {
     } catch {
       // cosmetic only
     }
-    notify(player, "§6Last Stand! §fThe Supreme Beings will not let you fall.");
+    notify(player, message);
+    if (also) also();
     did.push("last_stand");
   }
 }
@@ -100,6 +108,43 @@ export function grace(player, now) {
     did.push("world_end");
     standLast(player, now, WORLD_END_STAND_EVERY, did);
   }
+  if (wearsDivine(player, "frost_sovereign")) {
+    lend("resistance", 1);
+    lend("strength");
+    lend("regeneration");
+    lend("speed");
+    try {
+      if (player.getEffect("slowness")) player.removeEffect("slowness");
+    } catch {
+      // no such effect
+    }
+    did.push("frost_sovereign");
+  }
+  if (wearsDivine(player, "forty_one")) {
+    lend("strength", 2);
+    lend("resistance", 1);
+    lend("regeneration");
+    lend("haste", 1);
+    lend("fire_resistance");
+    player.addEffect("night_vision", 15 * TICKS, { amplifier: 0, showParticles: false }); // long enough not to flicker
+    for (const e of ["poison", "wither", "weakness"]) {
+      try {
+        if (player.getEffect(e)) player.removeEffect(e);
+      } catch {
+        // no such effect
+      }
+    }
+    restoreMana(player, 1); // twice a second
+    did.push("forty_one");
+    standLast(player, now, FORTY_ONE_STAND_EVERY, did, "§4Last Stand! §fThe Forty-One answer your call.", () => {
+      for (const foe of foesNear(player, player.location, 10)) strike(player, foe, 41);
+      try {
+        fx.ring(player.dimension, player.location, "dark", 10);
+      } catch {
+        // cosmetic only
+      }
+    });
+  }
   if (wearsDivine(player, "supreme")) {
     lend("strength", 1);
     lend("resistance", 1);
@@ -125,6 +170,7 @@ hooks.power.push((player) => {
   if (wearsDivine(player, "supreme")) bonus += 0.25;
   if (heldWeapon(player) === "world_tree_staff" && worthy(player, "world_tree_staff")) bonus += 0.5; // v11.4
   if (wearsDivine(player, "world_end")) bonus += 0.5;
+  if (wearsDivine(player, "forty_one")) bonus += 0.4;
   return bonus;
 });
 

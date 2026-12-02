@@ -49,6 +49,10 @@ export const WEAPONS = {
   dragon_emperor_gauntlets: { kind: "fist", element: "fire", trait: "one blow in three bursts in dragonfire round the foe", art: "Dragon Emperor's Roar: a torrent of dragonfire 12 blocks long, burning and hurling back everything before you" },
   world_tree_staff: { kind: "staff", element: "holy", trait: "+50% spell power and spells cost a quarter less mana while held", art: "Roots of All Worlds: roots burst up across 14 blocks, binding and crushing every foe for three seconds while you and your allies are healed" },
   ragnarok_blade: { kind: "greatsword", element: "arcane", trait: "every blow cuts again for half its harm, and one in ten erases a lesser foe outright", art: "End of Days: a 24-block cleave through the world - lesser foes in its path are erased, great ones lose a fifth of their life" },
+  genesis_hammer: { kind: "heavy", element: "lightning", trait: "lightning falls on every foe it strikes for a third of the blow, and one blow in five shakes the earth for 6 blocks round", art: "Genesis: the hammer forges the world anew - the ground breaks open for 16 blocks round, hurling every foe skyward, then the storm strikes each of them three times while you are shielded" },
+  tsukuyomi_blade: { kind: "blade", element: "ice", trait: "every blow chills the foe, and a blow on a chilled foe shatters the frost for a third more", art: "Void Moon: a crescent of moonlight sweeps 14 blocks before you, cutting and freezing every foe in it - by night it cuts twice" },
+  echidna_lash: { kind: "whip", element: "acid", trait: "every lash poisons the foe, and a poisoned foe takes a fifth more", art: "Brood of Echidna: the lash splits into nine serpents that bite up to nine foes within 12 blocks, poisoning, withering and weakening each one; every bite closes your wounds" },
+  seraphim_judgement: { kind: "heavy", element: "holy", trait: "undead and demons take a third more, and one blow in five calls down holy light that heals you", art: "Judgement of the Seraphim: six pillars of holy fire fall round you and every foe within 10 blocks is smitten (undead and demons twice as hard) while you and your allies are healed and warded" },
   // v10: Neia's bow, the gift of the Sorcerer King
   shooting_star_bow: { kind: "staff", element: "holy", trait: "a fifth of blows loose a star at another foe", art: "Shooting Star: a volley of five stars, each falling on a foe within 24 blocks" },
   // v9.7: the divine arms - super-tier (level 70) and god-tier (level 80); see DIVINE below
@@ -104,6 +108,10 @@ export const NEW_ARTS = {
   dragon_emperor_gauntlets: ["overlord_dragon_roar", 22],
   world_tree_staff: ["overlord_roots_of_all_worlds", 30],
   ragnarok_blade: ["overlord_end_of_days", 45],
+  genesis_hammer: ["overlord_genesis", 40],
+  tsukuyomi_blade: ["overlord_void_moon", 18],
+  echidna_lash: ["overlord_brood_of_echidna", 20],
+  seraphim_judgement: ["overlord_seraph_judgement", 25],
   spuit_lance: ["overlord_blood_lance", 8],
   god_slaying_emperor_blade: ["overlord_azure_draw", 8],
   death_knight_sword: ["overlord_undead_wrath", 10],
@@ -137,6 +145,8 @@ export const SETS = {
   // v11.4: the legendary sets
   dragon_emperor: { name: "Dragon Emperor's Plate", element: "fire", particle: "ember", two: "Fire Resistance", full: "Strength II, Resistance II, Fire Resistance and Regeneration I; attackers burn", art: "Draconic Ascension: wings of dragonfire lift you up, every foe within 9 blocks is engulfed, and you are shielded", cooldown: 45 },
   world_end: { name: "Vestments of the World's End", element: "arcane", particle: "glyph", two: "Resistance I", full: "Resistance III, Strength II, Regeneration II, Speed I, Fire Resistance, +50% spell power; poison, wither, slowness and weakness cannot take hold; Last Stand every two and a half minutes", art: "Absolute Domain: time stops for every foe within 12 blocks for 8 seconds, and the domain cuts each of them every second", cooldown: 60 },
+  forty_one: { name: "Regalia of the Forty-One", element: "dark", particle: "orbit", two: "Strength I", full: "Strength III, Resistance II, Regeneration I, Haste II, Night Vision, Fire Resistance, +40% spell power and 2 mana a second; poison, wither and weakness cannot take hold; foes that strike you are weakened; the Forty-One answer at the edge of death every three minutes", art: "Call of the Forty-One: the guild's sigil blazes beneath you and blades fall across 14 blocks - every foe is struck twice for 41, and you are shielded and empowered", cooldown: 60 },
+  frost_sovereign: { name: "Frost Sovereign's Plate", element: "ice", particle: "shard", two: "Resistance I", full: "Resistance II, Strength I, Regeneration I and Speed I; slowness cannot take hold; attackers are frozen and bitten by frost", art: "Eternal Winter: a blizzard freezes every foe within 11 blocks solid for six seconds, striking each for 30 - and again for 20 when the ice shatters", cooldown: 45 },
   maid: { name: "Pleiades Battle Maid", element: "arcane", particle: "glyph", two: "Speed I", full: "Speed II and Haste I", art: "Pleiades Formation: knives fly at up to six foes within 10 blocks, and you and your allies are quickened", cooldown: 30 }, // v10
   seraph: { name: "Seraph's Holy Plate", element: "holy", particle: "ray", two: "Regeneration I", full: "Resistance II, Regeneration I and Fire Resistance; sneak in the air to glide", art: "Seraphic Ascension: you rise on wings of light, smiting every foe within 7 blocks and healing yourself", cooldown: 45 },
   supreme: { name: "Raiment of the Supreme Beings", element: "dark", particle: "orbit", two: "Strength I", full: "Strength II, Resistance II, Regeneration I, Fire Resistance, +25% spell power, no poison or wither, and Last Stand", art: "Presence of the Supreme Being: every foe within 12 blocks is struck down, weakened and slowed while you are shielded", cooldown: 60 },
@@ -412,13 +422,7 @@ export function divineTrait(player, victim, damage, key) {
       sound(player, "ambient.weather.lightning.impact", 1.2);
     }
   } else if (key === "longinus_reforged") {
-    let unholy = isDemon(victim);
-    try {
-      unholy ||= victim.matches({ families: ["undead"] });
-    } catch {
-      // neither
-    }
-    if (unholy) strike(player, victim, damage / 4);
+    if (isUnholy(victim)) strike(player, victim, damage / 4);
   } else if (key === "world_breaker") strike(player, victim, damage / 5);
   else if (key === "nidhogg_fang") heal(player, damage / 5);
   else if (key === "thanatos_scythe") {
@@ -435,6 +439,43 @@ export function divineTrait(player, victim, damage, key) {
       fx.nova(d, above(victim, 0.5), "fire", 3);
       sound(player, "mob.ghast.fireball", 1.1);
     }
+  } else if (key === "genesis_hammer") {
+    strike(player, victim, damage / 3);
+    fx.pillar(d, victim.location, "lightning", 5, 0.9);
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 5);
+    if (n % 5 === 0) {
+      for (const foe of foesNear(player, victim.location, 6)) {
+        if (foe.id !== victim.id) strike(player, foe, 8 + damage * 0.4);
+        try {
+          foe.applyKnockback({ x: 0, z: 0 }, 0.6);
+        } catch {
+          // too heavy to lift
+        }
+      }
+      fx.nova(d, victim.location, "lightning", 6);
+      fx.shake(d, victim.location, 10, 0.5, 0.4);
+      sound(player, "ambient.weather.thunder", 1.1);
+    }
+  } else if (key === "tsukuyomi_blade") {
+    if (victim.getEffect("slowness")) {
+      strike(player, victim, damage / 3); // the frost shatters
+      fx.implode(d, above(victim, 1), "ice", 1);
+    }
+    victim.addEffect("slowness", 3 * TICKS, { amplifier: 1 });
+  } else if (key === "echidna_lash") {
+    if (victim.getEffect("poison")) strike(player, victim, damage / 5);
+    victim.addEffect("poison", 4 * TICKS, { amplifier: 1 });
+  } else if (key === "seraphim_judgement") {
+    if (isUnholy(victim)) strike(player, victim, damage / 3);
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 5);
+    if (n % 5 === 0) {
+      strike(player, victim, 10);
+      heal(player, 3);
+      fx.pillar(d, victim.location, "holy", 6, 1.2);
+      sound(player, "beacon.activate", 1.6);
+    }
   } else if (key === "ragnarok_blade") {
     strike(player, victim, damage / 2);
     const health = victim.getComponent("minecraft:health");
@@ -443,6 +484,16 @@ export function divineTrait(player, victim, damage, key) {
       fx.implode(d, above(victim, 1), "arcane", 1.6);
       notify(player, "§dErased");
     }
+  }
+}
+
+/** Whether a creature is undead or a demon (prey of the holy arms). @param {Entity} e */
+export function isUnholy(e) {
+  if (isDemon(e)) return true;
+  try {
+    return e.matches({ families: ["undead"] });
+  } catch {
+    return false;
   }
 }
 
@@ -877,6 +928,96 @@ export function useWeaponArt(player, item) {
     fx.pose(player, "sweep");
     sound(player, "mob.wither.death", 0.6);
     notify(player, `§dEnd of Days${erased > 0 ? `: ${erased} erased` : ""}`);
+  } else if (key === "genesis_hammer") {
+    const caught = foesNear(player, player.location, 16);
+    for (const foe of caught) {
+      const health = foe.getComponent("minecraft:health");
+      strike(player, foe, Math.max(35, (health?.effectiveMax ?? 20) * 0.1));
+      try {
+        foe.applyKnockback({ x: 0, z: 0 }, 1.1);
+      } catch {
+        // too heavy to lift
+      }
+      fx.pillar(d, foe.location, "lightning", 4, 1);
+    }
+    for (let s = 1; s <= 3; s++) {
+      system.runTimeout(() => {
+        try {
+          for (const foe of caught) {
+            if (!foe.isValid) continue;
+            strike(player, foe, 25);
+            fx.pillar(d, foe.location, "lightning", 8, 1.2);
+          }
+          sound(player, "ambient.weather.lightning.impact", 0.9);
+        } catch {
+          // the wielder left
+        }
+      }, s * 15);
+    }
+    player.addEffect("absorption", 15 * TICKS, { amplifier: 4, showParticles: false });
+    player.addEffect("resistance", 6 * TICKS, { amplifier: 2, showParticles: false });
+    fx.nova(d, player.location, "lightning", 16);
+    fx.ring(d, player.location, "lightning", 16);
+    fx.circle(d, player.location, "holy", 4);
+    fx.shake(d, player.location, 20, 1, 0.8);
+    fx.pose(player, "smash");
+    sound(player, "ambient.weather.thunder", 0.6);
+    notify(player, `§bGenesis${caught.length > 0 ? `: ${caught.length} struck` : ""}`);
+  } else if (key === "tsukuyomi_blade") {
+    let night = false;
+    try {
+      const time = world.getTimeOfDay();
+      night = time >= 13000 && time < 23000;
+    } catch {
+      // no sky here
+    }
+    for (const foe of foesAhead(player, 14, 0.35)) {
+      strike(player, foe, 32);
+      if (night) strike(player, foe, 32);
+      foe.addEffect("slowness", 4 * TICKS, { amplifier: 6 });
+      foe.addEffect("mining_fatigue", 4 * TICKS, { amplifier: 2 });
+      fx.slash(d, above(foe), "ice", 1.6);
+    }
+    for (let n = 2; n <= 14; n += 3) fx.slash(d, ahead(n), "ice", 1 + n * 0.12);
+    fx.beam(d, fx.handOf(player), ahead(14), "ice", 1.6);
+    fx.pose(player, "draw");
+    sound(player, "item.trident.riptide_1", 1.4);
+    notify(player, night ? "§bVoid Moon §7- the moon cuts twice" : "§bVoid Moon");
+  } else if (key === "echidna_lash") {
+    const bitten = foesNear(player, player.location, 12).slice(0, 9);
+    for (const foe of bitten) {
+      strike(player, foe, 28);
+      foe.addEffect("poison", 8 * TICKS, { amplifier: 2 });
+      foe.addEffect("wither", 6 * TICKS, { amplifier: 1 });
+      foe.addEffect("weakness", 8 * TICKS, { amplifier: 1 });
+      fx.beam(d, fx.towards(player, foe.location), above(foe, 1), "acid", 0.8);
+      fx.implode(d, above(foe, 1), "acid", 1);
+    }
+    heal(player, bitten.length * 3);
+    fx.ring(d, player.location, "acid", 6);
+    fx.pose(player, "sweep");
+    sound(player, "mob.spider.say", 0.6);
+  } else if (key === "seraphim_judgement") {
+    for (const foe of foesNear(player, player.location, 10)) {
+      strike(player, foe, isUnholy(foe) ? 60 : 30);
+      fx.pillar(d, foe.location, "holy", 8, 1.4);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      fx.pillar(d, { x: player.location.x + Math.cos(a) * 6, y: player.location.y, z: player.location.z + Math.sin(a) * 6 }, "holy", 10, 1.4);
+    }
+    try {
+      for (const ally of player.dimension.getPlayers({ location: player.location, maxDistance: 10 })) {
+        heal(ally, 10);
+        ally.addEffect("resistance", 8 * TICKS, { amplifier: 1, showParticles: false });
+        fx.rise(d, ally.location, "holy", 1);
+      }
+    } catch {
+      // alone
+    }
+    fx.nova(d, player.location, "holy", 10);
+    fx.pose(player, "smash");
+    sound(player, "beacon.activate", 1.2);
   } else if (key === "demonbane_halberd") {
     const line = foesInLine(player, 10);
     for (const foe of line) {
@@ -1250,6 +1391,59 @@ export function armourArt(player, set) {
     fx.circle(d, player.location, "dark", 12);
     fx.pose(player, "raise");
     sound(player, "beacon.activate", 0.5);
+  } else if (set === "forty_one") {
+    const foes = foesNear(player, player.location, 14);
+    for (const foe of foes) {
+      strike(player, foe, 41);
+      fx.slash(d, above(foe), "dark", 1.4);
+      fx.pillar(d, foe.location, "dark", 6, 1);
+    }
+    system.runTimeout(() => {
+      try {
+        for (const foe of foes) {
+          if (!foe.isValid) continue;
+          strike(player, foe, 41);
+          fx.slash(d, above(foe), "fire", 1.4);
+        }
+        fx.ring(d, player.location, "dark", 14);
+      } catch {
+        // the wearer left
+      }
+    }, 2 * TICKS);
+    player.addEffect("absorption", 20 * TICKS, { amplifier: 4, showParticles: false });
+    player.addEffect("strength", 15 * TICKS, { amplifier: 2, showParticles: false });
+    fx.circle(d, player.location, "dark", 3);
+    fx.circle(d, player.location, "fire", 6);
+    fx.ring(d, player.location, "dark", 14);
+    fx.dome(d, player.location, "dark");
+    fx.pose(player, "god");
+    sound(player, "mob.wither.spawn", 0.6);
+  } else if (set === "frost_sovereign") {
+    const frozen = foesNear(player, player.location, 11);
+    for (const foe of frozen) {
+      strike(player, foe, 30);
+      foe.addEffect("slowness", 6 * TICKS, { amplifier: 10 });
+      foe.addEffect("mining_fatigue", 6 * TICKS, { amplifier: 4 });
+      foe.addEffect("weakness", 6 * TICKS, { amplifier: 2 });
+      fx.pillar(d, foe.location, "ice", 3, 1.2);
+    }
+    system.runTimeout(() => {
+      try {
+        for (const foe of frozen) {
+          if (!foe.isValid) continue;
+          strike(player, foe, 20); // the ice shatters
+          fx.implode(d, above(foe, 1), "ice", 1.4);
+        }
+        sound(player, "random.glass", 0.8);
+      } catch {
+        // the wearer left
+      }
+    }, 6 * TICKS);
+    fx.nova(d, player.location, "ice", 11);
+    fx.ring(d, player.location, "ice", 11);
+    fx.circle(d, player.location, "ice", 3);
+    fx.pose(player, "raise");
+    sound(player, "item.trident.riptide_1", 0.5);
   } else if (set === "supreme") {
     for (const foe of foesNear(player, player.location, 12)) {
       strike(player, foe, 25);
@@ -1397,6 +1591,14 @@ world.afterEvents.entityHurt.subscribe((event) => {
       burner.setOnFire(4, true); // the Dragon Emperor's attackers burn
       strike(player, burner, 4);
     }
+    if (burner && burner.isValid && burner.typeId !== "minecraft:player") {
+      if ((sets.frost_sovereign ?? 0) >= 4 && worthy(player, "frost_sovereign")) {
+        burner.addEffect("slowness", 3 * TICKS, { amplifier: 2 }); // the Frost Sovereign's attackers freeze
+        burner.addEffect("mining_fatigue", 3 * TICKS, { amplifier: 1 });
+        strike(player, burner, 4);
+      }
+      if ((sets.forty_one ?? 0) >= 4 && worthy(player, "forty_one")) burner.addEffect("weakness", 5 * TICKS, { amplifier: 1 });
+    }
     if (magical && (sets.bonedragon ?? 0) >= 2 && (sets.bonedragon ?? 0) < 4) heal(player, event.damage * 0.15);
     const attacker = event.damageSource.damagingEntity;
     if (attacker && attacker.isValid && attacker.typeId !== "minecraft:player" && system.currentTick < (bulwark.get(player.id) ?? 0)) {
@@ -1413,6 +1615,8 @@ world.afterEvents.entityHurt.subscribe((event) => {
 const TWO_EFFECTS = {
   dragon_emperor: ["fire_resistance", 0],
   world_end: ["resistance", 0],
+  forty_one: ["strength", 0],
+  frost_sovereign: ["resistance", 0],
   dark_warrior: ["resistance", 0],
   world_champion: ["speed", 0],
   dragonscale: ["fire_resistance", 0],
@@ -1436,6 +1640,8 @@ export const DIVINE = {
   longinus_reforged: 80, world_breaker: 80, nidhogg_fang: 80, supreme: 80,
   thanatos_scythe: 80, dragon_emperor_gauntlets: 80, dragon_emperor: 80, // v11.4
   world_tree_staff: 100, ragnarok_blade: 100, world_end: 100, // v11.4: the unknown tier
+  tsukuyomi_blade: 80, echidna_lash: 80, seraphim_judgement: 80, frost_sovereign: 80, // v11.4, the second forging
+  genesis_hammer: 100, forty_one: 100,
 };
 
 /** "Unknown tier", "Super-tier", "God-tier" or "" for a weapon or set key. @param {string} key */

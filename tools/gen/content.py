@@ -392,6 +392,19 @@ ITEMS = {
     "world_end_chestplate": ("Vestments of the World's End", "equipment", {**_armor("slot.armor.chest", 12, 5000, "armor_torso"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     "world_end_leggings": ("Greaves of the World's End", "equipment", {**_armor("slot.armor.legs", 10, 5000, "armor_legs"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     "world_end_boots": ("Sabatons of the World's End", "equipment", {**_armor("slot.armor.feet", 7, 5000, "armor_feet"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    # v11.4, the second forging: one more weapon and set of the unknown tier, three weapons and a set of god-tier
+    "genesis_hammer": ("Genesis Hammer, the World-Forger", "equipment", _weapon(31, {"minecraft:glint": True})),
+    "tsukuyomi_blade": ("Tsukuyomi, Blade of the Void Moon", "equipment", _weapon(22, {"minecraft:glint": True})),
+    "echidna_lash": ("Echidna's Lash, Whip of the Venom Queen", "equipment", _weapon(20, {"minecraft:glint": True})),
+    "seraphim_judgement": ("Judgement of the Seraphim", "equipment", _weapon(24, {"minecraft:glint": True})),
+    "forty_one_helmet": ("Crown of the Forty-One", "equipment", {**_armor("slot.armor.head", 7, 5000, "armor_head"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "forty_one_chestplate": ("Regalia of the Forty-One", "equipment", {**_armor("slot.armor.chest", 12, 5000, "armor_torso"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "forty_one_leggings": ("Greaves of the Forty-One", "equipment", {**_armor("slot.armor.legs", 10, 5000, "armor_legs"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "forty_one_boots": ("Sabatons of the Forty-One", "equipment", {**_armor("slot.armor.feet", 7, 5000, "armor_feet"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "frost_sovereign_helmet": ("Crown of the Frost Sovereign", "equipment", {**_armor("slot.armor.head", 6, 3200, "armor_head"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "frost_sovereign_chestplate": ("Breastplate of the Frost Sovereign", "equipment", {**_armor("slot.armor.chest", 11, 3200, "armor_torso"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "frost_sovereign_leggings": ("Greaves of the Frost Sovereign", "equipment", {**_armor("slot.armor.legs", 9, 3200, "armor_legs"), "minecraft:rarity": "epic", "minecraft:glint": True}),
+    "frost_sovereign_boots": ("Sabatons of the Frost Sovereign", "equipment", {**_armor("slot.armor.feet", 6, 3200, "armor_feet"), "minecraft:rarity": "epic", "minecraft:glint": True}),
     # v9.6: the Siege of the Great Wall (wall.js) and its halberd (arms.js)
     "wall_seal": ("Seal of the Great Wall", "equipment", {
         "minecraft:max_stack_size": 1, "minecraft:rarity": "epic", "minecraft:glint": True,
@@ -511,6 +524,10 @@ WEAPON_ARTS = {
     "dragon_emperor_gauntlets": ("overlord_dragon_roar", 22.0),
     "world_tree_staff": ("overlord_roots_of_all_worlds", 30.0),
     "ragnarok_blade": ("overlord_end_of_days", 45.0),
+    "genesis_hammer": ("overlord_genesis", 40.0),
+    "tsukuyomi_blade": ("overlord_void_moon", 18.0),
+    "echidna_lash": ("overlord_brood_of_echidna", 20.0),
+    "seraphim_judgement": ("overlord_seraph_judgement", 25.0),
 }
 for _key, (_category, _seconds) in WEAPON_ARTS.items():
     ITEMS[_key][2].update(_cooldown(_category, _seconds))
@@ -821,6 +838,23 @@ def recipe_files():
            for piece in ("helmet", "chestplate", "leggings", "boots")},
         **{f"world_end_{piece}": _shapeless(f"world_end_{piece}", [oid(f"supreme_{piece}"), oid("yggdrasil_core"), oid("world_fragment"),
                                                                    oid("world_fragment")], oid(f"world_end_{piece}"))
+           for piece in ("helmet", "chestplate", "leggings", "boots")},
+        # v11.4, the second forging
+        "genesis_hammer": _shaped("genesis_hammer", ["CWC", " M ", " I "], {
+            "C": oid("yggdrasil_core"), "W": oid("world_fragment"), "M": oid("giants_maul"), "I": oid("divine_ingot")},
+            oid("genesis_hammer"), unlock=oid("yggdrasil_core")),
+        "tsukuyomi_blade": _shaped("tsukuyomi_blade", [" W ", "WKW", "IWI"], {
+            "W": oid("world_fragment"), "K": oid("frost_pain"), "I": oid("divine_ingot")}, oid("tsukuyomi_blade"), unlock=oid("world_fragment")),
+        "echidna_lash": _shaped("echidna_lash", [" W ", "WLW", "IWI"], {
+            "W": oid("world_fragment"), "L": oid("aura_whip"), "I": oid("divine_ingot")}, oid("echidna_lash"), unlock=oid("world_fragment")),
+        "seraphim_judgement": _shaped("seraphim_judgement", [" W ", "WMW", "IWI"], {
+            "W": oid("world_fragment"), "M": oid("angel_mace"), "I": oid("divine_ingot")}, oid("seraphim_judgement"), unlock=oid("world_fragment")),
+        **{f"forty_one_{piece}": _shapeless(f"forty_one_{piece}", [oid(f"regalia_{piece}"), oid("yggdrasil_core"), oid("world_fragment"),
+                                                                   oid("world_fragment"), oid("divine_ingot")], oid(f"forty_one_{piece}"))
+           for piece in ("helmet", "chestplate", "leggings", "boots")},
+        **{f"frost_sovereign_{piece}": _shapeless(f"frost_sovereign_{piece}", [oid(f"platinum_{piece}"), oid("frost_dragon_scale"),
+                                                                               oid("world_fragment"), oid("world_fragment"), oid("divine_ingot")],
+                                                  oid(f"frost_sovereign_{piece}"))
            for piece in ("helmet", "chestplate", "leggings", "boots")},
         "wall_seal": _shaped("wall_seal", ["GFG", "FHF", "GFG"], {
             "G": "minecraft:gold_ingot", "F": oid("angel_feather"), "H": oid("demon_heart")}, oid("wall_seal"),
@@ -4157,6 +4191,8 @@ WEARABLES = {
     **{f"supreme_{piece}": (piece, f"{NS}_supreme_{layer}") for piece, (layer, _s) in ARMOR.items()},
     **{f"dragon_emperor_{piece}": (piece, f"{NS}_dragon_emperor_{layer}") for piece, (layer, _s) in ARMOR.items()},
     **{f"world_end_{piece}": (piece, f"{NS}_world_end_{layer}") for piece, (layer, _s) in ARMOR.items()},
+    **{f"forty_one_{piece}": (piece, f"{NS}_forty_one_{layer}") for piece, (layer, _s) in ARMOR.items()},
+    **{f"frost_sovereign_{piece}": (piece, f"{NS}_frost_sovereign_{layer}") for piece, (layer, _s) in ARMOR.items()},
 }
 
 
