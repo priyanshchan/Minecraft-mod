@@ -149,6 +149,31 @@ export const BOSSES = {
       [{ name: "Perfect Warrior's Strike", shape: "slam", power: 1.7, radius: 7, delay: 40 }],
     ],
   },
+  vorghast: { // v11.4: the Demon God of the Withered Crown (heralds.js)
+    name: "Vor'ghast, the Demon God", element: "fire", damage: 22, adds: [[id("shadow_demon"), 2]],
+    moves: [
+      [{ name: "Withering Cleave", shape: "line", power: 1.4, length: 16, lines: 3 }, { name: "Crown of Embers", shape: "ring", power: 1.2, inner: 3, radius: 10, hazard: 6, element: "fire" }],
+      [{ name: "Wings of Ash", shape: "blink", power: 1.4, radius: 4.5 }, { name: "Rain of the Withered Sky", shape: "barrage", power: 1.1, radius: 3, count: 7, hazard: 6, element: "fire" },
+        { name: "Shades of the Heralds", shape: "summon", power: 1, radius: 6, type: id("shadow_demon"), count: 3 }],
+      [{ name: "The Crown Withers", shape: "slam", power: 2.4, radius: 12, delay: 55, element: "dark" }, { name: "Chains of the Seal", shape: "pull", power: 1.3, radius: 14 }],
+    ],
+  },
+  kharzul: { // v11.4: the Ruin Herald
+    name: "Kharzul, the Ruin Herald", element: "none", damage: 18, adds: [[id("ogre"), 2]],
+    moves: [
+      [{ name: "Ruin Cleaver", shape: "line", power: 1.3, length: 12 }, { name: "Twin-Headed Roar", shape: "slam", power: 1.0, radius: 6 }],
+      [{ name: "Chain Hook", shape: "pull", power: 1.1, radius: 12 }, { name: "Earth-Splitter", shape: "line", power: 1.2, length: 14, lines: 3 }],
+      [{ name: "Ruinous Leap", shape: "blink", power: 1.5, radius: 4.5 }, { name: "Ember Quake", shape: "ring", power: 1.4, inner: 3, radius: 10, hazard: 5, element: "fire" }],
+    ],
+  },
+  nyxara: { // v11.4: the Sorrow Herald
+    name: "Nyxara, the Sorrow Herald", element: "ice", damage: 15, adds: [[id("wraith"), 2]],
+    moves: [
+      [{ name: "Weeping Lance", shape: "line", power: 1.2, length: 16, element: "ice" }, { name: "Lament", shape: "ring", power: 1.1, inner: 2, radius: 8 }],
+      [{ name: "Rain of Tears", shape: "barrage", power: 1.0, radius: 3, count: 6, hazard: 6, element: "ice" }, { name: "The Lantern Calls", shape: "pull", power: 1.1, radius: 12 }],
+      [{ name: "Sorrow Unending", shape: "slam", power: 1.9, radius: 9, delay: 45, element: "ice" }, { name: "Grief Step", shape: "blink", power: 1.3, radius: 3.5 }],
+    ],
+  },
   brain_eater: { // v10
     name: "Brain Eater", element: "arcane", damage: 14, adds: [[id("shadow_demon"), 2]],
     moves: [

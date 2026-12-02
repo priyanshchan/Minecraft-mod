@@ -48,9 +48,10 @@ HOLDS = {
 class Weapon:
     """A weapon model in the making: boxes placed relative to the grip."""
 
-    def __init__(self, key, kind):
+    def __init__(self, key, kind, res=1):
+        """`res` is texels painted per model unit (1 for the older weapons; the finer v11.4 arms use more)."""
         self.key, self.kind = key, kind
-        self.model = Model(f"weapon_{key}", bounds=(4.0, 4.0, 1.0))
+        self.model = Model(f"weapon_{key}", bounds=(4.0, 4.0, 1.0), res=res)
         for name, parent, pivot in SKELETON:
             self.model.bone(name, pivot, parent)
         self.bone = self.model.bone("weapon", GRIP, "rightItem")
@@ -143,7 +144,7 @@ class Weapon:
         """The HD texture, with glowing parts given their low alpha."""
         img = self.model.hd().copy()
         a = np.asarray(img).copy()
-        k = self.model.HD
+        k = self.model.res if self.model.res > 1 else self.model.HD
         for c in self.glowing:
             u, v = c.uv
             w, h, d = c.size
@@ -756,6 +757,8 @@ ALL = {
 
 
 def build_all():
+    import legend  # v11.4: the legendary arms, modelled in their own modules
+    ALL.update(legend.weapons())
     return {key: fn().finish() for key, fn in ALL.items()}
 
 

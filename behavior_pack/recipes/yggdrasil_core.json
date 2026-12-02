@@ -1,0 +1,36 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "overlord:yggdrasil_core"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "WDW",
+      "DND",
+      "WDW"
+    ],
+    "key": {
+      "W": {
+        "item": "overlord:world_fragment"
+      },
+      "D": {
+        "item": "overlord:divine_ingot"
+      },
+      "N": {
+        "item": "minecraft:nether_star"
+      }
+    },
+    "unlock": [
+      {
+        "item": "overlord:world_fragment"
+      }
+    ],
+    "result": {
+      "item": "overlord:yggdrasil_core",
+      "count": 1
+    }
+  }
+}

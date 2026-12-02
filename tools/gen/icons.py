@@ -1078,6 +1078,13 @@ SIGIL_COLORS = {
 }
 
 
+def herald_sigil(ring_c, base, inner, core):
+    """v11.4: the heralds' Marks and the Seal of the Withered Crown, on the guardians' sigil."""
+    pal = {"A": ring_c, "a": shade(ring_c, 1.25), "b": base, "C": inner, "c": shade(inner, 0.7),
+           "D": core, "W": mix(core, "#ffffff", 0.6)}
+    return sprite16(SIGIL, pal)
+
+
 def sigil(who):
     ring_c, base, inner, core = SIGIL_COLORS[who]
     pal = {"A": ring_c, "a": shade(ring_c, 1.25), "b": base, "C": inner, "c": shade(inner, 0.7),
@@ -2344,6 +2351,9 @@ BLOCK_TEXTURES = {
 
 
 EGG_COLORS = {
+    "kharzul": ("#5f6e58", "#ff7a2a"),  # v11.4
+    "nyxara": ("#1e1830", "#7fd8ff"),
+    "vorghast": ("#14101a", "#ff6a1a"),
     "brain_eater": ("#3a1a4a", "#ff4ad0"),
     "buser": ("#6a6058", "#4a4e58"),
     "evil_lord_envy": ("#2f6a2a", "#b6ff4a"),
@@ -2436,7 +2446,14 @@ EGG_COLORS = {
 }
 
 
+def legend_layers(module):
+    """The flat armour layers (drawn on mobs and armour stands) of a legendary set, in its palette."""
+    pal = module.PALETTE
+    return armor_layers(pal["plate"], pal["light"], pal["dark"], pal["glow"])
+
+
 def all_item_icons():
+    import legend  # v11.4
     icons = {
         "staff_of_ainz_ooal_gown": staff(),
         "ring_of_ainz_ooal_gown": ring(),
@@ -2523,6 +2540,11 @@ def all_item_icons():
         "nidhogg_fang": blade_icon("#2a1a10", "#140c08", "#5a1f8c", "#e9e2cc", "#9cff6a", "#3a2a1a", length=6, glow="#b6ff4a"),
         **{f"seraph_{p}": fn(SERAPH_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
         **{f"supreme_{p}": fn(SUPREME_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
+        "yggdrasil_core": crystal("#7dffb0", "#e8fff0", "#ffffff", "#1f7a4a"),  # v11.4
+        "mark_of_ruin": herald_sigil("#6a3a22", "#1a1614", "#5f6e58", "#ff7a2a"),
+        "mark_of_sorrow": herald_sigil("#b8bcc8", "#14101e", "#3a3450", "#7fd8ff"),
+        "withered_seal": herald_sigil("#8a6a2a", "#0c0a10", "#5a1418", "#ff6a1a"),
+        **legend.icons(),
         "demonbane_halberd": halberd(),
         "familiar_bell": familiar_bell(),
         "dragonling_egg": egg("#bfe8ff", "#4ac8ff"),

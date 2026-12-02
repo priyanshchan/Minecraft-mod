@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "overlord:gungnir"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "CWC",
+      " L ",
+      " I "
+    ],
+    "key": {
+      "C": {
+        "item": "overlord:yggdrasil_core"
+      },
+      "W": {
+        "item": "overlord:world_fragment"
+      },
+      "L": {
+        "item": "overlord:longinus_reforged"
+      },
+      "I": {
+        "item": "overlord:divine_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "overlord:yggdrasil_core"
+      }
+    ],
+    "result": {
+      "item": "overlord:gungnir",
+      "count": 1
+    }
+  }
+}

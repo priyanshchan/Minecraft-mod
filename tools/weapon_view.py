@@ -128,7 +128,7 @@ def draw(canvas, project, model, hold, arm, show_body=True):
                     continue
                 canvas.quad(scr, z, lambda s, t, col=col: (np.broadcast_to(np.array(col, np.float32), s.shape + (3,)), np.ones(s.shape, bool)), light)
     tex = np.asarray(model.hd()).astype(np.float32)
-    K = model.HD
+    K = model.res if model.res > 1 else model.HD
     for b in model.bones:
         for c in b.cubes:
             u, v = c.uv

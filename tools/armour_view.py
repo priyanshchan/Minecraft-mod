@@ -4,7 +4,7 @@
 Each set's four pieces (tools/gen/armour3d.py) are put on one mannequin with the player's proportions and
 rendered with the same renderer as the mob previews. One picture per set and a contact sheet are written.
 
-Usage:  python3 tools/armour_view.py [out_dir]     (default: dist/armour)
+Usage:  python3 tools/armour_view.py [out_dir] [set ...]     (default: dist/armour, every set)
 """
 from __future__ import annotations
 
@@ -33,7 +33,8 @@ BODY = {
 
 def dressed(key, pieces):
     """One model: the mannequin with every piece of the set on it."""
-    m = Model(f"view_{key}", bounds=(3, 3, 1))
+    res = max(piece.model.res for piece in pieces.values())  # finer sets (v11.4) are drawn at their own resolution
+    m = Model(f"view_{key}", bounds=(3, 3, 1), res=res)
     bones = {}
     for name, parent, pivot in SKELETON:
         bones[name] = m.bone(name, pivot, parent)
@@ -56,6 +57,9 @@ def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "armour"
     out.mkdir(parents=True, exist_ok=True)
     sets = armour3d.build_all()
+    only = sys.argv[2:]  # optional: draw only these sets
+    if only:
+        sets = {k: v for k, v in sets.items() if k in only}
     tiles = []
     for key, pieces in sets.items():
         m = dressed(key, pieces)
