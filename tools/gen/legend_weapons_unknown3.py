@@ -628,7 +628,7 @@ def _butt(w):
         if f in ("top", "bottom"):
             return lit(MOLT_Y if r < 0.5 else MOLT_O)
         facet = (x + y) % 4 == 0 or (x - y) % 4 == 0
-        col = _ramp([(0, MOLT_W), (0.3, MOLT_Y), (0.62, MOLT_O), (1, MOLT_D)], r)
+        col = _ramp([(0, MOLT_W), (0.3, MOLT_Y), (0.62, MOLT_O), (1, MOLT_R)], r)
         return lit(shade(col, 0.86) if facet and r > 0.25 else col)
     paint(w, gem, ember)
     paint(w, gem2, ember)

@@ -849,33 +849,54 @@ def raiju_fang():
 
 # ------------------------------------------------------------------ icon
 def raiju_icon():
-    """The dagger in the inventory: the storm orb in silver claws, a fur-wrapped hilt with silver bands, the
-    dark beast-head guard with a glowing eye, and the long curved ivory fang cracked with lightning, its edge
-    rimmed in silver, a spark beside it."""
+    """The dagger in the inventory: the storm orb in silver claws, a fur-wrapped hilt with a silver band, the dark
+    beast-head guard with its glowing eye and open jaws, and the long curved ivory fang, wide at the root and
+    bending back to its point, cracked by a lightning vein and rimmed in silver, a spark beside it."""
     s = Sprite()
-    s.stamp(["bB.", "BWB", ".Bb"], {"B": ORB, "W": LT_W, "b": ORB_M}, 0, 13)  # the storm orb
-    s.px(2, 12, SS_L).px(3, 13, SS)  # the claws
-    for i in range(3):  # the hilt: fur and silver bands
-        x, y = 3 + i, 12 - i
-        s.px(x, y, SS_L if i == 1 else FUR_M).px(x + 1, y, SS if i == 1 else FUR_D)
-    # the beast's head: dark storm-silver, a glowing eye, horns back, jaw forward
+    # the fang: rasterised from a curved centre line, its convex (lower right) edge rimmed in silver
+    pts = []
+    for k in range(41):
+        t = k / 40
+        x = 7.6 + 6.2 * t + 0.9 * t * t
+        y = 8.4 - 6.0 * t - 1.6 * t * t
+        pts.append((x, y, t))
+    for py in range(16):
+        for px in range(16):
+            cx, cy = px + 0.5, py + 0.5
+            best = min(pts, key=lambda q: (q[0] - cx) ** 2 + (q[1] - cy) ** 2)
+            d = math.hypot(best[0] - cx, best[1] - cy)
+            t = best[2]
+            hw = 1.55 * (1 - t) ** 0.8 + 0.35
+            if d > hw or t >= 0.999 and d > 0.5:
+                continue
+            side = (cx - best[0]) - (cy - best[1])  # > 0 towards the lower right
+            if d > hw - 0.75 and side > 0:
+                col = SS_L if t < 0.75 else SS_W
+            elif d > hw - 0.75:
+                col = IV_M
+            else:
+                col = IV_L if side < 0 else IV
+            s.px(px, py, col)
+    for x, y, col in ((8, 7, LT_Y), (9, 6, LT_W), (10, 6, LT_Y), (11, 4, LT_W), (12, 3, LT_B), (13, 2, LT_B)):
+        s.px(x, y, col)  # the lightning vein up the fang
+    # the beast's head gripping its root: the snout thrown back above, the jaw below, the eye alight
     s.stamp([
-        "h.Gg.",
-        ".GeGt",
-        "GGG.j",
-        ".Gj..",
-    ], {"G": GD_M, "g": GD_L, "e": LT_Y, "h": SS_L, "t": IV_W, "j": GD}, 4, 6)
-    # the fang: a curved ivory blade, wide at the root, bending back to the point
-    path = [(8, 7), (9, 6), (10, 5), (11, 4), (12, 3), (12, 2), (13, 1), (13, 0)]
-    for k, (x, y) in enumerate(path):
-        s.px(x, y, IV_L if k % 2 == 0 else IV)
-        if k < 6:
-            s.px(x + 1, y + 1 if k < 5 else y, SS_L)  # the silver-rimmed convex edge
-        if k < 4:
-            s.px(x - 1, y, IV_M)  # the root is wide
-    s.px(8, 8, IV_M).px(9, 7, LT_Y).px(10, 6, IV_M).px(11, 5, LT_W).px(12, 4, SS_L)  # the lightning vein
-    s.px(9, 6, LT_W).px(11, 3, LT_Y).px(14, 1, LT_B)
-    s.px(14, 5, LT_Y).px(15, 4, LT_W)  # a spark
+        "..gG..",
+        ".gGgt.",
+        "gGeg..",
+        "dgggt.",
+        ".dgdS.",
+        "..d...",
+    ], {"g": GD_M, "G": GD_L, "d": GD_D, "e": LT_Y, "t": IV_W, "S": SS}, 4, 6)
+    s.px(3, 7, SS_L).px(2, 8, SS)  # a horn swept back
+    # the hilt: dark fur, a silver band
+    for i in range(3):
+        x, y = 3 + i, 13 - i
+        s.px(x, y, SS_L if i == 1 else FUR_M).px(x + 1, y, SS if i == 1 else FUR_D)
+    # the storm orb in silver claws
+    s.stamp(["Bc", "WB"], {"B": ORB, "W": LT_W, "c": ORB_M}, 1, 13)
+    s.px(0, 14, ORB_D).px(1, 15, ORB_D).px(3, 14, SS_L).px(2, 12, SS)
+    s.px(15, 6, LT_Y).px(14, 7, LT_W)  # a spark
     return s.outline().img
 
 

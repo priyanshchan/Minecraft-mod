@@ -2098,6 +2098,7 @@ def entity_files():
     comps["minecraft:health"] = {"value": 1600, "max": 1600}
     comps["minecraft:loot"] = {"table": loot_path("vorghast")}
     comps["minecraft:boss"] = {"hud_range": 64, "should_darken_sky": True}
+    comps["minecraft:collision_box"] = {"width": 1.3, "height": 3.0}
     comps["minecraft:experience_reward"] = {"on_death": "query.last_hit_by_player ? 1500 : 0"}
     d["component_groups"]["overlord:melee_mode"]["minecraft:attack"] = {"damage": 26}
     out["vorghast"] = god
