@@ -426,15 +426,21 @@ def ash_wood(f, p, x, y, spiral=True):
 
 
 def raven_wing(a, y):
-    """The folded wing of a raven on the collar's flat, in (a = distance out from the axis, height y): None outside
-    it, else (v down the wing 0..1, f across it from the leading edge 0..1, the wing's width there)."""
-    y_top, y_tip = 21.75, 17.3
+    """A raven's wing folded at its side, as seen on the collar's flat, in (a = distance out from the axis,
+    height y): from the shoulder under the neck it runs out to the wrist beneath the head, the primaries
+    sweeping from there down and in to the tip. None outside it, else (v down the wing 0..1, f across it from
+    the body side 0..1, the wing's width there)."""
+    y_top, y_tip = 21.2, 17.4
     v = (y_top - y) / (y_top - y_tip)
     if v < 0 or v > 1:
         return None
-    a_in = 1.2 - 0.85 * v ** 1.1
-    wd = 0.98 * (1 - v) ** 0.85 * math.sqrt(min(1.0, v / 0.2))
-    if wd <= 0 or a < a_in or a > a_in + wd:
+    a_in = 0.9 - 0.25 * v if v < 0.7 else 0.725 + 0.375 * (v - 0.7) / 0.3
+    if v < 0.3:
+        a_out = 0.9 + 1.8 * math.sqrt(v / 0.3)
+    else:
+        a_out = 2.7 - 1.6 * ((v - 0.3) / 0.7) ** 0.8
+    wd = a_out - a_in
+    if wd <= 0 or a < a_in or a > a_out:
         return None
     return v, (a - a_in) / wd, wd
 
@@ -607,8 +613,8 @@ def _butt(w):
     gold_box(w, fl, 31)
 
     GY = -13.72  # the gem's centre
-    gem = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_O, inflate=-0.28, glow=True, rotation=(0, 45, 0))
-    gem2 = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_Y, inflate=-0.38, glow=True, rotation=(45, 45, 0))
+    gem = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_O, inflate=-0.22, glow=True, rotation=(0, 45, 0))
+    gem2 = cbox(w, (0, GY, 0), (2, 2, 2), MOLT_Y, inflate=-0.3, glow=True, rotation=(45, 45, 0))
 
     def ember(f, p, q, x, y):
         r = math.hypot(x - 3.5, y - 3.5) / 4.6
@@ -619,10 +625,14 @@ def _butt(w):
         return lit(shade(col, 0.86) if facet and r > 0.25 else col)
     paint(w, gem, ember)
     paint(w, gem2, ember)
-    for sx in (-1, 1):  # the talons, on the diagonals: out and down from the flare, then curling in on the gem
+    for sx in (-1, 1):  # the talons, on the diagonals: out from the flare round the gem's girth, in under it
         for sz in (-1, 1):
-            limb(w, (sx * 0.5, -12.62, sz * 0.5), [(sx * 0.5, -1, sz * 0.5), (-sx * 0.75, -1, -sz * 0.75)],
-                 1, 1, -0.08, 0.32, 0.04, gold_ramp)
+            d = np.array((sx, 0.0, sz)) / math.sqrt(2)
+            pts = [d * 0.62 + (0, -12.7, 0), d * 1.0 + (0, -13.45, 0), d * 0.62 + (0, -14.3, 0)]
+            for k in range(2):
+                tal = seg(w, pts[k], pts[k + 1], 1, GOLD, inflate=-0.35, extra=0.0)
+                paint(w, tal, lambda f, p, q, x, y, k=k: GOLD_DD if (y == 2 and k == 0) else
+                      (GOLD_L if (f == "top" or x == 0) else gold_ramp(f, 0.3 + 0.4 * k, x, y)))
     cup = cbox(w, (0, -14.78, 0), (2, 1, 2), GOLD, inflate=-0.25, rotation=(0, 45, 0))
     gold_box(w, cup, 32)
     for k, (yy, infl, rot) in enumerate(((-15.22, -0.14, None), (-15.66, -0.26, (0, 45, 0)),
@@ -673,131 +683,184 @@ def _collar(w):
         paint(w, gm, gemcol)
 
 
+def rbox(w, centre, size, color, inflate, rot, piv):
+    """A box by its centre in a part's own frame, the whole part turned by rot about piv."""
+    x, y, z = (centre[i] - size[i] / 2 for i in range(3))
+    return w.box(x, y, z, size[0], size[1], size[2], color, inflate=inflate, noise=0, rotation=rot,
+                 pivot=tuple(piv))
+
+
+def feathers_on(f, x, y, row_h, a, y_w, top=22.0):
+    """Small blue-black feathers laid back in scallops, a sheen on each: (a, y_w) the texel's place."""
+    row = int((top - y_w) / row_h)
+    ph = (a * 3.4 + 0.5 * (row % 2)) % 1.0
+    vv = ((top - y_w) / row_h) % 1.0
+    if ph < 0.16 or vv > 0.82:
+        return RAVEN_D
+    if vv < 0.3 and ph > 0.4:
+        return RAVEN_S
+    return RAVEN_L if ph < 0.45 else RAVEN
+
+
 def _raven(w, s):
-    """Huginn (s = 1) or Muninn (s = -1): a raven's head reaching out from the collar along s*Z, beak cawing
-    and an eye burning, its wings folded down the collar's flats."""
-    SC = (0, 21.6, s * 2.55)  # the skull's centre
-    EY, EZ = 21.78, 2.95      # the eye: its height and distance out
+    """Huginn (s = 1) or Muninn (s = -1): a raven's head reaching out from the collar along s*Z, its beak gaping
+    on a breath of embers and its eye burning, its wings folded down the collar's flats and flaring at the tips."""
+    N = np.array((0.0, 20.7, s * 1.3))  # where the neck leaves the collar: the head turns about it
+    tilt = 8.0                           # the head bowed a little, the beak thrust out and down
+    Rm = _rot_matrix(-s * tilt, 0, 0)
+    rot = _euler(Rm)
 
-    neck = cbox(w, (0, 21.15, s * 1.58), (2, 2, 1), RAVEN, inflate=-0.2)
+    def L(pt):  # a point of the head's own frame (s folded in) to the weapon's
+        return tuple(Rm @ (np.array(pt, float) - N) + N)
 
-    def neckcol(f, p, q, x, y):
+    def Ld(d):
+        return tuple(Rm @ np.array(d, float))
+
+    EY, EZ = 21.15, 2.95  # the eye, in the head's frame: its height and its distance out
+
+    def local(p):  # a texel's point back in the head's frame
+        return Rm.T @ (np.array(p, float) - N) + N
+
+    neck = rbox(w, (0, 20.72, s * 1.5), (2, 2, 1), RAVEN, -0.3, rot, N)
+    paint(w, neck, lambda f, p, q, x, y: RAVEN_D if f == "bottom" else
+          feathers_on(f, x, y, 0.3, abs(q[0]) + abs(q[2]), q[1], 21.6))
+
+    skull = rbox(w, (0, 20.86, s * 2.5), (3, 3, 3), RAVEN, -0.7, rot, N)  # 1.6 across, 12 texels a side
+    crown = rbox(w, (0, 21.66, s * 2.25), (2, 1, 2), RAVEN, -0.35, rot, N)
+    beard = rbox(w, (0, 19.95, s * 2.75), (2, 2, 2), RAVEN, -0.45, rot, N)
+
+    def headcol(f, p, q, x, y):
+        a, yy = abs(q[2]), q[1]
+        if f == "top":
+            return RAVEN_S if (x + y // 2) % 4 == 0 else (RAVEN_L if (x + y) % 4 == 2 else RAVEN)
         if f == "bottom":
             return RAVEN_D
-        if f == "top":
-            return RAVEN_L
-        row = int((21.95 - p[1]) / 0.3)
-        k = (x + row) % 3
-        return RAVEN_S if k == 0 and row % 2 == 0 else (RAVEN_D if k == 2 else RAVEN)
-    paint(w, neck, neckcol)
-
-    skull = cbox(w, SC, (3, 3, 3), RAVEN, inflate=-0.7)  # 1.6 across, painted 12 texels a side
-
-    def skullcol(f, p, q, x, y):
-        a = abs(p[2])
-        if f == "top":
-            k = (x + y // 2) % 4
-            return RAVEN_S if k == 0 else (RAVEN_L if k == 2 else RAVEN)
-        if f == "bottom":
-            return RAVEN_D
-        front = (f == "back") if s > 0 else (f == "front")
         if f in SIDES_Z:
-            if not front:
-                return RAVEN_D if y % 3 == 2 else RAVEN
-            # the face: dark bristles round the beak's root, gold where the beak is set
-            if abs(p[0]) < 0.42 and abs(p[1] - 21.5) < 0.4:
-                return GOLD_D
-            return RAVEN_D if (x + y) % 2 else RAVEN
-        d = math.hypot(p[1] - EY, a - EZ)
+            front = (f == "back") if s > 0 else (f == "front")
+            if front and abs(q[0]) < 0.45 and 20.5 < yy < 21.3:
+                return GOLD_D  # where the beak is set
+            return RAVEN_D if (x + y) % 3 == 0 else (RAVEN_S if (x * 2 + y) % 7 == 0 else RAVEN)
+        d = math.hypot(yy - EY, a - EZ)
         if d < 0.09:
             return lit(MOLT_W)
         if d < 0.18:
             return lit(MOLT_Y)
         if d < 0.27:
             return lit(MOLT_O)
-        if d < 0.34:
-            return GOLD_D
-        # a wisp of flame trailing back from the eye
-        if EZ - 0.95 < a < EZ - 0.3 and abs(p[1] - (EY + 0.22 * (EZ - 0.3 - a))) < 0.07:
-            return lit(MOLT_R if a < EZ - 0.6 else MOLT_O)
-        # the brow, a hard dark line slanting down to the beak
-        if 0 < p[1] - EY - 0.2 - 0.25 * (a - EZ) < 0.12 and a > EZ - 0.55:
-            return RAVEN_D
-        # small feathers laid back over the head in scallops, a blue sheen on the crown
-        row = int((22.4 - p[1]) / 0.27)
-        ph = (a * 3.7 + 0.5 * (row % 2)) % 1.0
-        if ph < 0.18:
-            return RAVEN_D
-        if ph > 0.75 and p[1] > 21.5:
+        if d < 0.35:
+            return GOLD
+        if EZ - 1.0 < a < EZ - 0.3 and abs(yy - (EY + 0.25 * (EZ - 0.3 - a))) < 0.07:
+            return lit(MOLT_R if a < EZ - 0.65 else MOLT_O)  # a wisp of flame trailing back from the eye
+        b = yy - EY - 0.3 + 0.32 * (a - EZ)
+        if 0 < b < 0.13 and a > EZ - 0.6:
+            return RAVEN_D  # the brow, slanting hard down to the beak
+        if 0.13 <= b < 0.22 and a > EZ - 0.5:
             return RAVEN_S
-        return mix(RAVEN_L, RAVEN, min(1.0, (22.4 - p[1]) / 1.4))
-    paint(w, skull, skullcol)
+        return feathers_on(f, x, y, 0.26, a, yy, 22.1)
+    paint(w, skull, headcol)
+    paint(w, crown, headcol)
 
-    # the beak: gold, heavy at the root and hooked down at its point, the lower mandible gaping beneath it
-    limb(w, (0, 21.6, s * 3.22), [(0, -0.1, s * 1.0), (0, -0.62, s * 0.8)], 1, 1, -0.05, 0.4, 0.04,
-         lambda f, u, x, y: GOLD_L if (f == "top" or y == 0) else (GOLD_DD if (f == "bottom" or y == 3)
-                                                                  else mix(GOLD, GOLD_D, u)))
-    limb(w, (0, 21.15, s * 3.12), [(0, -0.42, s * 1.0)], 1, 1, -0.12, 0.3, 0.06,
-         lambda f, u, x, y: GOLD_D if f == "bottom" else (GOLD if y == 0 else GOLD_M))
-    maw = cbox(w, (0, 21.3, s * 3.42), (1, 1, 1), MOLT_Y, inflate=-0.31, glow=True)
+    def beardcol(f, p, q, x, y):  # shaggy hackles at the throat, hanging in points
+        if f in ("top", "bottom"):
+            return CLEAR if f == "bottom" else RAVEN
+        u = abs(q[2]) if f in SIDES_X else q[0]
+        saw = abs(((u + 0.6) / 0.3) % 1.0 - 0.5) * 2  # 0 at a point, 1 between two
+        if q[1] < 19.45 + 0.4 * saw:
+            return CLEAR
+        if q[1] < 19.6 + 0.4 * saw:
+            return RAVEN_S if saw < 0.4 else RAVEN_D
+        return RAVEN_L if (x + y) % 3 == 0 else RAVEN
+    paint(w, beard, beardcol)
+
+    # the beak: gold, deep at the root, arched along the top and hooked down at its point; the lower mandible
+    # gapes beneath it on a breath of embers
+    for centre, infl in (((0, 20.95, 3.67), -0.08), ((0, 20.8, 4.3), -0.22), ((0, 20.5, 4.67), -0.34)):
+        b = rbox(w, (0, centre[1], s * centre[2]), (1, 1, 1), GOLD, infl, rot, N)
+
+        def beakcol(f, p, q, x, y, root=centre[2] < 4):
+            if f == "top":
+                return GOLD_L
+            if f == "bottom":
+                return GOLD_DD
+            if f in SIDES_X and root and y == 1 and x in (1, 2):
+                return GOLD_DD  # the nostril
+            if y == 0:
+                return GOLD_L
+            if y == 3:
+                return GOLD_D
+            return GOLD if f in SIDES_X else GOLD_M
+        paint(w, b, beakcol)
+    for centre, infl in (((0, 20.12, 3.8), -0.27), ((0, 20.04, 4.22), -0.36)):
+        b = rbox(w, (0, centre[1], s * centre[2]), (1, 1, 1), GOLD, infl, rot, N)
+        paint(w, b, lambda f, p, q, x, y: GOLD_DD if f == "bottom" else (GOLD if y == 0 else GOLD_M))
+    maw = cbox(w, L((0, 20.42, s * 3.82)), (1, 1, 1), MOLT_Y, inflate=-0.3, glow=True)
     paint(w, maw, lambda f, p, q, x, y: lit(MOLT_W if 1 <= x <= 2 and 1 <= y <= 2 else MOLT_O))
 
-    # head feathers: a ruff of three swept back from the nape, two hackles hanging shaggy at the throat
-    for xk, up in ((-0.42, 0.15), (0.0, 0.45), (0.42, 0.15)):
-        limb(w, (xk, 22.05, s * 2.05), [(xk * 0.9, up, -s * 1.0)], 2, 1, -0.22, 0.28, 0.02, raven_ramp)
-    for xk in (-0.3, 0.3):
-        limb(w, (xk, 21.0, s * 2.65), [(xk * 0.5, -1.0, s * 0.4)], 1, 1, -0.18, 0.3, 0.02, raven_ramp)
+    # head feathers: a ruff splayed back from the nape
+    for d in ((0.0, 0.75, -s * 1.0), (0.85, 0.45, -s * 0.7), (-0.85, 0.45, -s * 0.7)):
+        st = (0.3 * np.sign(d[0]), 21.45, s * 2.0)
+        limb(w, L(st), [Ld(d)], 2, 1, -0.22, 0.28, 0.02, raven_ramp)
 
-    # the wings, folded down the collar's flats: a plate of long primaries, the coverts layered over it
+    # the wings, folded at the raven's sides: the primaries sweeping down from the wrist under its head, their
+    # tips flaring out from the collar, the coverts layered over their roots
     for xs in (-1, 1):
+        sh = (xs * 1.42, 21.2, s * 1.0)  # the shoulder the wing turns about
+        wr = (0, 0, -xs * 9)
         x0 = 1.3 if xs > 0 else -1.54
-        plate = vbox(w, (x0, 17.1, 0.2 if s > 0 else -2.44), (1, 6, 3), RAVEN, inflate=-0.38)
+        plate = vbox(w, (x0, 17.25, 0.6 if s > 0 else -2.84), (1, 5, 3), RAVEN, inflate=-0.38, rotation=wr,
+                     pivot=sh)
 
         def primaries(f, p, q, x, y):
             if f not in SIDES_X:
                 return CLEAR
-            a = abs(p[2])
-            r = raven_wing(a, p[1])
+            a = abs(q[2])
+            r = raven_wing(a, q[1])
             if r is None:
                 return CLEAR
             v, fr, wd = r
-            e_out = (1 - fr) * wd  # distance to the trailing edge
-            if fr * wd < 0.2 and v < 0.78:
-                return GOLD_L if v < 0.35 else GOLD  # the leading edge, gilded
-            if e_out < 0.2:
-                if (p[1] * 2.6) % 1.0 < 0.38:
-                    return CLEAR  # notches between the feather tips
-                return lit(MOLT_R if v > 0.3 else MOLT_D)  # the tips smouldering
-            if v > 0.93:
-                return lit(MOLT_O)
-            k = fr * 4
-            if k % 1.0 < 0.17:
-                return RAVEN_D  # between two feathers
-            if 0.45 < k % 1.0 < 0.62:
-                return RAVEN_S  # the quill's sheen
-            return mix(RAVEN_L, RAVEN, min(1.0, v * 1.3)) if int(k) % 2 else mix(RAVEN, RAVEN_D, v * 0.6)
+            e_out = (1 - fr) * wd
+            if v > 0.3:  # the outer edge cut into a row of feather points
+                saw = ((q[1] + 0.13) / 0.5) % 1.0
+                if e_out < 0.32 * saw:
+                    return CLEAR
+                if e_out < 0.32 * saw + 0.13:
+                    return lit(MOLT_O) if v > 0.82 else GOLD_D
+            elif e_out < 0.14:
+                return GOLD_L  # the wrist's leading edge, gilded
+            if v > 0.9:
+                return lit(MOLT_R)  # the tip smouldering
+            if fr * wd < 0.14:
+                return RAVEN_D
+            k = (e_out + 0.25 * (q[1] - 17.4)) / 0.55  # the primaries run from the wrist down to the tip
+            kk = k % 1.0
+            if kk < 0.2:
+                return GOLD_D if int(k) % 2 else RAVEN_D  # the feathers' edges, every other one gilded
+            if kk < 0.42:
+                return RAVEN_S  # the sheen along each feather
+            return mix(RAVEN_L, RAVEN, min(1.0, v * 1.2)) if int(k) % 2 else mix(RAVEN, RAVEN_D, v * 0.4)
         paint(w, plate, primaries)
 
         x1 = 1.52 if xs > 0 else -1.72
-        cov = vbox(w, (x1, 19.6, 0.85 if s > 0 else -2.05), (1, 3, 2), RAVEN, inflate=-0.4)
+        cov = vbox(w, (x1, 19.5, 0.6 if s > 0 else -2.8), (1, 3, 3), RAVEN, inflate=-0.4, rotation=wr, pivot=sh)
 
         def coverts(f, p, q, x, y):
             if f not in SIDES_X:
                 return CLEAR
-            a = abs(p[2])
-            r = raven_wing(a, p[1])
+            a = abs(q[2])
+            r = raven_wing(a, q[1])
             if r is None:
                 return CLEAR
             v, fr, wd = r
-            v_cut = 0.42 - 0.05 * math.cos(a * 2 * math.pi / 0.42)  # scalloped at the bottom
-            if v > v_cut:
-                return CLEAR
-            if fr * wd < 0.18:
+            if v > 0.36 - 0.05 * math.cos(a * 2 * math.pi / 0.4):
+                return CLEAR  # scalloped along the bottom
+            if (1 - fr) * wd < 0.16:
                 return GOLD_L
-            row = int(v / 0.11)
-            ph = (a / 0.36 + 0.5 * (row % 2)) % 1.0
-            vv = (v / 0.11) % 1.0
-            if vv > 0.78 or ph < 0.12:
+            row = int(v / 0.1)
+            ph = (a / 0.34 + 0.5 * (row % 2)) % 1.0
+            vv = (v / 0.1) % 1.0
+            if vv > 0.75:
+                return GOLD_D
+            if ph < 0.12:
                 return RAVEN_D
             return RAVEN_S if vv < 0.3 else (RAVEN_L if ph < 0.5 else RAVEN)
         paint(w, cov, coverts)
