@@ -338,6 +338,12 @@ def _frost_fern(s, d, seed):
     return 0
 
 
+CRYSTALS = [  # (s along the back, size, tilt back from it, tilt aside)
+    (2.0, 1.0, 34, 0), (2.35, 0.7, 62, 18), (1.75, 0.55, 16, -20), (4.5, 0.85, 42, -8), (4.8, 0.5, 66, 14),
+    (7.3, 0.75, 32, 10), (7.6, 0.45, 58, -14), (10.2, 0.6, 44, 0), (12.8, 0.5, 36, -10), (15.1, 0.4, 50, 8),
+]
+
+
 def tsukuyomi_blade():
     """Tsukuyomi, Blade of the Void Moon (god-tier)."""
     w = GlowWeapon("tsukuyomi_blade", "blade")
@@ -441,25 +447,21 @@ def tsukuyomi_blade():
         elif f in ("left", "back"):
             col = shade(col, 0.85)
         return Glow(col)
-    for s0, size, tilt, side in ((2.2, 1.0, 34, 0), (2.5, 0.7, 58, 14), (2.0, 0.6, 18, -16), (4.6, 0.85, 40, -6),
-                                 (4.85, 0.55, 64, 10), (7.4, 0.7, 30, 8), (7.7, 0.45, 55, -12), (10.3, 0.55, 42, 0),
-                                 (12.9, 0.42, 36, -8), (15.2, 0.35, 48, 6)):
+    for s0, size, tilt, side in CRYSTALS:
         P, dv = spine.at(s0)
         base = math.degrees(math.atan2(-dv[1], dv[0]))
-        r0 = 0.2 + 0.12 * size
-        n = 2 if size > 0.6 else 1
-        rots = [(base + tilt, 0, side)] + ([(base + tilt - 14, 0, side * 0.6)] if n == 2 else [])
-        limb(w, (0, P[0], P[1] + 0.12), rots, 1, 1, -0.5 + 0.25 * size, r0, 0.03, ice_col,
-             overlap=0.1)
+        seg = 2 if size >= 0.7 else 1
+        limb(w, (0, P[0], P[1] + 0.15), [(base + tilt, 0, side)], seg, 1, -0.2, 0.1 + 0.2 * size, 0.02, ice_col,
+             overlap=0.15)
 
     # ---- the habaki: a silver collar round the root of the blade, hatched with fine diagonal lines
-    hb = vbox(w, (-0.36, 4.1, BLADE_Z0 - 0.12), (1, 1, 3), SILVER, inflate=0.1)
+    hb = vbox(w, (-0.4, 4.2, -1.37), (1, 1, 3), SILVER, inflate=-0.1)
 
     def habaki(f, p, q, x, y):
         if f == "bottom":
             return SILVER_DD
         if f == "top":
-            return SILVER_L if 1 < y < 10 else SILVER
+            return SILVER_L if 0 < x < 3 else SILVER
         fc = getattr(hb, f)
         if y == 0:
             return SILVER_L
@@ -472,90 +474,91 @@ def tsukuyomi_blade():
     _paint(hb, habaki)
 
     # ---- seppa and the crescent-moon tsuba
-    for y0 in (2.95, 4.0):
-        sp = vbox(w, (-0.62, y0, -1.62), (2, 1, 4), SILVER, inflate=-0.38)
+    TY0, TH = 3.2, 0.75  # the tsuba's lower face and thickness
+    for y0 in (TY0 - 0.2, TY0 + TH):
+        sp = vbox(w, (-0.6, y0, -1.6), (2, 1, 4), SILVER, inflate=-0.4)
         _paint(sp, lambda f, p, q, x, y: SILVER_L if f == "top" else SILVER_D if f == "bottom" else
                (SILVER if x % 4 else SILVER_D))
 
-    TY0, TH = 3.2, 0.75  # the tsuba's lower face and thickness
-
     def in_tsuba(x, z):
         """The guard seen from above: a crescent moon round the blade, its horns sweeping forward to the edge
-        side, joined by an oval plate round the tang; a moon-window cut through it."""
+        side, joined by an oval plate round the tang; a moon-window cut through between them."""
         outer = x * x / 1.95 ** 2 + (z + 0.25) ** 2 / 2.05 ** 2 <= 1
-        hole = x * x / 1.45 ** 2 + (z - 1.05) ** 2 / 1.55 ** 2 <= 1
-        plate = x * x / 1.0 ** 2 + z * z / 1.55 ** 2 <= 1
+        hole = x * x / 1.42 ** 2 + (z - 1.0) ** 2 / 1.55 ** 2 <= 1
+        plate = x * x / 0.95 ** 2 + (z - 0.05) ** 2 / 1.5 ** 2 <= 1
         return outer and (not hole or plate)
 
     def tsuba_kind(x, z):
-        """0 outside, 1 rim, 2 crescent face, 3 the plate's indigo field."""
+        """0 outside, 1 rim, 2 the moon's face, 3 the plate's indigo field."""
         if not in_tsuba(x, z):
             return 0
-        rim = not all(in_tsuba(x + dx, z + dz) for dx, dz in ((0.2, 0), (-0.2, 0), (0, 0.2), (0, -0.2)))
-        if rim:
+        if not all(in_tsuba(x + dx, z + dz) for dx, dz in ((0.22, 0), (-0.22, 0), (0, 0.22), (0, -0.22))):
             return 1
-        plate = x * x / 0.8 ** 2 + z * z / 1.35 ** 2 <= 1
+        plate = x * x / 0.75 ** 2 + (z - 0.05) ** 2 / 1.3 ** 2 <= 1
         return 3 if plate else 2
 
     def tsuba_paint(f, p, q, x, y):
         X, Z = p[0], p[2]
         if f in ("top", "bottom"):
             k = tsuba_kind(X, Z)
-            if k == 0:
-                return CLEAR
-            if k == 1:
-                return SILVER_L if f == "top" and Z < 0 else SILVER if f == "top" else SILVER_D
-            if k == 2:
-                # the moon's face: silver with soft craters, lit towards the back
+            if k <= 1:
+                return SILVER_L if f == "top" and Z < 0.3 else SILVER if f == "top" else SILVER_D
+            if k == 2:  # the moon's face: silver with soft craters
                 n = math.sin(X * 5.1 + Z * 3.3) + math.sin(X * 2.3 - Z * 6.1)
-                col = mix(SILVER, SILVER_L, 0.4 + 0.2 * n) if f == "top" else SILVER_D
-                if _hash(int(X * 8), int(Z * 8), 4) > 0.9:
-                    col = SILVER_D
+                col = mix(SILVER, SILVER_L, 0.45 + 0.22 * n) if f == "top" else SILVER_D
+                if _hash(int((X + 4) * 8), int((Z + 4) * 8), 4) > 0.88:
+                    col = mix(col, SILVER_D, 0.6)
                 return col
-            col = IND if (int((X + 3) * 6) + int((Z + 3) * 6)) % 3 else IND_L  # nanako: fine fish-roe dots
-            return col if f == "top" else IND_D
-        # the rim: cut where the shape is not, so the sides follow the crescent
-        if f in SIDES_X:
-            inside = in_tsuba(X + (0.12 if f == "right" else -0.12), Z)
-        else:
-            inside = in_tsuba(X, Z + (0.12 if f == "front" else -0.12))
-        if not inside:
-            return CLEAR
+            if int((X + 3) * 8) % 2 == 0 and int((Z + 3) * 8) % 2 == 0:  # nanako: fine fish-roe dots
+                return IND_L if f == "top" else IND
+            return IND if f == "top" else IND_D
         return SILVER_L if y == 0 else SILVER if y == 1 else SILVER_D
 
-    # z strips 0.75 deep, each as wide as the shape needs (whole + 0.75 so the inflate keeps them whole)
-    for k in range(6):
-        z0 = -2.3 + 0.75 * k
-        z1 = z0 + 0.75
-        xs = [X / 20 for X in range(-45, 46) if any(in_tsuba(X / 20, z0 + t * 0.75 / 6) for t in range(7))]
-        if not xs:
-            continue
-        x0, x1 = min(xs), max(xs)
-        # the horns: two strips either side of the window
-        mids = [X / 20 for X in range(-30, 31) if not any(in_tsuba(X / 20, z0 + t * 0.75 / 6) for t in range(7))]
-        spans = [(x0, x1)]
-        if mids:
-            spans = [(x0, min(mids) - 0.05), (max(mids) + 0.05, x1)]
-        for a, b in spans:
-            n = max(0, math.ceil(b - a - 0.75 - 1e-6))
+    # strips across z, each fitted inside the shape by two boxes flush with its two sides (box sizes are
+    # whole numbers, so one box seldom fits); the strips overlap, and their tops are painted alike
+    zs = [-2.3 + 0.375 * k for k in range(12)]
+    for z0 in zs:
+        samp = [z0 + 0.75 * t / 6 for t in range(7)]
+        inside = [all(in_tsuba(X / 40, z) for z in samp) for X in range(-80, 81)]
+        runs, a = [], None
+        for i, ok in enumerate(inside + [False]):
+            if ok and a is None:
+                a = i
+            elif not ok and a is not None:
+                runs.append(((a - 80) / 40, (i - 1 - 80) / 40))
+                a = None
+        for a, b in runs:
+            span = b - a
+            if span < 0.75:
+                continue
+            n = int(math.floor(span - 0.75 + 1e-6))
             wv = n + 0.75
-            cx = (a + b) / 2
-            c = vbox(w, (cx - wv / 2, TY0, z0), (n + 1, 1, 1), SILVER, inflate=-0.125)
-            _paint(c, tsuba_paint)
-    # the moonstone: a cabochon in a silver bezel at the crescent's thick back, seen above and below the guard
-    bez = vbox(w, (-0.55, TY0 - 0.15, -2.05), (1, 1, 1), SILVER, inflate=0.05)
-    _paint(bez, lambda f, p, q, x, y: SILVER_L if (f == "top" or y == 0) else SILVER_D if (f == "bottom" or y == 3)
-           else SILVER)
-    ms = vbox(w, (-0.42, TY0 - 0.3, -1.92), (1, 1, 1), MSTONE, inflate=-0.04)
+            for x0 in ((a,) if span - wv < 0.05 else (a, b - wv)):
+                c = vbox(w, (x0, TY0, z0), (n + 1, 1, 1), SILVER, inflate=-0.125)
+                _paint(c, tsuba_paint)
+    # the moonstone: a glowing cabochon in a silver bezel at the crescent's thick back, standing proud of
+    # the guard above and below
+    MZ = -1.85
+    bez = vbox(w, (-0.55, TY0 + TH / 2 - 0.55, MZ - 0.55), (1, 1, 1), SILVER, inflate=0.05)
+
+    def bezel(f, p, q, x, y):
+        if f in ("top", "bottom"):
+            return SILVER_L if f == "top" else SILVER_D
+        if 0 < x < 3 and 0 < y < 3:
+            return Glow(MSTONE_B if (x + y) % 2 else MSTONE)
+        return SILVER_L if y == 0 else SILVER if y < 3 else SILVER_D
+    _paint(bez, bezel)
 
     def moonstone(f, p, q, x, y):
         # milky white with a blue sheen drifting across it (adularescence) and a lilac flash
         v = math.sin(p[0] * 7 + p[1] * 5 + p[2] * 3)
         col = _ramp([(-1, MSTONE_V), (-0.2, MSTONE), (0.5, MSTONE_B), (1, MSTONE_L)], v)
-        if (x, y) in ((1, 1), (1, 0)):
+        if (x, y) == (1, 1):
             col = MSTONE_L
         return Glow(col)
-    _paint(ms, moonstone)
+    for yc in (TY0 + TH / 2 + 0.55, TY0 + TH / 2 - 0.55):
+        ms = vbox(w, (-0.35, yc - 0.35, MZ - 0.35), (1, 1, 1), MSTONE, inflate=-0.15)
+        _paint(ms, moonstone)
 
     # ---- the tsuka: indigo silk wrapped in diamonds over pale same, silver fuchi and kashira
     tk = vbox(w, (-0.65, -4.5, -0.65), (1, 7, 1), IND, inflate=0.15)
@@ -578,7 +581,7 @@ def tsukuyomi_blade():
             col = shade(col, 0.85)
         return col
     _paint(tk, tsuka)
-    fu = vbox(w, (-0.75, 2.3, -0.75), (2, 1, 2), SILVER, inflate=-0.25)
+    fu = vbox(w, (-0.8, 2.38, -0.8), (2, 1, 2), SILVER, inflate=-0.2)
     _paint(fu, lambda f, p, q, x, y: SILVER_L if f == "top" else SILVER_DD if f == "bottom" else
            (Glow(ICE_L) if y in (1,) and x % 3 == 1 else _silver(f, x, y, 4)))
     # menuki: silver crescent moons under the wrap on either side of the hilt
@@ -607,32 +610,31 @@ def tsukuyomi_blade():
     _paint(cap, lambda f, p, q, x, y: SILVER_D if f == "bottom" else SILVER_L if y == 0 else SILVER)
 
     # ---- the tassel: a cord from the kashira, a glowing moon bead, and a fall of pale blue silk
-    cord = [(0, -5.25, 0.0), (0.05, -5.9, 0.35), (0.1, -6.6, 0.55)]
-    for a, b in zip(cord, cord[1:]):
-        d = np.array(b) - np.array(a)
-        L = float(np.linalg.norm(d))
-        ang = math.degrees(math.atan2(-d[2], -d[1]))
-        cc = vbox(w, (a[0] - 0.15, a[1], a[2] - 0.15), (1, 1, 1), IND_L, inflate=-0.35,
-                  rotation=(180 - ang, 0, 0), pivot=a)
-        _paint(cc, lambda f, p, q, x, y: IND_L if (x + y) % 2 else ICE_D)
-    bead = vbox(w, (-0.2, -7.0, 0.35), (1, 1, 1), MSTONE, inflate=-0.3, glow=True)
+    a = np.array((0.0, -5.2, 0.05))
+    rx = -160.0
+    cc = vbox(w, (a[0] - 0.12, a[1], a[2] - 0.12), (1, 2, 1), IND_L, inflate=-0.38, rotation=(rx, 0, 0),
+              pivot=tuple(a))
+    _paint(cc, lambda f, p, q, x, y: IND_L if (x + y) % 2 else ICE_D)
+    B = a + _rot_matrix(rx, 0, 0) @ np.array((0.0, 1.24, 0.0))
+    bead = vbox(w, (B[0] - 0.3, B[1] - 0.45, B[2] - 0.3), (1, 1, 1), MSTONE, inflate=-0.2, glow=True)
     _paint(bead, lambda f, p, q, x, y: MSTONE_L if (x, y) == (1, 1) else MSTONE_B if x > 1 else MSTONE)
-    ts = vbox(w, (-0.3, -9.0, 0.25), (1, 2, 1), ICE, inflate=0.0, rotation=(-8, 0, 0), pivot=(0, -7.0, 0.55))
+    ts = vbox(w, (B[0] - 0.35, B[1] - 2.15, B[2] - 0.35), (1, 2, 1), ICE, inflate=-0.15, rotation=(-10, 0, 0),
+              pivot=tuple(B))
 
     def tassel(f, p, q, x, y):
         if f == "top":
-            return IND_L
+            return SILVER_L
         if f == "bottom":
             return CLEAR
-        ln = 8 - (x * 3 + len(f)) % 3  # strands of uneven length
+        ln = 8 - int(_hash(x, len(f)) * 2.5)  # strands of uneven length
         if y >= ln:
             return CLEAR
         if y < 1:
-            return SILVER_L  # its silver cap
+            return SILVER if x % 2 else SILVER_L  # its silver cap
         col = ICE_L if x % 2 == 0 else ICE
         if y > 5:
-            col = ICE_W if x % 2 == 0 else ICE_L
-        return Glow(col) if y > 5 else col
+            return Glow(ICE_W if x % 2 == 0 else ICE_L)
+        return col if f in ("right", "front") else shade(col, 0.85)
     _paint(ts, tassel)
     return w
 

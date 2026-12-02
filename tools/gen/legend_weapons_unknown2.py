@@ -342,7 +342,7 @@ def rune_at(gx, gy, k):
 
 
 # ------------------------------------------------------------------ the hammer
-HX, HY0, HY1, HZ = 3.0, 15.0, 22.0, 4.0  # the head's core: |x| <= HX, HY0 <= y <= HY1, |z| <= HZ
+HX, HY0, HY1, HZ = 3.5, 15.0, 23.0, 4.5  # the head's core: |x| <= HX, HY0 <= y <= HY1, |z| <= HZ
 HCY = (HY0 + HY1) / 2
 
 
@@ -350,8 +350,8 @@ def genesis_hammer():
     w = FineWeapon("genesis_hammer", "heavy")
 
     # ---- the head: an anvil-like block of star-iron, both flanks cracked open round a white-hot core
-    core = vbox(w, (-HX, HY0, -HZ), (6, 7, 8), IRON)
-    win_r = 2.83  # half diagonal of the core's gold-set window (a square turned 45 degrees)
+    core = vbox(w, (-HX, HY0, -HZ), (int(2 * HX), int(HY1 - HY0), int(2 * HZ)), IRON)
+    win_r = 3.54  # half diagonal of the core's gold-set window (a square turned 45 degrees)
     maps = {}
     for f in SIDES_X:
         face = getattr(core, f)
@@ -383,19 +383,20 @@ def genesis_hammer():
     paint(w, core, head_paint)
 
     # the window: a gold-set square turned 45 degrees through the head, the white-hot heart of the star in it
-    win = cbox(w, (0, HCY, 0), (7, 4, 4), GOLD, inflate=0.05, rotation=(45, 0, 0))
+    win = cbox(w, (0, HCY, 0), (int(2 * HX) + 1, 5, 5), GOLD, inflate=0.05, rotation=(45, 0, 0))
 
     def window(f, p, q, x, y):
         face = getattr(win, f)
         if f not in SIDES_X:
             return gold(f, x, y, face.w, face.h, 9)
         cx, cy = (face.w - 1) / 2, (face.h - 1) / 2
-        e = max(abs(x - cx), abs(y - cy))  # 0 at the centre .. 7.5 at the rim
-        if e > 6.4:
+        E = cx  # the rim
+        e = max(abs(x - cx), abs(y - cy))
+        if e > E - 1.1:
             return GOLD_L if (x + y) % 5 else GOLD
-        if e > 5.4:
-            return GOLD_D
-        r = math.hypot(x - cx, y - cy)
+        if e > E - 2.1:
+            return GOLD_D if e > E - 1.6 or (x + y) % 2 else GOLD_M
+        r = math.hypot(x - cx, y - cy) * 16 / face.w
         star = min(abs(x - cx), abs(y - cy)) < 0.6 and r < 5.5  # a four-pointed star of light
         if r < 1.6 or (star and r < 3.2):
             return lit(HOT_C)
@@ -407,8 +408,8 @@ def genesis_hammer():
     paint(w, win, window)
 
     # gold bands of creation ringing the head, runes burning in them
-    for bi, z0 in enumerate((-3.6, 2.6)):
-        band = vbox(w, (-HX - 0.5, HY0 - 0.5, z0), (7, 8, 1), GOLD, inflate=0.0)
+    for bi, z0 in enumerate((-HZ + 0.4, HZ - 1.4)):
+        band = vbox(w, (-HX - 0.5, HY0 - 0.5, z0), (int(2 * HX) + 1, int(HY1 - HY0) + 1, 1), GOLD, inflate=0.0)
 
         def band_paint(f, p, q, x, y, band=band, bi=bi):
             face = getattr(band, f)
@@ -428,10 +429,11 @@ def genesis_hammer():
         paint(w, band, band_paint)
 
     # ---- the striking face (+Z): flaring out like an anvil's, broad and flat, a star sigil struck in it
-    neck = vbox(w, (-HX - 0.25, HY0 - 0.25, HZ - 0.1), (7, 8, 1), IRON, inflate=-0.25)
+    neck = vbox(w, (-HX - 0.25, HY0 - 0.25, HZ - 0.1), (int(2 * HX) + 1, int(HY1 - HY0) + 1, 1), IRON, inflate=-0.25)
     paint(w, neck, lambda f, p, q, x, y: star_iron(f, p, x, y, getattr(neck, f).w, getattr(neck, f).h))
-    face_box = vbox(w, (-3.75, HY0 - 0.75, HZ + 0.3), (8, 9, 2), IRON, inflate=-0.25)
-    fmap = bolts(30, 34, [(15 + int(round(math.cos(a) * 7)), 17 + int(round(math.sin(a) * 7)), a)
+    face_box = vbox(w, (-HX - 0.75, HY0 - 0.75, HZ + 0.3), (int(2 * HX) + 2, int(HY1 - HY0) + 2, 2), IRON, inflate=-0.25)
+    FW, FH = face_box.back.w, face_box.back.h
+    fmap = bolts(FW, FH, [(FW // 2 + int(round(math.cos(a) * 7)), FH // 2 + int(round(math.sin(a) * 7)), a)
                           for a in (0.4, 1.6, 2.6, 3.7, 4.9, 5.9)], 505, reach=(5, 9), branch=0.3)
 
     def strike(f, p, q, x, y):
@@ -458,9 +460,9 @@ def genesis_hammer():
             return lit(HOT_M if r < 3.0 else BOLT_P)
         if r < star_r:
             return lit(BOLT_B)
-        if abs(r - 9.4) < 0.6:  # an engraved ring of gold, runes set round it
+        if abs(r - 10.4) < 0.6:  # an engraved ring of gold, runes set round it
             return GOLD_M
-        if 9.9 <= r < 12.5 and int((ang + math.pi) / (2 * math.pi) * 8) % 2 == 0 and _hash(x, y, 77) > 0.55:
+        if 10.9 <= r < 14.0 and int((ang + math.pi) / (2 * math.pi) * 8) % 2 == 0 and _hash(x, y, 77) > 0.55:
             return lit(BOLT_V)
         lv = fmap.get((x, y))
         if lv is not None and r > star_r + 0.5:
@@ -470,7 +472,7 @@ def genesis_hammer():
     paint(w, face_box, strike)
 
     # ---- the back (-Z): a collar, then a hooked claw of three talons
-    collar = vbox(w, (-2.5, HY0 + 0.5, -HZ - 1.2), (5, 6, 2), IRON, inflate=-0.1)
+    collar = vbox(w, (-HX + 0.5, HY0 + 0.5, -HZ - 1.2), (int(2 * HX) - 1, int(HY1 - HY0) - 1, 2), IRON, inflate=-0.1)
 
     def collar_paint(f, p, q, x, y):
         face = getattr(collar, f)
@@ -482,16 +484,23 @@ def genesis_hammer():
         return star_iron(f, p, x, y, W, H)
     paint(w, collar, collar_paint)
 
-    def talon(pts, thick, seed, r_end=0.08):
+    def talon(pts, r0, seed, r_end=0.06):
         """A hooked talon: boxes laid along pts, cut down to taper from its root to a point, a seam of lightning
         along its upper ridge and a white-hot point."""
-        segs = list(zip(pts, pts[1:]))
+        fine = [np.array(pts[0], float)]
+        for a, b in zip(pts, pts[1:]):  # split into pieces short enough to follow the taper
+            a, b = np.array(a, float), np.array(b, float)
+            n = max(1, math.ceil(float(np.linalg.norm(b - a)) / 1.1))
+            fine += [a + (b - a) * (j / n) for j in range(1, n + 1)]
+        segs = list(zip(fine, fine[1:]))
         lens = [float(np.linalg.norm(np.array(b) - np.array(a))) for a, b in segs]
         total = sum(lens)
-        r0 = thick[0][0] / 2 + thick[0][1]
         s0 = 0.0
         for k, (a, b) in enumerate(segs):
-            t, inf = thick[k]
+            # each box only as thick as the talon where it starts, so cutting it down leaves it solid
+            ra = r0 + (r_end - r0) * (s0 / total) ** 1.3
+            t = max(1, math.ceil(2 * ra - 0.05))
+            inf = max(-0.45, ra - t / 2)
             c = seg(w, a, b, t, IRON, inflate=inf, extra=0.45)
             a_ = np.array(a, float)
             axis = (np.array(b, float) - a_) / lens[k]
@@ -503,9 +512,9 @@ def genesis_hammer():
                 along = float(np.dot(rel, axis))
                 u = max(0.0, min(1.0, (s0 + along) / total))  # 0 at the root .. 1 at the point
                 off = rel - axis * along
-                lat = min(abs(float(np.dot(off, e1))), abs(float(np.dot(off, e2))))
+                o1, o2 = abs(float(np.dot(off, e1))), abs(float(np.dot(off, e2)))
                 r = r0 + (r_end - r0) * u ** 1.3
-                if f in SIDES and lat > r + 0.02:
+                if (min(o1, o2) if f in SIDES else max(o1, o2)) > r + 0.02:
                     return CLEAR
                 if u > 0.86:
                     return lit(BOLT_W if u > 0.93 else BOLT_P)
@@ -522,15 +531,15 @@ def genesis_hammer():
             paint(w, c, fn)
             s0 += lens[k]
     zb = -HZ - 1.0
-    talon([(0, HCY + 0.3, zb), (0, HCY + 0.35, zb - 2.0), (0, HCY - 0.2, zb - 3.6), (0, HCY - 1.3, zb - 4.7),
-           (0, HCY - 2.9, zb - 5.2)], [(3, 0.0), (3, -0.3), (2, -0.15), (1, 0.0), (1, -0.22)], 41)  # the great middle talon
-    talon([(0, HY1 - 0.9, zb), (0, HY1 + 0.3, zb - 1.6), (0, HY1 - 0.1, zb - 3.0), (0, HY1 - 1.3, zb - 3.6)],
-          [(2, 0.0), (2, -0.3), (1, -0.1)], 42)  # the upper one, sweeping over
-    talon([(0, HY0 + 1.0, zb), (0, HY0 - 0.2, zb - 1.3), (0, HY0 - 1.7, zb - 1.7)],
-          [(2, -0.1), (1, -0.05)], 43)  # the lower one, raking down
+    talon([(0, HCY + 0.3, zb), (0, HCY + 0.45, zb - 2.2), (0, HCY - 0.1, zb - 4.0), (0, HCY - 1.4, zb - 5.2),
+           (0, HCY - 3.2, zb - 5.7)], 1.8, 41)  # the great middle talon
+    talon([(0, HY1 - 1.0, zb), (0, HY1 + 0.4, zb - 1.8), (0, HY1 + 0.1, zb - 3.3), (0, HY1 - 1.2, zb - 4.0)],
+          1.2, 42)  # the upper one, sweeping over
+    talon([(0, HY0 + 1.1, zb), (0, HY0 - 0.3, zb - 1.5), (0, HY0 - 1.9, zb - 1.9)],
+          1.15, 43)  # the lower one, raking down
 
     # ---- the crown: a gold cap holding a star-shard, the hammer's lightning rod
-    cap = vbox(w, (-2.5, HY1 - 0.15, -3.0), (5, 1, 6), GOLD, inflate=-0.05)
+    cap = vbox(w, (-HX + 0.5, HY1 - 0.15, -HZ + 1.0), (int(2 * HX) - 1, 1, int(2 * HZ) - 2), GOLD, inflate=-0.05)
 
     def cap_paint(f, p, q, x, y):
         face = getattr(cap, f)
@@ -569,7 +578,7 @@ def genesis_hammer():
 
     # ---- the ring of storm-light orbiting the head, sparks riding it and bolts arcing to it
     RC = np.array((0.0, HCY + 1.0, -0.5))
-    R = 6.4
+    R = 7.2
     tilt_a, tilt_b = math.radians(28), math.radians(-22)
     u_ax = np.array((math.cos(tilt_a), 0.0, math.sin(tilt_a)))  # mostly across the head (x)
     v_ax = np.array((-math.sin(tilt_b) * 0.0, math.cos(tilt_b), math.sin(tilt_b)))  # mostly up, leaning
@@ -697,28 +706,36 @@ def genesis_hammer():
         return col
     paint(w, grip, wrap)
 
-    # ---- the pommel: a counterweight of star-iron caged in gold round a storm gem
-    PY = -11.0
-    pw = cbox(w, (0, PY, 0), (3, 3, 3), IRON, inflate=-0.1)
-    paint(w, pw, lambda f, p, q, x, y: (gold(f, x, y, 12, 12, 90) if (x < 2 or x > 9 or y < 2 or y > 9)
-                                        else star_iron(f, p, x, y, 12, 12, rim=False)))
-    pw2 = cbox(w, (0, PY, 0), (3, 2, 3), IRON, inflate=0.05, rotation=(0, 45, 0))
-    paint(w, pw2, lambda f, p, q, x, y: (GOLD_L if y == 0 else GOLD_D if y == 7 else
-                                         GOLD if f == "top" else star_iron(f, p, x, y, 12, 8, rim=False)))
-    gem = cbox(w, (0, PY, 0), (4, 2, 2), BOLT_B, inflate=0.05, glow=True, rotation=(45, 0, 0))
+    # ---- the pommel: a counterweight of star-iron banded in gold, gold claws below it closed round a storm gem
+    PY = -10.3
+    pw = cbox(w, (0, PY, 0), (3, 2, 3), IRON, inflate=0.0)
+    paint(w, pw, lambda f, p, q, x, y: (gold(f, x, y, 12, 8, 90) if f in ("top", "bottom") or y < 1 or y > 6
+                                        else star_iron(f, p, x, y, 12, 8, rim=False)))
+    pw2 = cbox(w, (0, PY, 0), (3, 2, 3), IRON, inflate=-0.05, rotation=(0, 45, 0))
+    paint(w, pw2, lambda f, p, q, x, y: (GOLD_L if y == 0 else GOLD_D if y == 7 else GOLD if f in ("top", "bottom")
+                                         else lit(BOLT_B) if y in (3, 4) and x in (5, 6) else
+                                         star_iron(f, p, x, y, 12, 8, rim=False)))
+    OC = (0, PY - 2.2, 0)
+    for k, (rot, inf) in enumerate((((0, 0, 0), 0.1), ((0, 45, 0), -0.1), ((45, 0, 0), -0.1))):
+        o = cbox(w, OC, (2, 2, 2), BOLT_B, inflate=inf, glow=True, rotation=rot if any(rot) else None)
 
-    def storm(f, p, q, x, y):
-        face = getattr(gem, f)
-        cx, cy = (face.w - 1) / 2, (face.h - 1) / 2
-        r = math.hypot(x - cx, y - cy) / max(1, face.h / 2)
-        if f not in SIDES_X:
-            return BOLT_V if (x + y) % 2 else BOLT_D
-        return HOT_C if r < 0.3 else BOLT_P if r < 0.6 else BOLT_B if r < 0.95 else BOLT_V
-    paint(w, gem, storm)
-    gem2 = cbox(w, (0, PY, 0), (2, 2, 4), BOLT_B, inflate=0.05, glow=True, rotation=(0, 0, 45))
-    paint(w, gem2, lambda f, p, q, x, y: storm("left" if f in SIDES_Z else "top", p, q, x, y))
-    limb(w, (0, PY - 1.4, 0), [(0, -1, 0), (0, -1, 0)], 1, 1, -0.05, 0.45, 0.06,
-         lambda f, u, x, y: lit(BOLT_P) if u > 0.75 else GOLD_L if f in ("right", "front") else GOLD_D, overlap=0.05)
+        def storm(f, p, q, x, y, k=k):
+            r = math.hypot(x - 3.5, y - 3.5)
+            if f == "top":
+                return mix(HOT_C, BOLT_P, r / 5)
+            if f == "bottom":
+                return BOLT_V
+            col = HOT_C if r < 1.6 else BOLT_P if r < 2.8 else BOLT_B if y < 6 else BOLT_V
+            if _hash(x, y, k, 13) > 0.85 and r >= 1.6:
+                col = BOLT_W  # a spark in the gem
+            return col
+        paint(w, o, storm)
+    for sx, sz in ((-1, 0), (1, 0), (0, -1), (0, 1)):  # gold claws cupping the gem
+        limb(w, (sx * 1.0, PY - 0.9, sz * 1.0), [(sx * 0.6, -1, sz * 0.6), (sx * 0.1, -1, sz * 0.1), (sx * -0.7, -1, sz * -0.7)],
+             1, 1, -0.2, 0.32, 0.12, lambda f, u, x, y: GOLD_L if f in ("right", "front", "top") else GOLD_D,
+             overlap=0.12, point=False)
+    limb(w, (0, PY - 3.3, 0), [(0, -1, 0)], 1, 1, -0.1, 0.35, 0.05,
+         lambda f, u, x, y: lit(BOLT_P) if u > 0.6 else GOLD_L if f in ("right", "front") else GOLD_D, overlap=0.05)
     return w
 
 

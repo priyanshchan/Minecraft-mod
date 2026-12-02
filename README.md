@@ -1343,11 +1343,25 @@ painted four times finer than the older arms.
   - **Yggdrasil, Staff of the World Tree** (staff): +50% spell power, and spells cost a quarter less mana while it is
     held. Art, **Roots of All Worlds**: roots bind and crush every foe within 14 blocks for three seconds while you and
     your allies are healed. Made from the Staff of the Eight Elements, the Heartwood Staff, 2 Cores and a Divine Ingot.
+  - **Genesis Hammer, the World-Forger** (war hammer, 31 attack): lightning falls on every foe it strikes for a third of
+    the blow, and every fifth blow shakes the earth for 6 blocks round. Art, **Genesis**: the ground breaks open for 16
+    blocks round, hurling every foe into the air, then the storm strikes each of them three times while you are
+    shielded. Made from the Frost Giant's Maul, 2 Cores of Yggdrasil, a World Fragment and a Divine Ingot.
 - **God-tier weapons:**
   - **Thanatos, Scythe of the Reaper King** (polearm): blows wither and draw mana. Art, **Harvest of Souls**: a sweeping
     cut through every foe within 8 blocks; each one slain gives you health and mana. Upgraded from the Ghoulfang Sickle.
   - **Gauntlets of the Dragon Emperor** (fist): every third blow bursts in dragonfire. Art, **Dragon Emperor's Roar**: a
     torrent of dragonfire 12 blocks long. Upgraded from Sebas's Iron Gauntlets.
+  - **Tsukuyomi, Blade of the Void Moon** (katana): every blow chills the foe, and a blow on a chilled foe shatters the
+    frost for a third more. Art, **Void Moon**: a crescent of moonlight 14 blocks long cuts and freezes every foe before
+    you; at night it cuts twice. Upgraded from Frost Pain.
+  - **Echidna's Lash, Whip of the Venom Queen** (whip): every lash poisons, and poisoned foes take a fifth more. Art,
+    **Brood of Echidna**: nine serpents bite up to nine foes within 12 blocks, poisoning, withering and weakening them;
+    each bite heals you. Upgraded from the Beast Tamer's Whip.
+  - **Judgement of the Seraphim** (mace): undead and demons take a third more, and every fifth blow calls down holy light
+    that heals you. Art, **Judgement of the Seraphim**: six pillars of holy fire fall and every foe within 10 blocks is
+    smitten (undead and demons twice as hard) while you and your allies are healed and warded. Upgraded from the
+    Angel's Mace.
 - **Vestments of the World's End** (unknown tier, upgraded from the Raiment of the Supreme Beings with a Core of
   Yggdrasil and two World Fragments per piece):
   - **worn in full:** Resistance III, Strength II, Regeneration II, Speed I and Fire Resistance; poison, wither,
@@ -1359,6 +1373,19 @@ painted four times finer than the older arms.
   - **worn in full:** Strength II, Resistance II, Fire Resistance and Regeneration I; your attackers burn;
   - **art, Draconic Ascension:** wings of dragonfire lift you, every foe within 9 blocks is engulfed, and you are
     shielded.
+- **Regalia of the Forty-One** (unknown tier, upgraded from the Overlord's Regalia with a Core of Yggdrasil, two World
+  Fragments and a Divine Ingot per piece):
+  - **worn in full:** Strength III, Resistance II, Regeneration I, Haste II, Night Vision and Fire Resistance; poison,
+    wither and weakness cannot take hold; +40% spell power and 2 mana a second; foes that strike you are weakened;
+    **Last Stand** every three minutes, and the Forty-One strike every foe within 10 blocks as you rise;
+  - **art, Call of the Forty-One:** the guild's sigil blazes beneath you and every foe within 14 blocks is struck twice
+    for 41, while you are shielded and empowered.
+- **Frost Sovereign's Plate** (god-tier, upgraded from the Platinum set with a Frost Dragon Scale, two World Fragments
+  and a Divine Ingot per piece):
+  - **worn in full:** Resistance II, Strength I, Regeneration I and Speed I; slowness cannot take hold; your attackers
+    freeze and are bitten by frost;
+  - **art, Eternal Winter:** every foe within 11 blocks is frozen solid for six seconds and struck, then struck again
+    when the ice shatters.
 
 ### The Everything Update (v10.0)
 
