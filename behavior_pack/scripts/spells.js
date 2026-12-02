@@ -4,10 +4,11 @@
 // scale with spell power and mastery (repeated use), and carry an element that
 // some creatures are weak or resistant to.
 import { world, system, EntityDamageCause, Direction } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
-import { giveItem, hasAllies, healPlayer, notify, profileOf, restoreMana, setHudExtra, spellPower, spendMana, touch } from "./rpg.js";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { giveItem, hasAllies, healPlayer, maxMana, notify, profileOf, restoreMana, setHudExtra, spellPower, spendMana, touch } from "./rpg.js";
 import * as skills from "./skills.js";
 import { absoluteZero, cataclysm, creation, goalOfAllLife, ouroboros, pantheon, requiemOfFortyOne, summonBehemoth } from "./godspells.js";
+import { ascended, eclipse, greatTsunami, lastDayOfYggdrasil, sacredGround, supremeAscension, tempestOfNineWorlds } from "./worldspells.js";
 import * as fx from "./vfx.js";
 
 const NS = "overlord";
@@ -568,9 +569,13 @@ POSE.shock_wave = "slam";
 
 // -------------------------------------------------------------------- spells
 
-/** Tier 11 is super-tier magic; tier 12 god-tier, taught only to those who have conquered the Great Tomb. */
+/** Tier 11 is super-tier magic; tier 12 god-tier, taught only to those who have conquered the Great Tomb; tier 13 is an
+ * unknown tier beyond it, taught only to those who have also mastered god-tier magic (v11.3). */
 export const SUPER = 11;
 export const GOD = 12;
+export const UNKNOWN = 13;
+/** God-tier spells one must know before an unknown tier opens. */
+export const GODS_FOR_UNKNOWN = 3;
 
 /** @type {Spell[]} */
 export const SPELLS = [
@@ -635,21 +640,28 @@ export const SPELLS = [
   { key: "black_hole", name: "Black Hole", tier: SUPER, mana: 130, cooldown: 150, element: "dark", help: "Super-tier: a black hole opens where you aim, drags in everything within 9 blocks and crushes it after 3 seconds.", cast: burst(9, 150, "dark", { delay: 3, pull: true, effect: SOUL, sound: "mob.wither.spawn" }) },
   { key: "absolute_zero", name: "Absolute Zero", tier: GOD, mana: 210, cooldown: 300, element: "ice", help: "God-tier (for those who have conquered the Great Tomb): the cold of Cocytus's own floor falls over 28 blocks - every foe is frozen solid for eight seconds, the ice biting each second, and when it shatters each takes a final blow; bosses are only slowed, but still take every bite.", cast: absoluteZero },
   { key: "sword_of_damocles", name: "Sword of Damocles", tier: SUPER, mana: 130, cooldown: 150, element: "arcane", help: "Super-tier: a colossal blade falls after 4 seconds (6 blocks).", cast: burst(6, 200, "arcane", { delay: 4, sound: "random.anvil_land" }) },
+  // v11.3: the highest magic (worldspells.js)
+  { key: "sacred_ground", name: "Sacred Ground", tier: SUPER, mana: 130, cooldown: 150, element: "holy", help: "Super-tier: consecrates 14 blocks round you for 20 seconds - you and your allies inside are healed and shielded every second, and your foes inside burn (the undead and demons twice as hard).", cast: sacredGround },
+  { key: "great_tsunami", name: "Great Tsunami", tier: SUPER, mana: 135, cooldown: 150, element: "ice", help: "Super-tier: a wall of water 12 blocks wide rolls 30 blocks ahead of you, striking every foe in its path, sweeping it away and leaving it slowed.", cast: greatTsunami },
+  { key: "eclipse", name: "Eclipse", tier: GOD, mana: 210, cooldown: 300, element: "dark", help: "God-tier (for those who have conquered the Great Tomb): a black sun swallows the light over the place you point at; for twelve seconds it burns every foe within 30 blocks, hotter each second, and drags them in, then collapses on them. Your allies fight with Strength II.", cast: eclipse },
+  { key: "tempest_nine_worlds", name: "Tempest of the Nine Worlds", tier: GOD, mana: 200, cooldown: 300, element: "lightning", help: "God-tier (for those who have conquered the Great Tomb): the storm of every world at once, out to 36 blocks - lightning falls on three of your foes every half second for ten seconds, leaping on to the next, and ends in one great bolt on all of them.", cast: tempestOfNineWorlds },
+  { key: "last_day_of_yggdrasil", name: "The Last Day of Yggdrasil", tier: UNKNOWN, mana: 320, cooldown: 900, element: "arcane", help: "Unknown tier (beyond god-tier): the world's servers shut down. A ten-second countdown fills the sky; at zero every lesser foe within 64 blocks is erased, bosses lose seven tenths of their health, and you and your allies are fully restored and untouchable for 20 seconds as the world reboots.", cast: lastDayOfYggdrasil },
+  { key: "supreme_ascension", name: "Ascension of the Supreme Being", tier: UNKNOWN, mana: 300, cooldown: 900, element: "dark", help: "Unknown tier (beyond god-tier): for 45 seconds you are the Overlord - untouchable, every spell free, ready again at once and cast at its utmost (god-tier spells after 3 seconds), and an aura of death drinks the life of every foe within 10 blocks each second.", cast: supremeAscension },
 ];
 
 /** Level needed to learn a tier. @param {number} tier */
 export function levelForTier(tier) {
-  return tier >= GOD ? 80 : tier >= SUPER ? 70 : (tier - 1) * 6 + 1;
+  return tier >= UNKNOWN ? 100 : tier >= GOD ? 80 : tier >= SUPER ? 70 : (tier - 1) * 6 + 1;
 }
 
 /** Data Crystals needed to learn a tier. @param {number} tier */
 export function costForTier(tier) {
-  return tier >= GOD ? 48 : tier >= SUPER ? 30 : tier === 1 ? 0 : tier * 2;
+  return tier >= UNKNOWN ? 80 : tier >= GOD ? 48 : tier >= SUPER ? 30 : tier === 1 ? 0 : tier * 2;
 }
 
 /** @param {number} tier */
-function tierName(tier) {
-  return tier >= GOD ? "God-tier" : tier >= SUPER ? "Super-tier" : `Tier ${tier}`;
+export function tierName(tier) {
+  return tier >= UNKNOWN ? "Unknown tier" : tier >= GOD ? "God-tier" : tier >= SUPER ? "Super-tier" : `Tier ${tier}`;
 }
 
 const MASTERY = [0, 10, 30, 70, 150]; // casts needed for mastery levels 1-5
@@ -748,6 +760,16 @@ export function learnAll(player) {
   return added;
 }
 
+/** How many god-tier spells a player knows (an unknown tier opens at three). @param {ReturnType<typeof profileOf>} p */
+function godsKnown(p) {
+  return p.spells.filter((k) => spellByKey(k)?.tier === GOD).length;
+}
+
+/** Seconds until a player can cast a spell again (0 when it is ready). @param {Player} player @param {string} key */
+export function waitFor(player, key) {
+  return Math.max(0, Math.ceil(((ready.get(`${player.id}|${key}`) ?? 0) - system.currentTick) / TICKS));
+}
+
 /**
  * Casts the spell in the selected slot (Magic Wand).
  * @param {Player} player
@@ -759,6 +781,23 @@ export function castSelected(player) {
     notify(player, "§7No spell in this slot - open your Grimoire");
     return false;
   }
+  return castSpell(player, spell);
+}
+
+/**
+ * Casts any spell the player knows, slotted or not (the Grimoire's quick cast).
+ * @param {Player} player @param {string} key
+ */
+export function castKey(player, key) {
+  const p = book(player);
+  const spell = spellByKey(key);
+  if (!spell || !p.spells.includes(key)) return false;
+  return castSpell(player, spell);
+}
+
+/** @param {Player} player @param {Spell} spell */
+function castSpell(player, spell) {
+  const p = book(player);
   const key = `${player.id}|${spell.key}`;
   const wait = Math.ceil(((ready.get(key) ?? 0) - system.currentTick) / TICKS);
   if (wait > 0) {
@@ -769,7 +808,9 @@ export function castSelected(player) {
   // Path of Tier Magic: cheaper spells, now and then a free one, and every fourth spell maximized.
   const count = (castCount.get(player.id) ?? 0) + 1;
   const maximized = skills.rank(prof, "maximize_magic") > 0 && count % 4 === 0;
-  const free = maximized || Math.random() < skills.value(prof, "overcast") / 100;
+  // Ascension of the Supreme Being: every spell below the unknown tier is free, ready again at once and at its utmost.
+  const ascend = ascended(player) && spell.tier < UNKNOWN;
+  const free = ascend || maximized || Math.random() < skills.value(prof, "overcast") / 100;
   const cost = free ? 0 : Math.max(1, Math.round(spell.mana * skills.manaCostFactor(prof)));
   if (!spendMana(player, cost)) return false;
   const surge = !maximized && Math.random() < skills.value(prof, "spell_surge") / 100;
@@ -778,7 +819,7 @@ export function castSelected(player) {
     spellPower(player) *
     (1 + (masteryOf(player, spell.key) - 1) * 0.08) *
     (1 + skills.elementBonus(prof, spell.element) + presence) *
-    (maximized ? 1.8 : surge ? 1.6 : 1);
+    (ascend || maximized ? 1.8 : surge ? 1.6 : 1);
   let done = false;
   try {
     done = spell.cast(player, power);
@@ -791,13 +832,17 @@ export function castSelected(player) {
     return false;
   }
   castCount.set(player.id, count);
+  if (spell.key === "supreme_ascension") resetCooldowns(player); // the Overlord's every spell is ready at once
   fx.castFx(player, spell.element, spell.tier, POSE[spell.key] ?? "point");
   if (maximized || surge) {
     // The spell visibly swells: a second, larger burst of its element at the caster's hand.
     fx.nova(player.dimension, player.location, spell.element, maximized ? 2.2 : 1.4); // at the feet, not in the face
   }
   if (spell.element === "holy") radiate(player, skills.value(prof, "radiance") * 2);
-  ready.set(key, system.currentTick + Math.round(spell.cooldown * skills.cooldownFactor(prof) * (spell.tier >= SUPER ? skills.greatRecharge(prof) : 1) * TICKS));
+  const recharge = ascend
+    ? (spell.tier >= GOD ? 3 * TICKS : 0) // god-tier magic still needs a breath between invocations
+    : Math.round(spell.cooldown * skills.cooldownFactor(prof) * (spell.tier >= SUPER ? skills.greatRecharge(prof) : 1) * TICKS);
+  ready.set(key, system.currentTick + recharge);
   const before = masteryOf(player, spell.key);
   // Scholar: now and then a cast counts twice towards mastery.
   const study = Math.random() < skills.value(prof, "scholar") / 100 ? 2 : 1;
@@ -940,7 +985,10 @@ export function learnSpell(player, key) {
   if (p.spells.includes(key)) return `§7You already know ${spell.name}`;
   if (p.level < levelForTier(spell.tier)) return `§7${spell.name} needs level ${levelForTier(spell.tier)}`;
   if (spell.tier >= GOD && !(Array.isArray(p.bosses) && p.bosses.includes("great_tomb"))) {
-    return "§7God-tier magic is taught only to those who have conquered the Great Tomb of Nazarick";
+    return `§7${spell.tier >= UNKNOWN ? "Unknown-tier" : "God-tier"} magic is taught only to those who have conquered the Great Tomb of Nazarick`;
+  }
+  if (spell.tier >= UNKNOWN && godsKnown(p) < GODS_FOR_UNKNOWN) {
+    return `§7An unknown tier opens only to one who knows ${GODS_FOR_UNKNOWN} god-tier spells (you know ${godsKnown(p)})`;
   }
   const cost = costForTier(spell.tier);
   if (countItem(player, CRYSTAL) < cost) return `§7${spell.name} costs ${cost} Data Crystals`;
@@ -956,6 +1004,63 @@ export function learnSpell(player, key) {
     // cosmetic only
   }
   return `§aLearned §d${spell.name}§a!`;
+}
+
+// ------------------------------------------------------------------ the Grimoire (v11.3)
+// One home page shows where you stand (level, mana, crystals) and your four slots, each with its element, cost and
+// whether it is ready. From there: cast any spell you know straight from the book, browse your spells by tier, learn
+// new ones (those you can learn right now listed first), find a spell by name, keep three loadouts of four spells, and
+// the settings. Every spell has a page of its own: what it does, its cost and recharge, your mastery, and what you can
+// do with it (cast it, put it in a slot, learn it).
+
+const LOADOUTS = 3;
+/** Every tier, lowest first. */
+const TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, SUPER, GOD, UNKNOWN];
+/** @type {Record<string, string>} */
+const ELEMENT_ICON = {
+  fire: "textures/items/overlord/rune_of_fire", ice: "textures/items/overlord/rune_of_frost", lightning: "textures/items/overlord/rune_of_storm",
+  dark: "textures/items/overlord/rune_of_shadow", holy: "textures/items/overlord/rune_of_life", arcane: "textures/items/overlord/gem_moonstone",
+  acid: "textures/items/overlord/gem_jade", none: "textures/items/overlord/grimoire",
+};
+/** @type {Record<string, string>} */
+const ELEMENT_COLOUR = { fire: "§c", ice: "§b", lightning: "§e", dark: "§5", holy: "§6", arcane: "§d", acid: "§a", none: "§7" };
+const ICON = {
+  wand: "textures/items/overlord/magic_wand", book: "textures/items/overlord/grimoire", crystal: "textures/items/overlord/data_crystal",
+  search: "textures/items/overlord/gem_sapphire", loadout: "textures/items/overlord/royal_rune", settings: "textures/items/overlord/rune_key",
+  back: "textures/items/overlord/scroll_of_teleportation", empty: "textures/items/overlord/sealing_crystal", unknown: "textures/items/overlord/orb_of_death",
+};
+
+/** The colour of a tier's name. @param {number} tier */
+function tierColour(tier) {
+  return tier >= UNKNOWN ? "§4" : tier >= GOD ? "§c" : tier >= SUPER ? "§6" : tier >= 10 ? "§d" : tier >= 7 ? "§b" : tier >= 4 ? "§a" : "§f";
+}
+
+/** A tier's name in its colour. @param {number} tier */
+function tierLabel(tier) {
+  return `${tierColour(tier)}${tierName(tier)}§r`;
+}
+
+/** Why a player cannot learn a spell yet, or "" if they can right now. @param {Player} player @param {Spell} spell */
+function learnBlock(player, spell) {
+  const p = book(player);
+  if (p.spells.includes(spell.key)) return "known";
+  if (p.level < levelForTier(spell.tier)) return `needs level ${levelForTier(spell.tier)}`;
+  if (spell.tier >= GOD && !(Array.isArray(p.bosses) && p.bosses.includes("great_tomb"))) return "conquer the Great Tomb first";
+  if (spell.tier >= UNKNOWN && godsKnown(p) < GODS_FOR_UNKNOWN) return `know ${GODS_FOR_UNKNOWN} god-tier spells first`;
+  if (countItem(player, CRYSTAL) < costForTier(spell.tier)) return `needs ${costForTier(spell.tier)} crystals`;
+  return "";
+}
+
+/** Spells the player could learn this moment. @param {Player} player */
+export function learnableNow(player) {
+  return SPELLS.filter((s) => learnBlock(player, s) === "");
+}
+
+/** One line on a spell's readiness. @param {Player} player @param {Spell} spell */
+function readiness(player, spell) {
+  const wait = waitFor(player, spell.key);
+  if (wait > 0) return `§c${wait}s`;
+  return (profileOf(player).mana ?? 0) >= spell.mana || ascended(player) ? "§aready" : "§9low mana";
 }
 
 /**
@@ -981,71 +1086,330 @@ function show(form, player, onChoice) {
  */
 export function openGrimoire(player) {
   const p = book(player);
+  const learnable = learnableNow(player).length;
   const form = new ActionFormData()
-    .title("Grimoire")
+    .title("§5Grimoire")
     .body(
-      `Spells known: §d${p.spells.length}/${SPELLS.length}§r\n` +
-        "Assign up to four spells, then cast with the Magic Wand. Sneak + use the wand to switch spell."
+      `§6Level ${p.level}§r   §bMana ${Math.floor(p.mana)}/${maxMana(p)}§r   §3Data Crystals ${countItem(player, CRYSTAL)}§r\n` +
+        `§7Spells known: §f${p.spells.length}/${SPELLS.length}` +
+        (learnable > 0 ? `   §a${learnable} you can learn now` : "") +
+        (ascended(player) ? "\n§5§lAscended:§r§d spells are free and ready at once" : "") +
+        "\n§7Tap a slot to change it. Cast with the Magic Wand; sneak + use the wand to switch slot."
     );
   for (let i = 0; i < SLOTS; i++) {
     const spell = spellByKey(p.slots[i]);
-    form.button(`Slot ${i + 1}${i === p.slot ? " (selected)" : ""}\n${spell ? `${spell.name} - mastery ${masteryOf(player, spell.key)}` : "empty"}`);
+    if (spell) {
+      form.button(
+        `${i === p.slot ? "§l> " : ""}${i + 1}. ${ELEMENT_COLOUR[spell.element] ?? ""}${spell.name}§r\n` +
+          `${tierLabel(spell.tier)}§8 - §7${spell.mana} mana - ${readiness(player, spell)}`,
+        ELEMENT_ICON[spell.element] ?? ICON.book
+      );
+    } else form.button(`${i + 1}. §8Empty slot\n§7Tap to choose a spell`, ICON.empty);
   }
-  form.button("Learn spells");
-  form.button("Preview the eight elements\nShows each element's effects around you");
-  form.button(`Spell lighting: ${fx.lightsEnabled() ? "on" : "off"}\nSpells light up their surroundings`);
+  form.button("§2Cast a spell now\n§7Any spell you know, straight from the book", ICON.wand);
+  form.button(`§5Spellbook\n§7Your ${p.spells.length} spells, by tier`, ICON.book);
+  form.button(`§3Learn spells\n${learnable > 0 ? `§a${learnable} ready to learn` : "§7Every spell, and what it needs"}`, ICON.crystal);
+  form.button("§9Find a spell\n§7Search by name", ICON.search);
+  form.button("§6Loadouts\n§7Save and swap sets of four spells", ICON.loadout);
+  form.button("§8Settings\n§7Spell lighting, element preview", ICON.settings);
   show(form, player, (choice) => {
-    if (choice < SLOTS) openSlot(player, choice);
-    else if (choice === SLOTS) openLearn(player);
-    else if (choice === SLOTS + 1) fx.showcase(player);
-    else {
-      fx.setLights(!fx.lightsEnabled());
-      if (!fx.lightsEnabled()) fx.dim(true);
-      notify(player, fx.lightsEnabled() ? "§eSpells now light their surroundings" : "§7Spell lighting is off for this world");
-    }
+    if (choice < SLOTS) return openSlotTiers(player, choice);
+    const rest = [() => openQuickCast(player), () => openTiers(player, "book"), () => openLearn(player), () => openSearch(player), () => openLoadouts(player), () => openSettings(player)];
+    rest[choice - SLOTS]?.();
   });
 }
 
-/** @param {Player} player @param {number} slot */
-function openSlot(player, slot) {
+/** Back to the home page, a moment later (so the next form can open). @param {Player} player */
+function home(player) {
+  system.run(() => {
+    if (player.isValid) openGrimoire(player);
+  });
+}
+
+/** Spells of one tier, known or not, in the book's order. @param {number} tier */
+function ofTier(tier) {
+  return SPELLS.filter((s) => s.tier === tier);
+}
+
+/**
+ * Chooses a tier: for the spellbook (spells you know) or for learning (every spell).
+ * @param {Player} player @param {"book" | "learn"} mode
+ */
+function openTiers(player, mode) {
   const p = book(player);
-  const known = SPELLS.filter((s) => p.spells.includes(s.key));
-  const form = new ActionFormData().title(`Slot ${slot + 1}`).body("Choose the spell for this slot.");
-  for (const spell of known) form.button(`${spell.name}\n${tierName(spell.tier)} - ${spell.mana} mana, ${spell.cooldown}s`);
-  form.button("Empty this slot");
+  const tiers = TIERS.filter((t) => mode === "learn" || ofTier(t).some((s) => p.spells.includes(s.key)));
+  const form = new ActionFormData()
+    .title(mode === "book" ? "§5Spellbook" : "§3Learn spells")
+    .body(mode === "book" ? "§7Choose a tier to see your spells." : `§7Level §6${p.level}§7 - Data Crystals §3${countItem(player, CRYSTAL)}§7. Choose a tier.`);
+  for (const tier of tiers) {
+    const all = ofTier(tier);
+    const known = all.filter((s) => p.spells.includes(s.key)).length;
+    const now = all.filter((s) => learnBlock(player, s) === "").length;
+    const locked = p.level < levelForTier(tier);
+    form.button(
+      `${tierLabel(tier)}  §7${known}/${all.length} known\n` +
+        (mode === "learn" ? (locked ? `§8from level ${levelForTier(tier)}` : now > 0 ? `§a${now} to learn now - ${costForTier(tier)} crystals each` : `§7${costForTier(tier)} crystals each`) : "§7Tap to open"),
+      tier >= UNKNOWN ? ICON.unknown : ICON.book
+    );
+  }
+  form.button("Back", ICON.back);
   show(form, player, (choice) => {
-    const picked = choice < known.length ? known[choice].key : "";
-    if (picked !== "") {
-      const other = p.slots.indexOf(picked);
-      if (other >= 0) p.slots[other] = p.slots[slot]; // swap instead of duplicating
+    if (choice >= tiers.length) return openGrimoire(player);
+    openTierSpells(player, tiers[choice], mode);
+  });
+}
+
+/**
+ * The spells of a tier: in the spellbook only those you know, when learning all of them with what each needs.
+ * @param {Player} player @param {number} tier @param {"book" | "learn"} mode
+ */
+function openTierSpells(player, tier, mode) {
+  const p = book(player);
+  const list = ofTier(tier).filter((s) => mode === "learn" || p.spells.includes(s.key));
+  const form = new ActionFormData().title(tierLabel(tier)).body(mode === "learn" ? `§7Data Crystals: §3${countItem(player, CRYSTAL)}` : "§7Tap a spell to cast it, slot it or read it.");
+  for (const spell of list) {
+    const block = learnBlock(player, spell);
+    const status = block === "known" ? `§a${readiness(player, spell)}§8 - mastery ${masteryOf(player, spell.key)}` : block === "" ? `§eLearn now - ${costForTier(spell.tier)} crystals` : `§8${block}`;
+    form.button(`${ELEMENT_COLOUR[spell.element] ?? ""}${spell.name}§r\n${status}`, ELEMENT_ICON[spell.element] ?? ICON.book);
+  }
+  form.button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice >= list.length) return openTiers(player, mode);
+    openSpell(player, list[choice].key, () => openTierSpells(player, tier, mode));
+  });
+}
+
+/**
+ * A spell's own page: what it does, its cost and recharge, the player's mastery, and what can be done with it.
+ * @param {Player} player @param {string} key @param {() => void} back
+ */
+export function openSpell(player, key, back) {
+  const p = book(player);
+  const spell = spellByKey(key);
+  if (!spell) return back();
+  const known = p.spells.includes(key);
+  const casts = p.casts[key] ?? 0;
+  const mastery = masteryOf(player, key);
+  const next = MASTERY[mastery];
+  const body =
+    `${tierLabel(spell.tier)}§r - ${ELEMENT_COLOUR[spell.element] ?? ""}${spell.element === "none" ? "no element" : spell.element}§r\n` +
+    `§bMana ${spell.mana}§r   §7Recharge ${spell.cooldown}s\n` +
+    (known
+      ? `§eMastery ${mastery}/5§7 (+${(mastery - 1) * 8}% power) - ${next === undefined ? "mastered" : `${casts}/${next} casts to the next`}\n§7Now: ${readiness(player, spell)}\n`
+      : `§7Learn: level ${levelForTier(spell.tier)}, ${costForTier(spell.tier)} Data Crystals${spell.tier >= GOD ? ", the Great Tomb conquered" : ""}${spell.tier >= UNKNOWN ? `, ${GODS_FOR_UNKNOWN} god-tier spells known` : ""}\n`) +
+    `\n§f${spell.help}`;
+  const form = new ActionFormData().title(`${ELEMENT_COLOUR[spell.element] ?? ""}${spell.name}`).body(body);
+  /** @type {(() => void)[]} */
+  const actions = [];
+  if (known) {
+    form.button(`§2Cast it now\n${readiness(player, spell)}`, ICON.wand);
+    actions.push(() => {
+      castKey(player, key);
+    });
+    for (let i = 0; i < SLOTS; i++) {
+      const there = spellByKey(p.slots[i]);
+      form.button(`Put in slot ${i + 1}\n§7${there ? (there.key === key ? "§aalready here" : `now: ${there.name}`) : "empty"}`, ELEMENT_ICON[spell.element] ?? ICON.book);
+      actions.push(() => {
+        assign(player, i, key);
+        notify(player, `§d${spell.name}§f is in slot ${i + 1}`);
+        home(player);
+      });
     }
-    p.slots[slot] = picked;
-    if (picked !== "") p.slot = slot;
-    touch(player);
-    refreshHud(player);
+  } else {
+    const block = learnBlock(player, spell);
+    form.button(block === "" ? `§aLearn it\n§7${costForTier(spell.tier)} Data Crystals` : `§8Cannot learn yet\n§7${block}`, ICON.crystal);
+    actions.push(() => {
+      notify(player, learnSpell(player, key));
+      openSpell(player, key, back);
+    });
+  }
+  form.button("Back", ICON.back);
+  actions.push(back);
+  show(form, player, (choice) => actions[choice]?.());
+}
+
+/** Puts a known spell in a slot (moving it if it was in another). @param {Player} player @param {number} slot @param {string} key */
+export function assign(player, slot, key) {
+  const p = book(player);
+  if (key !== "" && !p.spells.includes(key)) return false;
+  if (key !== "") {
+    const other = p.slots.indexOf(key);
+    if (other >= 0 && other !== slot) p.slots[other] = p.slots[slot]; // swap instead of duplicating
+  }
+  p.slots[slot] = key;
+  if (key !== "") p.slot = slot;
+  touch(player);
+  refreshHud(player);
+  return true;
+}
+
+/** Choosing a slot's spell: first its tier (only tiers with spells you know), then the spell. @param {Player} player @param {number} slot */
+function openSlotTiers(player, slot) {
+  const p = book(player);
+  const tiers = TIERS.filter((t) => ofTier(t).some((s) => p.spells.includes(s.key))).reverse(); // the strongest first
+  const current = spellByKey(p.slots[slot]);
+  const form = new ActionFormData()
+    .title(`§5Slot ${slot + 1}`)
+    .body(`§7Now: ${current ? `§d${current.name}` : "§8empty"}\n§7Choose a tier, then a spell.`);
+  for (const tier of tiers) form.button(`${tierLabel(tier)}\n§7${ofTier(tier).filter((s) => p.spells.includes(s.key)).length} known`, tier >= UNKNOWN ? ICON.unknown : ICON.book);
+  form.button("§8Empty this slot", ICON.empty);
+  form.button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice < tiers.length) return openSlotSpells(player, slot, tiers[choice]);
+    if (choice === tiers.length) assign(player, slot, "");
     openGrimoire(player);
   });
 }
 
-/** @param {Player} player */
+/** @param {Player} player @param {number} slot @param {number} tier */
+function openSlotSpells(player, slot, tier) {
+  const p = book(player);
+  const list = ofTier(tier).filter((s) => p.spells.includes(s.key));
+  const form = new ActionFormData().title(`§5Slot ${slot + 1} - ${tierName(tier)}`).body("§7Choose the spell for this slot.");
+  for (const spell of list) form.button(`${ELEMENT_COLOUR[spell.element] ?? ""}${spell.name}§r\n§7${spell.mana} mana - ${spell.cooldown}s - mastery ${masteryOf(player, spell.key)}`, ELEMENT_ICON[spell.element] ?? ICON.book);
+  form.button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice >= list.length) return openSlotTiers(player, slot);
+    assign(player, slot, list[choice].key);
+    openGrimoire(player);
+  });
+}
+
+/** Casting straight from the book: your slotted spells first, then any other you know, by tier. @param {Player} player */
+function openQuickCast(player) {
+  const p = book(player);
+  const slotted = p.slots.map((k) => spellByKey(k)).filter((s) => s !== undefined);
+  const form = new ActionFormData().title("§2Cast a spell now").body("§7The spell is cast where you are looking when the book closes.");
+  for (const spell of slotted) form.button(`${ELEMENT_COLOUR[spell.element] ?? ""}${spell.name}§r\n${tierLabel(spell.tier)}§8 - ${readiness(player, spell)}`, ELEMENT_ICON[spell.element] ?? ICON.book);
+  form.button("§5Another spell...\n§7Choose from all you know", ICON.book);
+  form.button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice < slotted.length) return castKey(player, slotted[choice].key);
+    if (choice === slotted.length) return openTiers(player, "book");
+    openGrimoire(player);
+  });
+}
+
+/** Learning: the spells you can learn right now first, then every tier. @param {Player} player */
 function openLearn(player) {
   const p = book(player);
-  const unknown = SPELLS.filter((s) => !p.spells.includes(s.key));
+  const now = learnableNow(player);
   const form = new ActionFormData()
-    .title("Learn spells")
-    .body(`Your level: §6${p.level}§r   Data Crystals: §b${countItem(player, CRYSTAL)}§r`);
-  for (const spell of unknown) {
-    const locked = p.level < levelForTier(spell.tier);
-    form.button(
-      `${locked ? "§8" : ""}${spell.name} (${tierName(spell.tier)})\n` +
-        (locked ? `Needs level ${levelForTier(spell.tier)}` : `${costForTier(spell.tier)} crystals - ${spell.help}`)
-    );
-  }
-  form.button("Back");
+    .title("§3Learn spells")
+    .body(`§6Level ${p.level}§r   §3Data Crystals ${countItem(player, CRYSTAL)}§r\n` + (now.length > 0 ? "§aYou can learn these right now:" : "§7Nothing you can learn this moment - see what each tier needs."));
+  const shown = now.slice(0, 12);
+  for (const spell of shown) form.button(`${ELEMENT_COLOUR[spell.element] ?? ""}${spell.name}§r\n${tierLabel(spell.tier)}§8 - §3${costForTier(spell.tier)} crystals`, ELEMENT_ICON[spell.element] ?? ICON.crystal);
+  form.button("§3Browse every tier\n§7All spells and what they need", ICON.book);
+  form.button("Back", ICON.back);
   show(form, player, (choice) => {
-    if (choice >= unknown.length) return openGrimoire(player);
-    notify(player, learnSpell(player, unknown[choice].key));
-    openLearn(player);
+    if (choice < shown.length) return openSpell(player, shown[choice].key, () => openLearn(player));
+    if (choice === shown.length) return openTiers(player, "learn");
+    openGrimoire(player);
+  });
+}
+
+/** Finds spells whose name holds the words typed. @param {string} text */
+export function findSpells(text) {
+  const words = text.toLowerCase().split(/\s+/).filter((w) => w.length > 0);
+  if (words.length === 0) return [];
+  return SPELLS.filter((s) => words.every((w) => s.name.toLowerCase().includes(w) || s.element.includes(w) || tierName(s.tier).toLowerCase().includes(w)));
+}
+
+/** @param {Player} player */
+function openSearch(player) {
+  new ModalFormData()
+    .title("§9Find a spell")
+    .textField("Name, element or tier (for example: meteor, holy, god)", "fireball")
+    .show(player)
+    .then((response) => {
+      if (response.canceled || !response.formValues || !player.isValid) return;
+      const found = findSpells(String(response.formValues[0] ?? "")).slice(0, 20);
+      const form = new ActionFormData().title("§9Found").body(found.length > 0 ? `§7${found.length} spell${found.length === 1 ? "" : "s"}:` : "§7No spell by that name.");
+      for (const spell of found) {
+        const block = learnBlock(player, spell);
+        form.button(`${ELEMENT_COLOUR[spell.element] ?? ""}${spell.name}§r\n${tierLabel(spell.tier)}§8 - ${block === "known" ? "§aknown" : block === "" ? "§elearn now" : `§8${block}`}`, ELEMENT_ICON[spell.element] ?? ICON.book);
+      }
+      form.button("Search again", ICON.search);
+      form.button("Back", ICON.back);
+      show(form, player, (choice) => {
+        if (choice < found.length) return openSpell(player, found[choice].key, () => openSearch(player));
+        if (choice === found.length) return openSearch(player);
+        openGrimoire(player);
+      });
+    })
+    .catch((error) => console.warn(`[Overlord] grimoire search failed: ${error}`));
+}
+
+/** A player's saved loadouts, made sane. @param {Player} player */
+function loadoutsOf(player) {
+  const p = book(player);
+  if (!Array.isArray(p.loadouts)) p.loadouts = [];
+  while (p.loadouts.length < LOADOUTS) p.loadouts.push([]);
+  p.loadouts = p.loadouts.slice(0, LOADOUTS).map((l) => (Array.isArray(l) ? l.slice(0, SLOTS).map((k) => (p.spells.includes(k) ? k : "")) : []));
+  return p.loadouts;
+}
+
+/** Saves the four slots as a loadout. @param {Player} player @param {number} n */
+export function saveLoadout(player, n) {
+  const p = book(player);
+  loadoutsOf(player)[n] = p.slots.slice();
+  touch(player);
+}
+
+/** Puts a saved loadout into the four slots. Returns false if it is empty. @param {Player} player @param {number} n */
+export function useLoadout(player, n) {
+  const p = book(player);
+  const set = loadoutsOf(player)[n];
+  if (!set || !set.some((k) => k !== "")) return false;
+  p.slots = Array.from({ length: SLOTS }, (_, i) => set[i] ?? "");
+  p.slot = Math.max(0, p.slots.findIndex((k) => k !== ""));
+  touch(player);
+  refreshHud(player);
+  return true;
+}
+
+/** @param {Player} player */
+function openLoadouts(player) {
+  const sets = loadoutsOf(player);
+  const form = new ActionFormData().title("§6Loadouts").body("§7Keep up to three sets of four spells - one for bosses, one for crowds, one for healing - and swap in a tap.");
+  sets.forEach((set, n) => {
+    const names = set.map((k) => spellByKey(k)?.name).filter((x) => x !== undefined);
+    form.button(`§6Loadout ${n + 1}\n§7${names.length > 0 ? names.join(", ") : "empty"}`, ICON.loadout);
+  });
+  form.button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice >= sets.length) return openGrimoire(player);
+    const n = choice;
+    const filled = sets[n].some((k) => k !== "");
+    const sub = new ActionFormData().title(`§6Loadout ${n + 1}`).body(filled ? `§7${sets[n].map((k) => spellByKey(k)?.name ?? "empty").join("\n")}` : "§7This loadout is empty.");
+    if (filled) sub.button("§aUse this loadout\n§7Puts these spells in your slots", ICON.wand);
+    sub.button("§6Save my slots here\n§7Keeps the four spells you have now", ICON.loadout);
+    sub.button("Back", ICON.back);
+    show(sub, player, (pick) => {
+      const actions = [...(filled ? [() => notify(player, useLoadout(player, n) ? `§6Loadout ${n + 1} ready` : "§7That loadout is empty")] : []), () => {
+        saveLoadout(player, n);
+        notify(player, `§6Your slots are saved as loadout ${n + 1}`);
+      }];
+      if (pick < actions.length) actions[pick]();
+      openLoadouts(player);
+    });
+  });
+}
+
+/** @param {Player} player */
+function openSettings(player) {
+  const form = new ActionFormData().title("§8Settings");
+  form.button(`Spell lighting: ${fx.lightsEnabled() ? "§aon" : "§coff"}\n§7Spells light up their surroundings`, ICON.settings);
+  form.button("Preview the eight elements\n§7Shows each element's effects around you", ICON.book);
+  form.button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice === 0) {
+      fx.setLights(!fx.lightsEnabled());
+      if (!fx.lightsEnabled()) fx.dim(true);
+      notify(player, fx.lightsEnabled() ? "§eSpells now light their surroundings" : "§7Spell lighting is off for this world");
+      openSettings(player);
+    } else if (choice === 1) fx.showcase(player);
+    else openGrimoire(player);
   });
 }
 

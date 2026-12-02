@@ -27,10 +27,10 @@ const TICKS = 20;
 /** @typedef {import("@minecraft/server").Dimension} Dimension */
 
 /** @param {Vector3} a @param {number} [dy] */
-const up = (a, dy = 1) => ({ x: a.x, y: a.y + dy, z: a.z });
+export const up = (a, dy = 1) => ({ x: a.x, y: a.y + dy, z: a.z });
 
 /** @param {Dimension} dimension @param {string} sound @param {Vector3} at @param {number} pitch @param {number} [volume] */
-function sound(dimension, sound, at, pitch, volume = 3) {
+export function sound(dimension, sound, at, pitch, volume = 3) {
   try {
     dimension.playSound(sound, at, { volume, pitch });
   } catch {
@@ -82,7 +82,7 @@ export function isBoss(e) {
 let dealing = false;
 
 /** Harm from the caster, ending the target outright when little would be left. @param {Player} caster @param {Entity} foe @param {number} amount */
-function smite(caster, foe, amount) {
+export function smite(caster, foe, amount) {
   try {
     if (!foe.isValid) return;
     const health = foe.getComponent("minecraft:health");
@@ -108,7 +108,7 @@ export function isDealing() {
 }
 
 /** Players near a point. @param {Dimension} dimension @param {Vector3} at @param {number} radius */
-function playersNear(dimension, at, radius) {
+export function playersNear(dimension, at, radius) {
   try {
     return dimension.getPlayers({ location: at, maxDistance: radius });
   } catch {
@@ -120,7 +120,7 @@ function playersNear(dimension, at, radius) {
  * The name of the spell in great letters for everyone near, and a line for the whole world.
  * @param {Player} caster @param {string} name @param {string} line @param {string} [rank]
  */
-function proclaim(caster, name, line, rank = "God-tier") {
+export function proclaim(caster, name, line, rank = "God-tier") {
   for (const p of playersNear(caster.dimension, caster.location, 72)) {
     try {
       p.onScreenDisplay.setTitle(name, { subtitle: line, fadeInDuration: 6, stayDuration: 50, fadeOutDuration: 20 });
@@ -140,7 +140,7 @@ function proclaim(caster, name, line, rank = "God-tier") {
  * spell is cut short.
  * @param {Player} caster @param {Vector3} at @param {number} seconds @param {number} back @param {number} height
  */
-function cinematic(caster, at, seconds, back, height) {
+export function cinematic(caster, at, seconds, back, height) {
   try {
     const view = caster.getViewDirection();
     const length = Math.hypot(view.x, view.z) || 1;
@@ -159,7 +159,7 @@ function cinematic(caster, at, seconds, back, height) {
 }
 
 /** Summons allies that fight for the caster for a minute, however many it already commands. @param {Player} caster @param {string} type @param {Vector3[]} spots */
-function host(caster, type, spots) {
+export function host(caster, type, spots) {
   /** @type {Entity[]} */
   const allies = [];
   for (const spot of spots) {
@@ -409,7 +409,7 @@ const METEORS = 30;
 const STORM = 120; // ticks over which the meteors fall
 
 /** Where the caster points, up to 48 blocks away; straight ahead if at nothing. @param {Player} caster */
-function aimed(caster) {
+export function aimed(caster) {
   try {
     const hit = caster.getEntitiesFromViewDirection({ maxDistance: 48 })[0];
     if (hit?.entity?.isValid) return { ...hit.entity.location };
