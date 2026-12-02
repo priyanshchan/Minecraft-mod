@@ -527,7 +527,7 @@ def genesis_hammer():
                     col = mix(col, IRON_L, 0.4)
                 if off[0] > 0.3:
                     col = shade(col, 0.82)
-                return col if _hash(x, y, k, seed) > 0.08 else IRON_DD
+                return col if _hash(x, y, k, seed) > 0.04 else IRON_DD
             paint(w, c, fn)
             s0 += lens[k]
     zb = -HZ - 1.0
@@ -656,18 +656,18 @@ def genesis_hammer():
 
     # rune bands: sleeves that are clear but for the runes, burning electric blue
     for i, (y0, n) in enumerate(((7.9, 5), (-9.2, 2))):
-        sl = vbox(w, (-0.66, y0, -0.66), (1, n, 1), BOLT_B, inflate=0.16, glow=True)
+        sl = vbox(w, (-0.84, y0, -0.84), (2, n, 2), BOLT_B, inflate=-0.16, glow=True)
 
         def runes(f, p, q, x, y, i=i):
             if f not in SIDES:
                 return CLEAR
             row = y - 1
             gy = row % 6
-            if 0 <= row and gy < 5 and 0 < x < 4 and rune_at(x - 1, gy, SIDES.index(f) * 2 + i * 3 + row // 6):
+            if 0 <= row and gy < 5 and 2 <= x < 5 and rune_at(x - 2, gy, SIDES.index(f) * 2 + i * 3 + row // 6):
                 return BOLT_P if (row // 6 + i) % 2 == 0 else BOLT_B
             return CLEAR
         paint(w, sl, runes)
-    rb = vbox(w, (-0.66, 3.6, -0.66), (1, 4, 1), BOLT_B, inflate=0.16, glow=True)
+    rb = vbox(w, (-0.84, 3.6, -0.84), (2, 4, 2), BOLT_B, inflate=-0.16, glow=True)
 
     def rb_paint(f, p, q, x, y):
         if f not in SIDES:
@@ -675,7 +675,7 @@ def genesis_hammer():
         if y in (0, 15):
             return BOLT_B
         gy = y - 2 if y < 8 else y - 9
-        if 0 < x < 4 and rune_at(x - 1, gy, SIDES.index(f) + 4 + (y >= 8)):
+        if 2 <= x < 5 and rune_at(x - 2, gy, SIDES.index(f) + 4 + (y >= 8)):
             return BOLT_P
         return CLEAR
     paint(w, rb, rb_paint)
@@ -741,44 +741,46 @@ def genesis_hammer():
 
 # ------------------------------------------------------------------ icon
 def genesis_hammer_icon():
-    """The hammer in the inventory: a long dark haft bound in gold rising to the upper right, the great head of
-    star-iron across it, cracked with lightning round a white-hot heart, a gold band, a broad face on one end and
-    the hooked claw on the other, storm-light orbiting it."""
+    """The hammer in the inventory: a long dark haft bound in gold and leather rising to the upper right, the
+    great head of star-iron across its end with a white-hot heart set in gold and cracks of lightning, two gold
+    bands, the broad striking face at the lower right, the hooked claw at the upper left, a star-shard on top
+    and a ring of storm-light round it."""
     s = Sprite()
-    # the haft, lower-left to upper-right
     s.shaft(1, 14, 8, HAFT_L, HAFT_D)
-    for i, (a, b) in ((1, (LEATHER_L, LEATHER_D)), (2, (GOLD, GOLD_D)), (3, (LEATHER_L, LEATHER_D)),
-                      (5, (BOLT_B, BOLT_V))):
+    for i, a, b in ((1, LEATHER_L, LEATHER_D), (2, GOLD_L, GOLD_D), (3, LEATHER_L, LEATHER_D), (4, LEATHER_L, LEATHER_D),
+                    (6, BOLT_P, BOLT_V), (7, GOLD_L, GOLD_D)):
         s.px(1 + i, 14 - i, a).px(2 + i, 14 - i, b)
-    s.px(0, 15, BOLT_P).px(1, 15, GOLD_D).px(0, 14, GOLD)  # the storm-gem pommel
-    # the head: a block across the haft's end; u runs along the haft, v across it
-    cx, cy = 10.5, 5.5
+    s.px(0, 15, BOLT_P).px(1, 15, GOLD_D).px(0, 14, GOLD).px(1, 14, GOLD_L)  # the storm-gem pommel
+    # the head, in diagonal coordinates: u = x - y runs up the haft, v = x + y across it (claw .. face)
+    U0, V0 = 5, 15
     for y in range(16):
         for x in range(16):
-            dx, dy = x + 0.5 - cx, y + 0.5 - cy
-            u = (dx - dy) / math.sqrt(2)  # along the haft (towards the upper right)
-            v = (dx + dy) / math.sqrt(2)  # across (towards the lower right: the face; upper left: the claw)
+            u, v = x - y, x + y
             col = None
-            if abs(u) <= 2.4 and -3.9 <= v <= 4.2:  # the block
-                col = IRON_M if u > 0.9 else IRON if u > -0.9 else IRON_D
-                if abs(v) < 1.0 and abs(u) < 1.0:
+            if abs(u - U0) <= 2 and 9 <= v <= 20:  # the block of star-iron
+                col = {7: IRON_L, 6: IRON_M, 3: IRON_D}.get(u, IRON)
+                d = abs(u - U0) + abs(v - V0)
+                if d == 0:
                     col = HOT_C
-                elif abs(v) + abs(u) < 2.2:
+                elif d == 2:
                     col = BOLT_B
-                elif abs(v - 2.4) < 0.5:
-                    col = GOLD if u > -0.5 else GOLD_D
-            elif 4.2 < v <= 5.6 and abs(u) <= 3.0:  # the broad striking face
-                col = GOLD_L if u > 1.8 else IRON_L if u > -1.0 else IRON_M
-            elif -6.6 <= v < -3.9 and abs(u + (v + 3.9) * 0.35) <= 1.3 - (-3.9 - v) * 0.35:  # the claw
-                col = IRON_M if v > -5.2 else BOLT_P
+                if v in (11, 19):  # the bands of creation
+                    col = GOLD_L if u >= 6 else GOLD if u >= 4 else GOLD_D
+            elif v in (21, 22) and 2 <= u <= 8:  # the broad striking face
+                col = (GOLD_L if u >= 7 else GOLD if u >= 4 else GOLD_D) if v == 21 else (IRON_L if u >= 5 else IRON_M)
+            elif v == 8 and 3 <= u <= 7:
+                col = GOLD if u >= 5 else GOLD_D
+            elif 3 <= v <= 7:  # the claw, hooking back towards the haft
+                lo, hi = {7: (3, 6), 6: (2, 5), 5: (1, 4), 4: (0, 2), 3: (-1, 0)}[v]
+                if lo <= u <= hi:
+                    col = BOLT_P if v <= 3 else BOLT_B if u == hi and v <= 5 else IRON_M if u == hi else IRON_D
             if col is not None:
                 s.px(x, y, col)
-    for x, y in ((8, 5), (9, 7), (11, 3), (12, 4)):  # cracks of lightning out from the heart
+    for x, y in ((12, 7), (8, 3)):  # lightning cracking out from the heart
         s.px(x, y, BOLT_P)
-    s.px(10, 1, HOT_C)  # the star-shard on top
-    for x, y in ((6, 3), (6, 4), (14, 9), (15, 8), (15, 2)):  # the orbiting storm-light
-        if s.img.getpixel((x, y))[3] == 0:
-            s.px(x, y, BOLT_B)
+    s.px(11, 3, GOLD_L).px(12, 4, GOLD).px(12, 3, HOT_C).px(13, 2, BOLT_P)  # the star-shard in its crown
+    for x, y in ((14, 1), (15, 5), (6, 0)):  # sparks of storm-light
+        s.px(x, y, BOLT_B)
     return s.outline(0.32).img
 
 
