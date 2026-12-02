@@ -1381,10 +1381,23 @@ Every player also receives a **Grimoire** and a **Magic Wand** (recipes: book + 
 gold ingot / stick in a column).
 
 - **Learning:** open the Grimoire to learn spells. Each tier needs a level (tier 1 at level 1, then +6 levels
-  per tier; super-tier at level 70; god-tier at level 80) and Data Crystals (2 per tier; tier 1 is free;
-  super-tier costs 30, god-tier 48). God-tier magic is taught only to those who have conquered the Great Tomb.
+  per tier; super-tier at level 70; god-tier at level 80; the unknown tier at level 100) and Data Crystals (2 per
+  tier; tier 1 is free; super-tier costs 30, god-tier 48, the unknown tier 80). God-tier magic is taught only to
+  those who have conquered the Great Tomb; the unknown tier also needs three god-tier spells known.
 - **Casting:** assign up to four spells to slots. Use the wand to cast the selected one; sneak + use switches
-  slot. The selected spell is shown on the status bar.
+  slot. The selected spell is shown on the status bar. You can also cast any spell you know straight from the
+  Grimoire.
+- **The Grimoire (v11.3):**
+  - The home page shows your level, mana and Data Crystals, and your four slots with each spell's tier, mana and
+    whether it is ready.
+  - **Cast a spell now:** cast your slotted spells, or any other you know, without changing slots.
+  - **Spellbook:** your spells by tier. Each spell has its own page with what it does, its mana and recharge, your
+    mastery and casts to the next level, and buttons to cast it or put it in any slot.
+  - **Learn spells:** the spells you can learn right now come first, then every tier with what each spell still
+    needs (a level, the Great Tomb, more crystals).
+  - **Find a spell:** search by name, element or tier (for example "meteor", "holy" or "god").
+  - **Loadouts:** save your four slots as one of three loadouts (bosses, crowds, healing) and swap in a tap.
+  - **Settings:** spell lighting and the element preview.
 - **Mastery:** every spell gains mastery with use (levels at 10, 30, 70 and 150 casts), +8% power per level.
 - **Elements:** fire ignites, ice slows, lightning briefly stuns, acid poisons, dark withers (but does only a
   quarter damage to undead), and holy deals +50% to undead. Some
@@ -1402,8 +1415,33 @@ gold ingot / stick in a column).
 | 8 | Gravity Maelstrom (drags mobs in), Greater Full Potential, Death, Energy Drain |
 | 9 | Vermilion Nova, Call Greater Thunder, Grasp Heart |
 | 10 | Reality Slash, Time Stop, Meteor Fall, Nuclear Blast, Implosion |
-| Super | Fallen Down, Ia Shub-Niggurath, Sword of Damocles |
-| **God** | **The Goal of All Life Is Death**, **Pantheon**, **Cataclysm** (see below) |
+| Super | Fallen Down, Ia Shub-Niggurath, Sword of Damocles, Black Hole, Wish Upon a Star, Creation, Summon Behemoth, **Sacred Ground**, **Great Tsunami** |
+| **God** | **The Goal of All Life Is Death**, **Pantheon**, **Cataclysm** (see below), Requiem of the Forty-One, Ouroboros, Absolute Zero, **Eclipse**, **Tempest of the Nine Worlds** |
+| **Unknown** | **The Last Day of Yggdrasil**, **Ascension of the Supreme Being** (v11.3, see below) |
+
+#### The highest magic (v11.3)
+
+**Unknown tier**, beyond god-tier, for players at level 100 who have conquered the Great Tomb and know three god-tier
+spells (80 Data Crystals each):
+
+| Spell | What happens |
+| --- | --- |
+| **The Last Day of Yggdrasil** (arcane, 320 mana, 15 min) | The world's servers shut down. A ten-second countdown fills the sky for everyone near, the world greying a little more each second while rings and pillars of static spread over the land. At zero the screen goes black: every lesser monster within 64 blocks is **erased**, and bosses lose seven tenths of their health and are left slowed and weakened. Then the world reboots: you and your allies within 40 blocks are fully healed, made untouchable for 20 seconds, and your mana is restored. |
+| **Ascension of the Supreme Being** (dark, 300 mana, 15 min) | For 45 seconds you are the Overlord: untouchable, with Regeneration III, Strength III and Speed II, and full mana. Every other spell is ready at once, costs no mana, recharges instantly (god-tier spells after 3 seconds) and is cast at its utmost (+80% power). An aura of death drinks the life of every monster within 10 blocks each second and heals you. |
+
+**God-tier:**
+
+| Spell | What happens |
+| --- | --- |
+| **Eclipse** (dark) | A black sun with a corona of flame swallows the light over the place you point at. For twelve seconds it burns every monster within 30 blocks, hotter each second, sets them alight and drags them in; then it collapses on them in a great blast. Your allies fight with Strength II. |
+| **Tempest of the Nine Worlds** (lightning) | A storm out to 36 blocks round you. Every half second for ten seconds, lightning strikes three of your foes and leaps on to the nearest other. It ends in one great bolt on all of them, which leaves them slowed. You gain Speed II. |
+
+**Super-tier:**
+
+| Spell | What happens |
+| --- | --- |
+| **Sacred Ground** (holy) | Consecrates 14 blocks round you for 20 seconds. You and your allies inside are healed and shielded every second; your foes inside burn, the undead and demons twice as hard. |
+| **Great Tsunami** (ice) | A wall of water 12 blocks wide rolls 30 blocks ahead of you. It strikes every monster in its path once, sweeps it away and leaves it slowed. |
 
 #### God-tier magic (v7.6)
 
