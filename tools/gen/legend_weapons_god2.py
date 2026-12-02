@@ -250,7 +250,7 @@ SAME, SAME_D = "#d8dce8", "#a4abc0"
 MSTONE, MSTONE_L, MSTONE_B, MSTONE_V = "#dfe9fb", "#ffffff", "#8fb8ff", "#c6b6ff"
 
 BLADE_Y0 = 4.35  # where the blade's back leaves the habaki (inside it)
-BLADE_Z0 = -1.05  # the back of the blade at its root
+BLADE_Z0 = -0.92  # the back of the blade at its root
 BLADE_L = 20.25  # the length of its back
 BLADE_SORI = 2.5  # how far the curve carries the point back (towards -Z)
 STEP = 1.35  # each piece of the curved blade
@@ -273,11 +273,11 @@ def _width(s):
     L = BLADE_L
     sk = L - 2.6  # the yokote, where the point begins
     if s < 0:
-        return 2.15
+        return 1.85
     if s <= sk:
-        return 2.15 - 0.32 * s / sk
+        return 1.85 - 0.27 * s / sk
     u = min(1.0, (s - sk) / (L - sk))
-    return 1.83 * (1 - u ** 2.1) ** 0.62
+    return 1.58 * (1 - u ** 2.1) ** 0.62
 
 
 def _shinogi(s):
@@ -310,9 +310,13 @@ def _crescent(du, dv, r=0.36, off=(0.13, -0.12)):
     return du * du + dv * dv <= r * r and (du - off[0]) ** 2 + (dv - off[1]) ** 2 > (r * 0.86) ** 2
 
 
-CRYSTALS = [  # (s along the back, size, tilt back from it, tilt aside)
-    (2.0, 1.0, 34, 0), (2.35, 0.7, 62, 18), (1.75, 0.55, 16, -20), (4.5, 0.85, 42, -8), (4.8, 0.5, 66, 14),
-    (7.3, 0.75, 32, 10), (7.6, 0.45, 58, -14), (10.2, 0.6, 44, 0), (12.8, 0.5, 36, -10), (15.1, 0.4, 50, 8),
+CRYSTALS = [  # clusters of ice along the back: (s along it, size, [(tilt back from it, tilt aside, length)])
+    (1.9, 1.0, [(30, 0, 1.0), (58, 22, 0.7), (12, -24, 0.55)]),
+    (4.6, 0.85, [(38, -8, 0.9), (64, 16, 0.55)]),
+    (7.3, 0.75, [(30, 10, 0.85), (56, -18, 0.5), (14, 20, 0.4)]),
+    (10.2, 0.6, [(42, 0, 0.7), (20, -18, 0.4)]),
+    (12.9, 0.5, [(34, -10, 0.6), (58, 14, 0.35)]),
+    (15.3, 0.4, [(46, 6, 0.45)]),
 ]
 
 
@@ -342,28 +346,24 @@ def tsukuyomi_blade():
         if e < 0.12:
             return Glow(MOON_W)
         if abs(e - h) < 0.11:
-            return Glow(ICE_L)
+            return Glow(ICE if e > h else mix(ICE, ICE_L, 0.5))
         if e < h:  # the hardened edge: frosted white, ashi of light running down to the edge, bright nie
             if abs(((s + 0.3) % 0.85) - 0.42) < 0.09 and e > 0.22:
                 return mix(ICE_L, MOON_L, 0.3)
-            if _hash(int(s * 5.7), int(e * 5), 3) > 0.94:
+            if _hash(int(s * 5.7), int(e * 5), 3) > 0.95:
                 return Glow(ICE_W)
-            return mix(MOON_L, MOON_W, 0.5 * (1 - e / h))
-        if e < h + 0.26:  # the blue haze of the hamon
-            return mix(MOON, ICE, 0.45)
+            return mix(MOON_L, MOON_W, 0.6 * (1 - e / h))
+        if e < h + 0.3:  # the blue haze of the hamon
+            return mix(MOON, ICE_D, 0.45 * (1 - (e - h - 0.11) / 0.19))
         # the ji: moon-steel darkening towards the shinogi, with a faint wood-grain hada
         g = math.sin(s * 3.1 + 2.2 * math.sin(d * 4.0 + s * 0.7))
         t = max(0.0, min(1.0, (d - 0.6) / max(0.1, W - h - 0.85)))
         col = shade(mix(MOON_M, MOON, 0.25 + 0.75 * t), 1.0 + 0.04 * g)
         # the crescent moon engraved near the root
-        if _crescent(s - 1.55, d - 1.15, 0.4):
+        if _crescent(s - 1.5, d - 0.85, 0.36):
             return Glow(ICE_W)
-        if _crescent(s - 1.55, d - 1.15, 0.5) or abs(s - 1.55) + abs(d - 1.15) < 0.62 and \
-                _crescent(s - 1.55, d - 1.15, 0.47):
+        if _crescent(s - 1.5, d - 0.85, 0.46):
             return MOON_D
-        for ss, dd in ((2.45, 1.0), (2.75, 1.3), (2.35, 1.45)):  # three stars beside it
-            if abs(s - ss) < 0.1 and abs(d - dd) < 0.1:
-                return Glow(ICE_W)
         return col
 
     def shinogi_paint(f, p, q, x, y):
@@ -412,15 +412,17 @@ def tsukuyomi_blade():
         elif f in ("left", "back"):
             col = shade(col, 0.85)
         return Glow(col)
-    for s0, size, tilt, side in CRYSTALS:
+    for s0, size, shards in CRYSTALS:
         P, dv = spine.at(s0)
         base = math.degrees(math.atan2(-dv[1], dv[0]))
-        seg = 2 if size >= 0.7 else 1
-        limb(w, (0, P[0], P[1] + 0.15), [(base + tilt, 0, side)], seg, 1, -0.1, 0.12 + 0.26 * size, 0.02, ice_col,
-             overlap=0.15)
+        for tilt, side, ln in shards:
+            seg = 2 if ln >= 0.65 else 1
+            r0 = 0.1 + 0.2 * size * (0.6 + 0.4 * ln)
+            limb(w, (0, P[0], P[1] + 0.15), [(base + tilt, 0, side)], seg, 1, -0.5 + 0.3 * (seg == 1) + 0.25 * ln,
+                 r0, 0.02, ice_col, overlap=0.15)
 
     # ---- the habaki: a silver collar round the root of the blade, hatched with fine diagonal lines
-    hb = vbox(w, (-0.4, 4.2, -1.37), (1, 1, 3), SILVER, inflate=-0.1)
+    hb = vbox(w, (-0.55, 4.12, -1.02), (1, 1, 2), SILVER, inflate=0.05)
 
     def habaki(f, p, q, x, y):
         if f == "bottom":
@@ -433,15 +435,15 @@ def tsukuyomi_blade():
         if y == fc.h - 1:
             return SILVER_D
         col = SILVER if (x + y) % 3 else SILVER_D
-        if f in SIDES_X and abs(x - 6) <= 1 and y in (1, 2):
-            return Glow(ICE_W) if (x, y) == (6, 1) else SILVER_L
+        if f in SIDES_X and abs(x - 4) <= 1 and y in (1, 2):
+            return Glow(ICE_W) if (x, y) == (4, 1) else SILVER_L
         return col
     _paint(hb, habaki)
 
     # ---- seppa and the crescent-moon tsuba
     TY0, TH = 3.2, 0.6  # the tsuba's lower face and thickness
     for y0 in (TY0 - 0.2, TY0 + TH):
-        sp = vbox(w, (-0.6, y0, -1.6), (2, 1, 4), SILVER, inflate=-0.4)
+        sp = vbox(w, (-0.6, y0, -1.1), (2, 1, 3), SILVER, inflate=-0.4)
         _paint(sp, lambda f, p, q, x, y: SILVER_L if f == "top" else SILVER_D if f == "bottom" else
                (SILVER if x % 4 else SILVER_D))
 
@@ -523,22 +525,22 @@ def tsukuyomi_blade():
         _paint(ms, moonstone)
 
     # ---- the tsuka: indigo silk wrapped in diamonds over pale same, silver fuchi and kashira
-    tk = vbox(w, (-0.65, -4.5, -0.65), (1, 7, 1), IND, inflate=0.15)
+    tk = vbox(w, (-0.65, -4.5, -0.65), (2, 8, 2), IND, inflate=-0.35)
 
     def tsuka(f, p, q, x, y):
         if f in ("top", "bottom"):
             return IND_D
-        P = 6.0  # texels per diamond
-        v = (y + 1) % P - P / 2 + 0.5
-        u = x - 2
-        dia = abs(u) / 2.6 + abs(v) / (P / 2)
-        # the crossing bands of silk: they twist, lit on one edge
-        if dia < 0.62:
-            return SAME if _hash(x, y, len(f)) > 0.35 else SAME_D  # the same showing through (hishigami)
-        if dia < 0.85:
+        P = 8  # texels per diamond
+        v = (y + 2) % P - 3.5
+        u = x - 3.5
+        dia = abs(u) / 4.0 + abs(v) / 4.0
+        # diamonds of pale same between the crossing bands of silk, which twist and catch the light
+        if dia < 0.6:
+            return SAME if abs(u) + abs(v) > 1.2 or _hash(x, y, len(f)) > 0.5 else SAME_D
+        if dia < 0.74:
             return IND_DD
         side = (u > 0) == (v > 0)
-        col = IND_L if side and dia < 1.15 else IND if side else IND_D
+        col = (IND_L if dia < 0.85 else IND) if side else (IND if dia < 0.85 else IND_D)
         if f in ("left", "back"):
             col = shade(col, 0.85)
         return col
@@ -572,15 +574,15 @@ def tsukuyomi_blade():
     _paint(cap, lambda f, p, q, x, y: SILVER_D if f == "bottom" else SILVER_L if y == 0 else SILVER)
 
     # ---- the tassel: a cord from the kashira, a glowing moon bead, and a fall of pale blue silk
-    a = np.array((0.0, -5.2, 0.05))
-    rx = -160.0
+    a = np.array((0.0, -5.2, -0.05))
+    rx = 155.0
     cc = vbox(w, (a[0] - 0.12, a[1], a[2] - 0.12), (1, 2, 1), IND_L, inflate=-0.38, rotation=(rx, 0, 0),
               pivot=tuple(a))
     _paint(cc, lambda f, p, q, x, y: IND_L if (x + y) % 2 else ICE_D)
     B = a + _rot_matrix(rx, 0, 0) @ np.array((0.0, 1.24, 0.0))
     bead = vbox(w, (B[0] - 0.3, B[1] - 0.45, B[2] - 0.3), (1, 1, 1), MSTONE, inflate=-0.2, glow=True)
     _paint(bead, lambda f, p, q, x, y: MSTONE_L if (x, y) == (1, 1) else MSTONE_B if x > 1 else MSTONE)
-    ts = vbox(w, (B[0] - 0.35, B[1] - 2.15, B[2] - 0.35), (1, 2, 1), ICE, inflate=-0.15, rotation=(-10, 0, 0),
+    ts = vbox(w, (B[0] - 0.35, B[1] - 2.15, B[2] - 0.35), (1, 2, 1), ICE, inflate=-0.15, rotation=(12, 0, 0),
               pivot=tuple(B))
 
     def tassel(f, p, q, x, y):
@@ -601,5 +603,341 @@ def tsukuyomi_blade():
     return w
 
 
-WEAPONS = {"tsukuyomi_blade": tsukuyomi_blade}
+# ------------------------------------------------------------------ Echidna's Lash
+SC_DD, SC_D, SC, SC_M, SC_L = "#0c0711", "#1a0f24", "#2b1839", "#432657", "#6b3f8c"
+BELLY, BELLY_L, BELLY_D = "#3b2b47", "#5d4a6c", "#21172a"
+ACID_D, ACID, ACID_L, ACID_W = "#3aa418", "#7dff3a", "#c2ff78", "#efffd0"
+AGOLD, AGOLD_L, AGOLD_D, AGOLD_DD = "#c39a38", "#efd27a", "#7a5a18", "#3c2a08"
+EMER, EMER_L, EMER_D = "#1bc46c", "#8affc0", "#0a5c32"
+FANG, FANG_D = "#f1ead2", "#b8ae90"
+SPINE, SPINE_L = "#24182c", "#55406a"
+
+
+def _euler(m):
+    """The Bedrock rotation (rx, ry, rz) whose matrix (_rot_matrix) is m."""
+    ay = -math.asin(max(-1.0, min(1.0, m[2, 0])))
+    ax = math.atan2(m[2, 1], m[2, 2])
+    az = math.atan2(m[1, 0], m[0, 0])
+    return (round(-math.degrees(ax), 4), round(math.degrees(ay), 4), round(-math.degrees(az), 4))
+
+
+def _frame(t, n):
+    """A rotation whose local +Y runs along t and local +Z towards n (made square to t)."""
+    t = np.asarray(t, float) / np.linalg.norm(t)
+    n = np.asarray(n, float) - np.dot(n, t) * t
+    n /= np.linalg.norm(n)
+    b = np.cross(t, n)
+    return np.column_stack((b, t, n))
+
+
+def _axis_rot(axis, deg):
+    a = np.asarray(axis, float) / np.linalg.norm(axis)
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    x, y, z = a
+    return np.array([[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s],
+                     [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s],
+                     [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
+
+
+def fbox(w, origin, m, lo, size, color, inflate=0.0, glow=False):
+    """A box in a local frame: origin and rotation m (columns: the local axes in the weapon frame), its
+    visible low corner at lo in that frame."""
+    o = np.asarray(origin, float)
+    rot = _euler(m)
+    if max(abs(v) for v in rot) < 1e-3:
+        rot = None
+    return vbox(w, tuple(o + np.asarray(lo, float)), size, color, inflate=inflate, glow=glow, rotation=rot,
+                pivot=tuple(float(v) for v in o) if rot else None)
+
+
+def _scale_px(x, y, ox=0.0, oy=0.0, seam=None):
+    """Overlapping serpent scales on a face, their free edges pointing down the face (towards the handle):
+    rimmed dark, lit at the top, a violet sheen; the gaps between them are the seams (`seam` colours them)."""
+    X, Y = x + 0.5 + ox, y + 0.5 + oy
+    r = math.floor(Y / 3.0)
+    off = 2.0 * (r % 2)
+    cx = math.floor((X - off) / 4.0) * 4.0 + off + 2.0
+    dx, dy = (X - cx) / 2.0, (Y - r * 3.0) / 3.0
+    if dy > 0.45 and dx * dx + ((dy - 0.45) / 0.55) ** 2 > 0.92:
+        return seam if seam is not None else SC_DD
+    if dy < 0.3:
+        return SC_L if dx < 0 else SC_M
+    if dy < 0.65:
+        return SC_M if dx < -0.3 else SC
+    return SC_D
+
+
+def echidna_lash():
+    """Echidna's Lash, Whip of the Venom Queen (god-tier)."""
+    w = GlowWeapon("echidna_lash", "whip")
+
+    # ---- the handle's core: black scale bound in antique gold, y -3.6 .. 3.6
+    core = vbox(w, (-0.6, -3.6, -0.6), (2, 8, 2), SC, inflate=-0.4)
+    _paint(core, lambda f, p, q, x, y: (_scale_px(x, y, 0, 1) if f in SIDES else SC_D))
+    for y0 in (-3.75, 3.05):
+        band = vbox(w, (-0.75, y0, -0.75), (2, 1, 2), AGOLD, inflate=-0.25)
+
+        def band_paint(f, p, q, x, y):
+            if f in ("top", "bottom"):
+                return AGOLD_L if f == "top" else AGOLD_DD
+            col = AGOLD_L if y == 0 else AGOLD if y == 1 else AGOLD_D
+            if y == 1 and x % 3 == 1:
+                return Glow(EMER) if x % 6 == 1 else AGOLD_DD
+            return col
+        _paint(band, band_paint)
+
+    # ---- the coiled snake wound up the handle: from its head at the pommel, round and round to its tail
+    R, Y0, Y1, TURNS = 0.82, -3.1, 2.75, 2.2
+    nseg = 19
+    hel = []
+    for i in range(nseg + 1):
+        u = i / nseg
+        ang = 2 * math.pi * TURNS * u + 0.6
+        hel.append(np.array((R * math.cos(ang), Y0 + (Y1 - Y0) * u, R * math.sin(ang))))
+    for i in range(nseg):
+        a, b = hel[i], hel[i + 1]
+        mid = (a + b) / 2
+        out = np.array((mid[0], 0.0, mid[2]))
+        m = _frame(b - a, out)
+        sec = 0.66 - 0.18 * (i / nseg)
+        L = float(np.linalg.norm(b - a)) + 0.12
+        n = 2
+        inf = (sec - n) / 2
+        hl = L - sec  # extra length beyond a cube, made up by a second box
+        c = fbox(w, mid, m, (-sec / 2, -L / 2, -sec / 2), (n, n, n), SC, inflate=inf)
+        c2 = fbox(w, mid, m, (-sec / 2, L / 2 - sec, -sec / 2), (n, n, n), SC, inflate=inf) if hl > 0.05 else None
+
+        def coil_paint(f, p, q, x, y, i=i):
+            if f == "back":  # its back, turned outwards: a row of large dorsal scales, a seam glowing down it
+                if x in (3, 4):
+                    return Glow(ACID) if (y + i) % 4 else Glow(ACID_L)
+                return _scale_px(x, y, 1, i * 2)
+            if f in SIDES_X:
+                return _scale_px(x, y, 0, i * 2) if y % 8 != 7 else Glow(ACID_D)
+            if f == "front":
+                return BELLY_L if y % 3 else BELLY_D
+            return SC_D
+        _paint(c, coil_paint)
+        if c2 is not None:
+            _paint(c2, coil_paint)
+
+    # ---- the pommel: the snake's head, turned down past the gold band, emerald-eyed
+    top = hel[0]
+    neck_end = np.array((0.0, -4.15, 0.0))
+    m = _frame(neck_end - top, (0, 0, -1))
+    mid = (top + neck_end) / 2
+    L = float(np.linalg.norm(neck_end - top)) + 0.2
+    nk = fbox(w, mid, m, (-0.33, -L / 2, -0.33), (1, 1, 1), SC, inflate=-0.17)
+    _paint(nk, lambda f, p, q, x, y: _scale_px(x, y) if f != "front" else BELLY)
+    hm = _frame((0, -1, -0.15), (0, 0.2, -1))  # the head: snout down, its crown towards -Z
+    ho = neck_end
+    skull = fbox(w, ho, hm, (-0.6, -1.2, -0.45), (2, 2, 2), SC, inflate=-0.4)
+
+    def skull_paint(f, p, q, x, y):
+        if f in SIDES_X:  # the cheeks, the emerald eye at the top
+            if 1 <= y <= 3 and 2 <= x <= 4:
+                e = [".EE", "EWE", ".Ed"][y - 1][x - 2]
+                if e != ".":
+                    return Glow({"E": EMER, "W": EMER_L, "d": EMER_D}[e])
+            if y <= 1:
+                return AGOLD if y == 0 else AGOLD_D  # a gold brow
+            return _scale_px(x, y, 1, 0)
+        if f == "back":  # under the jaw
+            return BELLY_L if y % 2 else BELLY
+        if f == "front":  # the crown: a gold diadem over large plates
+            if y < 2:
+                return AGOLD_L if y == 0 else AGOLD
+            return SC_L if (x // 2 + y // 2) % 2 else SC_M
+        return SC_D
+    _paint(skull, skull_paint)
+    snout = fbox(w, ho, hm, (-0.42, -1.95, -0.32), (1, 1, 1), SC, inflate=-0.08)
+
+    def snout_paint(f, p, q, x, y):
+        if f == "bottom":  # the tip of the snout, two nostrils
+            return SC_DD if x in (0, 3) or y in (0,) else SC_M
+        if f in SIDES_X:
+            if y == 3:
+                return FANG if x % 2 else SC_DD  # the closed mouth's line of teeth
+            return _scale_px(x, y, 2, 1)
+        if f == "front":
+            return SC_L if y < 2 else SC_M
+        return BELLY
+    _paint(snout, snout_paint)
+    for sx in (-1, 1):  # fangs at the corners of the mouth, and little gold horns over the eyes
+        limb(w, ho + hm @ np.array((0.3 * sx, -1.85, 0.32)), [_euler(hm @ _axis_rot((1, 0, 0), 10))], 1, 1, -0.3,
+             0.12, 0.02, lambda f, u, x, y: FANG if f in ("right", "front") else FANG_D, overlap=0.0)
+        limb(w, ho + hm @ np.array((0.42 * sx, -0.35, -0.4)),
+             [_euler(hm @ _axis_rot((1, 0, 0), 150) @ _axis_rot((0, 0, 1), -25 * sx))], 1, 1, -0.2, 0.2, 0.03,
+             lambda f, u, x, y: _ramp([(0, AGOLD_D), (0.6, AGOLD), (1, AGOLD_L)], u), overlap=0.0)
+
+    # ---- the lash: serpent vertebrae shrinking as it coils over, acid light burning between them
+    N = 22
+    secs = [0.98 - 0.6 * (i / (N - 1)) ** 0.9 for i in range(N)]
+    gaps = [0.06 + 0.22 * s for s in secs]
+    S = sum(secs) + sum(gaps)
+    p = np.array((0.0, 3.55, 0.0))
+    pts, frames = [], []
+    s_acc = 0.0
+
+    def tangent(s):
+        th = math.radians(212.0 * (s / S) ** 1.45)
+        sway = 0.22 * math.cos(math.pi * s / S * 1.3)
+        return np.array((sway, math.cos(th), -math.sin(th)))
+
+    def outer(s):
+        th = math.radians(212.0 * (s / S) ** 1.45)
+        return np.array((0.0, math.sin(th), math.cos(th)))
+
+    def advance(p, s, ds, k=6):
+        for j in range(k):
+            t = tangent(s + ds * (j + 0.5) / k)
+            p = p + t / np.linalg.norm(t) * ds / k
+        return p
+    for i in range(N):
+        g = gaps[i]
+        a = advance(p, s_acc, g)  # the gap before this vertebra
+        s0 = s_acc + g
+        b = advance(a, s0, secs[i])
+        sm = s0 + secs[i] / 2
+        pts.append((p, a, b, s_acc, s0))
+        frames.append(_frame(b - a, outer(sm)))
+        p, s_acc = b, s0 + secs[i]
+    tip_pos, tip_s = p, s_acc
+
+    for i in range(N):
+        gp, a, b, sg, s0 = pts[i]
+        m = frames[i]
+        sec = secs[i]
+        inf = (sec - 2) / 2
+        mid = (a + b) / 2
+        v = fbox(w, mid, m, (-sec / 2, -sec / 2, -sec / 2), (2, 2, 2), SC, inflate=inf)
+
+        def vert_paint(f, P, q, x, y, i=i):
+            if f in SIDES_X:  # the flanks: scales, an acid seam zig-zagging along between their rows
+                zz = 3 + (1 if (x // 2) % 2 else 0)
+                if y == zz:
+                    return Glow(ACID if x % 3 else ACID_L)
+                return _scale_px(x, y, i * 2, 1)
+            if f == "back":  # the dorsal ridge
+                if x in (3, 4):
+                    return SC_L if y < 4 else SC_M
+                return _scale_px(x, y, i, 0)
+            if f == "front":  # belly plates
+                if y in (0, 4):
+                    return Glow(ACID_D)
+                return BELLY_L if y in (1, 5) else BELLY
+            # the vertebra's ends, seen in the gaps: bone ringed with acid light
+            r = max(abs(x - 3.5), abs(y - 3.5))
+            return Glow(ACID_L) if r < 1.5 else Glow(ACID) if r < 2.5 else SC_D
+        _paint(v, vert_paint)
+        # the joint: a knot of acid light bridging the gap before this vertebra
+        jm = frames[i - 1] if i else _frame((0, 1, 0), (0, 0, 1))
+        jc = (gp + a) / 2
+        js = max(0.3, 0.62 * sec)
+        jn = fbox(w, jc, jm, (-js / 2, -js / 2, -js / 2), (1, 1, 1), ACID, inflate=(js - 1) / 2, glow=True)
+        _paint(jn, lambda f, P, q, x, y: ACID_W if (x in (1, 2) and y in (1, 2)) else ACID_L if (x + y) % 2 else ACID)
+        # dorsal spines raked back towards the handle, venom-tipped; small barbs on the flanks of every other
+        if i < N - 3:
+            ln = 0.55 + 0.75 * sec
+            spm = m @ _axis_rot((1, 0, 0), 118)  # out of the back, leaning back down the lash
+            base = mid + m @ np.array((0.0, 0.0, sec / 2 - 0.08))
+            seg = 2 if ln > 1.0 else 1
+            limb(w, base, [_euler(spm)], seg, 1, (ln - seg) / 2, 0.08 + 0.2 * sec, 0.02,
+                 lambda f, u, x, y: Glow(ACID_L) if u > 0.82 else
+                 (_ramp([(0, SPINE), (0.6, SPINE_L), (0.82, ACID_D)], u) if f in ("right", "front") else SPINE),
+                 overlap=0.0)
+        if i % 2 == 0 and 2 <= i < N - 4:
+            for sx in (-1, 1):
+                bm = m @ _axis_rot((0, 0, 1), -112 * sx)
+                limb(w, mid + m @ np.array((sx * (sec / 2 - 0.05), 0.0, 0.0)), [_euler(bm)], 1, 1,
+                     -0.5 + 0.25 * sec, 0.06 + 0.12 * sec, 0.02,
+                     lambda f, u, x, y: Glow(ACID) if u > 0.8 else SPINE_L if f in ("right", "front") else SPINE,
+                     overlap=0.0)
+
+    # ---- the serpent's head at the tip: jaws open, fangs bared, venom dripping
+    tm = _frame(tangent(tip_s), outer(tip_s))  # +Y forward along the snout, +Z its crown
+    ho = tip_pos
+    cran = fbox(w, ho, tm, (-0.75, -0.1, -0.55), (2, 2, 2), SC, inflate=-0.25)
+
+    def cran_paint(f, P, q, x, y):
+        if f in SIDES_X:
+            # an acid-yellow slit eye under a heavy brow, a gold scale beneath it
+            if 1 <= y <= 3 and 3 <= x <= 5:
+                e = ["LAA", "AWd", "AAd"][y - 1][x - 3] if f == "left" else ["AAL", "dWA", "dAA"][y - 1][x - 3]
+                return Glow({"L": ACID_W, "A": ACID, "W": "#f6ff9a", "d": SC_DD}[e])
+            if y == 0:
+                return SC_L
+            return _scale_px(x, y, 1, 2)
+        if f == "back":  # the crown: big plates, a gold diadem across the brow
+            if y in (1, 2):
+                return AGOLD_L if y == 1 else AGOLD
+            return SC_L if (x // 2 + y // 2) % 2 else SC_M
+        if f == "front":  # the throat
+            return BELLY_L if y % 2 else BELLY
+        if f == "top":  # the back of the snout, seen past the upper jaw
+            return SC_M
+        return SC_D
+    _paint(cran, cran_paint)
+    # the upper jaw, tipped up a little, and the lower dropped open
+    uj = fbox(w, ho + tm @ np.array((0, 1.35, 0.05)), tm @ _axis_rot((1, 0, 0), -12), (-0.55, -0.1, -0.15),
+              (1, 2, 1), SC, inflate=0.05)
+
+    def ujaw(f, P, q, x, y):
+        if f == "front":  # the roof of the mouth, glowing with venom
+            return Glow(ACID_D) if y > 1 else SC_DD
+        if f in SIDES_X:
+            if x == 0:
+                return FANG if y % 2 else SC_DD  # a row of small teeth
+            return _scale_px(x, y, 2, 0) if x > 1 else SC_M
+        if f == "back":
+            return SC_L if x in (1, 2) else SC_M
+        if f == "top":
+            return SC_DD if x in (1, 2) and y in (1, 2) else SC_M  # nostrils
+        return SC_D
+    _paint(uj, ujaw)
+    lj = fbox(w, ho + tm @ np.array((0, 1.25, -0.4)), tm @ _axis_rot((1, 0, 0), 32), (-0.5, -0.1, -0.25),
+              (1, 2, 1), SC, inflate=-0.05)
+
+    def ljaw(f, P, q, x, y):
+        if f == "back":  # the tongue-bed, all venom
+            return Glow(ACID_L) if (x + y) % 3 else Glow(ACID)
+        if f in SIDES_X:
+            return FANG if x == 3 and y % 2 == 0 else BELLY if x < 2 else SC
+        if f == "front":
+            return BELLY_L if y % 2 else BELLY
+        return SC_M
+    _paint(lj, ljaw)
+    # a forked tongue flicking out between the jaws
+    for sx in (-1, 1):
+        limb(w, ho + tm @ np.array((0.0, 2.2, -0.3)), [_euler(tm @ _axis_rot((1, 0, 0), 20) @ _axis_rot((0, 0, 1), -14 * sx))],
+             1, 1, -0.35, 0.08, 0.02, lambda f, u, x, y: "#c0305a" if u < 0.7 else "#ff6f9a", overlap=0.0)
+    # fangs: two long ones from the upper jaw, two short from the lower, all dripping
+    drops = []
+    for sx in (-1, 1):
+        root = ho + tm @ np.array((0.33 * sx, 2.25, -0.1))
+        fm = tm @ _axis_rot((1, 0, 0), -150)
+        end = limb(w, root, [_euler(fm)], 1, 1, 0.0, 0.17, 0.02,
+                   lambda f, u, x, y: Glow(ACID_L) if u > 0.85 else _ramp([(0, FANG), (1, "#fffbe8")], u)
+                   if f in ("right", "front") else FANG_D, overlap=0.0)
+        drops.append(end)
+        limb(w, ho + tm @ np.array((0.3 * sx, 2.05, -0.62)), [_euler(tm @ _axis_rot((1, 0, 0), 62))], 1, 1, -0.3,
+             0.12, 0.02, lambda f, u, x, y: FANG if f in ("right", "front") else FANG_D, overlap=0.0)
+    # the hood: a crown of spines fanning back from the skull
+    for k, (ang, side) in enumerate(((150, 0), (140, 30), (140, -30), (125, 52), (125, -52))):
+        hm2 = tm @ _axis_rot((1, 0, 0), ang) @ _axis_rot((0, 0, 1), side)
+        limb(w, ho + tm @ np.array((0.0, 0.1, 0.3)), [_euler(hm2)], 1, 1, -0.15 if k == 0 else -0.25,
+             0.2 if k == 0 else 0.15, 0.02,
+             lambda f, u, x, y: Glow(ACID_L) if u > 0.85 else _ramp([(0, SC), (0.5, SC_L), (0.85, AGOLD)], u),
+             overlap=0.0)
+    # the venom: drops hanging from the fangs, falling
+    for k, d in enumerate(drops):
+        for j, (dy, sz) in enumerate(((-0.25, 0.3), (-0.85, 0.22))):
+            c = vbox(w, (d[0] - sz / 2, d[1] + dy - sz / 2 - 0.1 * k, d[2] - sz / 2), (1, 1, 1), ACID,
+                     inflate=(sz - 1) / 2, glow=True)
+            _paint(c, lambda f, P, q, x, y: ACID_W if (x, y) == (1, 1) else ACID_L if y < 2 else ACID)
+    w.tip = tuple(round(float(v), 3) for v in ho + tm @ np.array((0.0, 2.1, -0.2)))
+    return w
+
+
+WEAPONS = {"tsukuyomi_blade": tsukuyomi_blade, "echidna_lash": echidna_lash}
 ICONS = {}

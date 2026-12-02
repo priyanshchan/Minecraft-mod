@@ -241,7 +241,7 @@ def _ray_col(f, u, x, y):
     return col
 
 
-def _marble(p, x, y, seed=0):
+def _marble(p, x, y, seed=0, gold=True):
     """White marble: soft clouding, grey-blue veins and the odd thread of gold, all running on in 3D."""
     cl = 0.5 + 0.5 * math.sin(p[1] * 0.9 + p[2] * 1.3 + p[0] * 0.7)
     col = mix(MARBLE_L, MARBLE, cl)
@@ -249,8 +249,8 @@ def _marble(p, x, y, seed=0):
     if abs(n) < 0.16:
         col = mix(col, VEIN, 0.55 - abs(n) * 2)
     b = math.sin(p[1] * 1.2 - p[0] * 2.2 + 1.3 * math.sin(p[2] * 1.7 - p[1] * 0.6) + 0.7)
-    if abs(b) < 0.09:
-        col = GOLD if abs(b) < 0.045 else mix(col, GOLD_L, 0.5)
+    if gold and abs(b) < 0.035:
+        col = mix(col, GOLD, 0.75)
     if _hash(x, y, seed) > 0.92:
         col = shade(col, 0.97)
     return col
@@ -267,8 +267,7 @@ def _face_axes(p):
 
 def _window(v):
     """The half width of a pointed window at height v from the head's centre."""
-    t = max(0.0, 1 - (v / 1.12) ** 2)
-    return 0.82 * t ** 0.75
+    return max(0.0, 0.72 * (1 - (v / 1.4) ** 2))
 
 
 # ------------------------------------------------------------------ the wing
@@ -316,33 +315,31 @@ class Wing:
         if part == "arm":
             return GOLD_L if s < 0.05 else GOLD
         if part == "covert":
-            # two rows of small rounded feathers, each row offset half a feather, rimmed with shadow below
+            # two rows of small rounded feathers washed with gold, each row offset half a feather
             row_h = self.cov / 2
             j = int((s - self.arm) / row_h)
-            n = self.nf * 1.7
+            n = self.nf * 1.6
             xc = (t * n + 0.5 * j) % 1.0
             sc = ((s - self.arm) - j * row_h) / row_h
-            edge = 0.58 + 0.42 * math.sqrt(max(0.0, 1 - (2 * xc - 1) ** 2))
+            edge = 0.55 + 0.45 * math.sqrt(max(0.0, 1 - (2 * xc - 1) ** 2))
             if sc > edge:
-                return WHITE_D if j == 0 else WHITE_M
-            if sc > edge - 0.22:
-                return WHITE_M
+                return GOLD_M if j == 0 else WHITE_D
+            if sc > edge - 0.25:
+                return GOLD_L if j == 0 else WHITE_M
             if xc < 0.3:
                 return WHITE_L
-            return WHITE if j == 0 else mix(WHITE, SILK_L, 0.4)
-        # the flight feathers: lit on the left edge, shadowed under the next feather, a quill down the middle
+            return GOLD_LL if j == 0 else WHITE
+        # the flight feathers: lit on the left edge, shadowed under the next feather, a gold quill down the middle
         cool = min(1.0, max(0.0, (s - self.arm - self.cov) / 4.0))
-        col = mix(WHITE, mix(WHITE, SILK, 0.5), cool)
-        if x > 0.8:
-            col = WHITE_D
-        elif x < 0.22:
+        col = mix(WHITE_L, WHITE_M, cool)
+        if x > 0.78:
+            col = WHITE_D if x > 0.9 else mix(col, WHITE_D, 0.5)
+        elif x < 0.2:
             col = WHITE_L
-        elif abs(x - 0.5) < 0.12 and left > 0.35:
-            col = QUILL if k % 2 == 0 else mix(QUILL, WHITE, 0.4)
-        elif (xi + yi + k) % 3 == 0:
-            col = shade(col, 0.96)  # barbs
-        if left < 0.28:
-            col = mix(col, SILK_M, 0.55) if x > 0.15 else mix(col, SILK, 0.4)  # the feather's tip
+        elif abs(x - 0.45) < 0.1 and left > 0.3:
+            col = GOLD_L if k % 2 == 0 else QUILL
+        if left < 0.26:
+            col = SILK_D if x > 0.6 else SILK_M  # the feather's tip, shadowed blue
         return col
 
 
@@ -371,7 +368,7 @@ def seraphim_judgement():
         if f not in SIDES:
             return GOLD_M
         th = math.atan2(p[0], p[2]) / (2 * math.pi)
-        col = _marble(p, x, y, 3)
+        col = _marble(p, x, y, 3, gold=False)
         col = mix(col, WHITE_M, 0.25) if f in ("left", "back") else col
         # gold filigree: a fine double helix with little curls budding off it
         for k in (0.0, 0.5):
@@ -466,50 +463,64 @@ def seraphim_judgement():
             limb(w, start, [_dir_rot(d)], 1, 1, -0.2, 0.28, 0.03, _ray_col, overlap=0.0)
 
     # ================================================================ the head: a crowned sphere of marble
+    # Four hexagonal tiers, each a little narrower and taller than the last, round off into a sphere: a gold
+    # belt at the equator, marble above and below. Six pointed windows pierce the belt and the tier behind it;
+    # inside, the tiers are cut away so the windows look straight onto the sun-core.
+    TIERS = (  # box w, h, a, inflate -> inradius, half height
+        (6, 1, 4, -0.2),   # 2.8, 0.3: the gold belt
+        (5, 3, 3, 0.0),    # 2.5, 1.5
+        (4, 4, 2, 0.1),    # 2.1, 2.1
+        (3, 5, 2, -0.1),   # 1.4, 2.4
+    )
+
     def shell_paint(tier):
         def fn(f, p, q, x, y):
             v = p[1] - YC
+            av = abs(v)
             r = math.hypot(p[0], p[2])
             if f in ("top", "bottom"):
                 if tier == 0:
+                    _c, s0 = _face_axes(p)
+                    if r < 2.48 or abs(s0) < _window(0.0) + 0.05:
+                        return CLEAR  # inside the tier above, or open over the window
                     return GOLD_L if f == "top" else GOLD_D
-                if tier == 1 and r > 1.95:
-                    return GOLD if f == "top" else GOLD_M
-                col = _marble(p, x, y, 10 + tier)
-                return col if f == "top" else shade(col, 0.82)
-            if tier == 0:  # the equator: pointed windows onto the sun-core, rimmed in gold, banded in gold
-                c, s = _face_axes(p)
-                if abs(v) > 1.0:
-                    if abs(v) > 1.15:
-                        return GOLD_LL if v > 0 else GOLD_M
-                    return GOLD_D if v > 0 else GOLD
-                hw = _window(v)
-                if abs(s) < hw:
+                col = _marble(p, x, y, 10 + tier, gold=False)
+                if tier in (1, 2) and r > (2.35 if tier == 1 else 1.9):
+                    col = GOLD if f == "top" else GOLD_M  # a gold rim round each step
+                return col if f == "top" else shade(col, 0.8)
+            c, s = _face_axes(p)
+            win = av < 1.35 and abs(s) < _window(v)
+            rim = av < 1.5 and abs(s) < _window(v * 0.9) + 0.28
+            if tier == 0:  # the gold belt
+                if win:
                     return CLEAR
-                if abs(s) < hw + 0.3:
-                    return Lit(GOLD_LL) if abs(s) < hw + 0.15 else Lit(GOLD_L)
-                if abs(s) > 1.38:
-                    return GOLD_M  # the seams where the wings rise
-                col = _marble(p, x, y, 10)
-                # a small engraved sun beside each window
-                return col
+                if rim:
+                    return Lit(GOLD_LL) if abs(s) < _window(v * 0.9) + 0.14 else Lit(GOLD_L)
+                if y == 0:
+                    return GOLD_LL
+                return GOLD_M if (x % 4 == 0) else GOLD
             if tier == 1:
-                if abs(v) < 1.2:
-                    return CLEAR  # hidden behind the equator, cut away so the windows see through to the core
-                c, s = _face_axes(p)
-                av = abs(v)
-                if 1.45 < av < 1.75 and abs(s) < 0.9 and (x % 3 == 1):
-                    return Lit(GOLD_L) if abs(s) < 0.25 else GOLD  # a row of gold studs
-                if av < 1.42:
+                if av < 0.25:
+                    return CLEAR  # behind the belt
+                if win:
+                    return CLEAR
+                if rim:
+                    return Lit(GOLD_LL) if abs(s) < _window(v * 0.9) + 0.14 else Lit(GOLD_L)
+                if abs(s) > 1.25:
                     return GOLD_M
                 return _marble(p, x, y, 11)
-            # tier 2: the cap and the base of the sphere
-            if abs(v) > 2.55:
-                return GOLD if v < 0 else _marble(p, x, y, 12)
-            return _marble(p, x, y, 12)
+            if tier == 2:
+                if av < 1.45:
+                    return CLEAR  # inside: only ever seen through the windows
+                if 1.62 < av < 1.9 and abs(s) < 0.95 and x % 3 == 1:
+                    return Lit(GOLD_L) if abs(s) < 0.25 else GOLD  # a row of gold studs
+                return _marble(p, x, y, 12)
+            if v < -2.15:
+                return GOLD if v > -2.3 else GOLD_M
+            return _marble(p, x, y, 13)
         return fn
 
-    for tier, (bw, bh, ba, inf) in enumerate(((6, 3, 4, -0.2), (5, 5, 3, -0.3), (3, 6, 2, -0.1))):
+    for tier, (bw, bh, ba, inf) in enumerate(TIERS):
         for ang in HEX:
             c = w.box(-bw / 2, YC - bh / 2, -ba / 2, bw, bh, ba, MARBLE, inflate=inf, noise=0,
                       rotation=(0, ang, 0) if ang else None, pivot=(0, YC, 0) if ang else None)
@@ -525,11 +536,10 @@ def seraphim_judgement():
                 return SUN_O
             _c, s = _face_axes(p)
             v = p[1] - YC
-            d = math.hypot(s / 0.9, v / 1.15)
+            d = math.hypot(s / 0.75, v / 1.4)
             ang_ = math.atan2(v, s)
-            flare = 0.12 * math.cos(ang_ * 8)
-            return _ramp([(0.0, SUN_W), (0.3, SUN_C), (0.55, SUN_L), (0.8, SUN), (1.05, SUN_O), (1.4, SUN_R)],
-                         d - flare)
+            flare = 0.14 * math.cos(ang_ * 6)
+            return _ramp([(0.0, SUN_C), (0.15, SUN_L), (0.4, SUN), (0.7, SUN_O), (1.0, SUN_R)], d - flare)
         _paint(w, c, core)
 
     # ---- the six folded wings: flanges rising at the hexagon's corners
@@ -538,7 +548,7 @@ def seraphim_judgement():
             return -0.35 + (r - 3.9) * 1.2
         return -0.35 - 3.45 * ((3.9 - r) / 2.75) ** 0.85
 
-    flange = Wing(S=(1.25, 2.75), Wr=(4.25, 3.75), D=(-0.06, -1), nf=5, tip=flange_tip, coverts=1.2, arm=0.3)
+    flange = Wing(S=(1.25, 2.75), Wr=(4.25, 3.75), D=(-0.06, -1), nf=4, tip=flange_tip, coverts=1.2, arm=0.3)
     for i in range(6):
         ang = i * 60
         rot = (0, ang, 0) if ang else None
@@ -551,10 +561,10 @@ def seraphim_judgement():
         # the gold arm along the leading edge, a spur rising from the wrist and a sun gem set in it
         m = _rot_matrix(0, ang, 0)
         P = lambda r, v: tuple(m @ np.array((0.0, v, r)) + np.array((0.0, YC, 0.0)))
-        arm = seg(w, P(1.1, 2.72), P(4.3, 3.78), 1, GOLD, inflate=-0.2, extra=0.1)
+        arm = seg(w, P(1.1, 2.72), P(4.2, 3.74), 1, GOLD, inflate=-0.29, extra=0.1)
         _paint(w, arm, lambda f, p, q, x, y: _gold(f, x, y, i))
         d = m @ np.array((0.0, 0.8, 0.6))
-        limb(w, P(4.15, 3.7), [_dir_rot(tuple(d / np.linalg.norm(d)))], 1, 1, -0.15, 0.32, 0.03, _gold_col,
+        limb(w, P(4.1, 3.68), [_dir_rot(tuple(d / np.linalg.norm(d)))], 1, 1, -0.2, 0.26, 0.03, _gold_col,
              overlap=0.0)
         g = P(4.1, 3.62)
         gem = w.box(g[0] - 0.5, g[1] - 0.5, g[2] - 0.5, 1, 1, 1, SUN, glow=True, inflate=-0.27, noise=0,
@@ -587,27 +597,25 @@ def seraphim_judgement():
         a = math.radians(30 + 60 * k)
         d = np.array((math.sin(a) * 0.3, 1.0, math.cos(a) * 0.3))
         d /= np.linalg.norm(d)
-        limb(w, (math.sin(a) * 1.5, YC + 3.45, math.cos(a) * 1.5), [_dir_rot(tuple(d))], 2, 1, -0.2, 0.3, 0.03,
+        limb(w, (math.sin(a) * 1.5, YC + 3.45, math.cos(a) * 1.5), [_dir_rot(tuple(d))], 2, 1, -0.28, 0.22, 0.03,
              _gold_col, overlap=0.0)
 
     # ---- the spire, a small sun at its head and a point of gold above
     stem = seg(w, (0, YC + 2.7, 0), (0, YC + 4.4, 0), 1, GOLD, inflate=-0.22)
     _paint(w, stem, lambda f, p, q, x, y: GOLD_LL if (f in SIDES and y % 4 == 0) else _gold(f, x, y, 9))
     SY = YC + 5.0
-    for rot, inf in (((0, 0, 0), -0.25), ((0, 45, 0), -0.35), ((45, 0, 0), -0.35), ((0, 0, 45), -0.35)):
+    for rot, inf in (((0, 0, 0), -0.22), ((0, 45, 0), -0.3)):
         orb = vbox(w, (-1 - inf, SY - 1 - inf, -1 - inf), (2, 2, 2), SUN, inflate=inf, glow=True,
                    rotation=rot if any(rot) else None, pivot=(0, SY, 0) if any(rot) else None)
 
         def sun_paint(f, p, q, x, y):
-            d = math.sqrt(p[0] ** 2 + (p[1] - SY - 0.25) ** 2 + p[2] ** 2)
-            return _ramp([(0.3, SUN_W), (0.6, SUN_C), (0.85, SUN_L), (1.1, SUN)], d)
+            if f == "top":
+                return SUN_C
+            if f == "bottom":
+                return SUN_O
+            d = math.hypot(x - 3.5, y - 3.0) / 4.0
+            return _ramp([(0.0, SUN_W), (0.3, SUN_C), (0.6, SUN_L), (0.85, SUN), (1.1, SUN_O)], d)
         _paint(w, orb, sun_paint)
-    for k in range(8):  # its rays, in the plane of the flat of the head
-        a = math.radians(k * 45 + 22.5)
-        d = (0.0, math.cos(a), math.sin(a))
-        ln = 1
-        limb(w, (0.0, SY + d[1] * 0.7, d[2] * 0.7), [_dir_rot(d)], ln, 1, -0.22 if k % 2 else -0.15, 0.25, 0.03,
-             _ray_col, overlap=0.0)
     limb(w, (0, SY + 0.6, 0), [(0, 45, 0)], 2, 1, -0.1, 0.32, 0.03, _gold_col, overlap=0.0)
 
     # ---- the halo, floating above
@@ -648,7 +656,7 @@ def seraphim_judgement():
         t = max(0.0, min(1.0, (u - 0.8) / 3.9))
         return -0.55 - 1.55 * t ** 0.8
 
-    guard = Wing(S=(0.85, 0.55), Wr=(4.75, 1.55), D=(0.3, -1), nf=6, tip=guard_tip, coverts=0.85, arm=0.28)
+    guard = Wing(S=(0.85, 0.55), Wr=(4.75, 1.55), D=(0.3, -1), nf=5, tip=guard_tip, coverts=0.85, arm=0.28)
     for sz in (-1, 1):
         frame = lambda p, q, sz=sz: (q[2] * sz, q[1] - GY)
         lo_z = 0.55 if sz > 0 else -0.55 - 5.24
@@ -657,7 +665,7 @@ def seraphim_judgement():
         lo_z = 0.7 if sz > 0 else -0.7 - 4.5
         cov = vbox(w, (-0.25, GY - 0.55, lo_z), (1, 3, 5), WHITE, inflate=-0.25)
         _wing_plate(w, cov, guard, frame, covert_only=True)
-        arm = seg(w, (0, GY + 0.5, sz * 0.75), (0, GY + 1.6, sz * 4.85), 1, GOLD, inflate=-0.2, extra=0.1)
+        arm = seg(w, (0, GY + 0.5, sz * 0.75), (0, GY + 1.6, sz * 4.8), 1, GOLD, inflate=-0.27, extra=0.1)
         _paint(w, arm, lambda f, p, q, x, y: _gold(f, x, y, 30))
         d = np.array((0.0, 0.75, sz * 0.66))
         limb(w, (0, GY + 1.5, sz * 4.7), [_dir_rot(tuple(d / np.linalg.norm(d)))], 1, 1, -0.15, 0.32, 0.03,
@@ -668,13 +676,13 @@ def seraphim_judgement():
         _paint(w, gem, lambda f, p, q, x, y: SUN_W if f == "top" else SUN_L if (x + y) % 3 else SUN)
 
     # ================================================================ silk ribbons fluttering from the band
-    for sz, dirs in ((1, ((0.12, -1, 0.42), (-0.05, -1, 0.1), (0.1, -1, 0.5))),
-                     (-1, ((-0.1, -1, -0.3), (0.06, -1, -0.02), (-0.08, -1, -0.45)))):
-        p = np.array((0.0, 7.05, sz * 0.75))
+    for sz, dirs in ((1, ((0.15, -0.8, 1.0), (0.05, -1, 0.3), (-0.1, -1, 0.55), (0.08, -1, 0.05))),
+                     (-1, ((-0.12, -0.9, -0.9), (0.06, -1, -0.15), (-0.06, -1, -0.5), (0.1, -1, -0.1)))):
+        p = np.array((0.0, 7.0, sz * 0.7))
         for j, d in enumerate(dirs):
             d = np.array(d, float)
             d /= np.linalg.norm(d)
-            L = 2.0 if j < 2 else 1.7
+            L = 1.2 if j == 0 else 1.75
             q = p + d * L
             mid = (p + q) / 2
             rot = _dir_rot(tuple(d))
@@ -695,9 +703,9 @@ def seraphim_judgement():
                 if x in (1, 6):
                     return GOLD if x == 1 else GOLD_M
                 fold = math.sin((y + j * fh) * 0.45 + x * 0.3)
-                col = _ramp([(-1, SILK_M), (0, SILK), (1, SILK_L)], fold)
-                if j == 0 and y < 2:
-                    col = SILK_D  # gathered under the band
+                col = _ramp([(-1, SILK), (0, SILK_L), (1, WHITE_L)], fold)
+                if j == 0 and y < 3:
+                    col = SILK_M  # gathered under the band
                 return shade(col, 0.88) if f == "left" else col
             _paint(w, rb, ribbon)
             p = q - d * 0.1
@@ -706,31 +714,30 @@ def seraphim_judgement():
 
 # ------------------------------------------------------------------ icon
 def seraphim_icon():
-    """The mace in the inventory: a white haft wound in gold and silk rising to a white-and-gold winged head
-    with a sun burning at its heart, a halo above it and a sun gem at the pommel."""
+    """The mace in the inventory: a white haft wound in gold and silk rising from a sun-gem pommel through a
+    pair of spread wings to a white-and-gold head of folded wings with a sun burning at its heart, a crown
+    and a halo above it."""
     rows = [
-        "..........hHHh..",
-        ".........h....h.",
-        "..........hHHh..",
-        "....w....GgLGg..",
-        "...wW...WLWSWLW.",
-        "...Ww..wWGsSsGWw",
-        "....w.wWWsCCsWWw",
-        "......wWGsCCsGWw",
-        "......dWWWsSWWd.",
-        ".....RdbWGGLGWd.",
-        "....RRdbRRwWWd..",
-        "....RTbR........",
-        "...TTbT.........",
-        "..Ub............",
-        ".OUo............",
-        "..o.............",
+        ".........hHHHHh.",
+        "...........LG...",
+        ".........G.GL.G.",
+        "........LGGLLGGL",
+        "........WGmmmmGW",
+        "........WWmSSmWW",
+        "........WWoCCoWW",
+        "........dWmSSmWd",
+        "........s.GGGG.s",
+        ".........GG.....",
+        "........WR......",
+        ".......LG.......",
+        "......WR........",
+        "...L.WR.........",
+        "..LCLg..........",
+        "...o............",
     ]
-    pal = {"h": SUN_L, "H": SUN_W, "G": GOLD, "g": GOLD_M, "L": GOLD_L, "W": WHITE, "w": WHITE_M,
-           "S": SUN, "s": SUN_O, "C": SUN_W, "d": WHITE_D, "b": WHITE_L, "R": SILK_M, "T": GOLD, "U": GOLD_D,
-           "O": SUN_L, "o": SUN}
-    s = Sprite()
-    s.stamp(rows, pal)
+    pal = {"h": SUN_L, "H": SUN_W, "G": GOLD, "g": GOLD_M, "L": GOLD_L, "W": WHITE, "d": WHITE_D,
+           "m": MARBLE, "o": SUN_O, "S": SUN, "C": SUN_W, "R": SILK_M, "s": SILK_M}
+    s = Sprite().stamp(rows, pal)
     return s.outline(0.35).img
 
 
