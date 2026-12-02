@@ -1398,6 +1398,25 @@ painted four times finer than the older arms.
   - **art, Eternal Winter:** every foe within 11 blocks is frozen solid for six seconds and struck, then struck again
     when the ice shatters.
 
+### The Demon God of the Withered Crown (v11.4)
+
+A demon god sealed away two hundred years ago is stirring, and his two heralds walk the world.
+
+- **Kharzul, the Ruin Herald** (mini-boss): a hulking two-headed ogre warlord in black iron and chains. His cleaver
+  cuts long lines, his chain hook drags you in, and in his last phase he leaps on you and cracks the ground into
+  rings of embers. He calls ogres to his side.
+- **Nyxara, the Sorrow Herald** (mini-boss): a weeping witch-wraith with a soul lantern. Her tears freeze the ground,
+  her lantern pulls you close and her lament rings outward; wraiths answer her. Fire and holy light hurt her most.
+- Both appear as **world bosses** for adventurers of level 50 and more, and each drops a **Mark** (of Ruin, of
+  Sorrow).
+- **Seal of the Withered Crown:** the two Marks and a Nether Star. Use it under the open sky at **level 60** or more:
+  after a five-second rite, the Demon God rises ten blocks in front of you.
+- **Vor'ghast, the Demon God** (main boss, 1,600 health): a towering demon king with a withered crown of horns, burning
+  wings and a molten greatsword. He fights in three phases: withering cleaves and rings of embers; then he blinks on
+  you, rains ash and calls shades; and at the end the crown withers in a huge blast while chains drag you in. He is
+  weak to holy light and ice. When he falls, everyone near is rewarded as for a world boss, and he drops a Core of
+  Yggdrasil, World Fragments, Divine Ingots, demon hearts, crystals, gold and a Codex of the Supreme Beings.
+
 ### The Everything Update (v10.0)
 
 Something new for every part of the add-on:

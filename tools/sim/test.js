@@ -2581,6 +2581,25 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   worn = {}; hand = undefined; L.dimension.mobs = []; players.splice(players.indexOf(L), 1);
 }
 
+// ---- v11.4: the Demon God of the Withered Crown and his heralds ----
+{
+  const heralds = await import("./heralds.js");
+  const bosses = await import("./bosses.js");
+  const director = await import("./director.js");
+  for (const key of ["vorghast", "kharzul", "nyxara"]) assert.equal(bosses.BOSSES[key].moves.length, 3, key);
+  assert.ok(director.WORLD_BOSSES[1].includes("overlord:kharzul") && director.WORLD_BOSSES[2].includes("overlord:nyxara"), "the heralds walk the world");
+  const H = mkPlayer("seal-breaker"); const ph = rpg.profileOf(H); H.dimension.mobs = [];
+  H.inv.push(new ItemStack("overlord:withered_seal", 1));
+  ph.level = 59; assert.equal(heralds.breakSeal(H), false); assert.ok(H.bar.includes("level 60"), H.bar); assert.equal(spells.countItem(H, "overlord:withered_seal"), 1);
+  ph.level = 60; assert.equal(heralds.breakSeal(H), true); assert.equal(spells.countItem(H, "overlord:withered_seal"), 0, "the seal is spent");
+  advance(heralds.RITE * 20 - 2); assert.ok(!H.dimension.mobs.some((m) => m.typeId === "overlord:vorghast"), "not before the rite ends");
+  advance(3); const god = H.dimension.mobs.find((m) => m.typeId === "overlord:vorghast");
+  assert.ok(god && god.tags.has("overlord_worldboss"), "he rises, and pays out as a world boss"); assert.ok(Math.abs(god.location.z - 10) < 1e-6, "ten blocks before the breaker");
+  advance(3 * 20); H.inv.push(new ItemStack("overlord:withered_seal", 1)); assert.equal(heralds.breakSeal(H), false); assert.ok(H.bar.includes("already walks"), H.bar);
+  assert.equal(spells.countItem(H, "overlord:withered_seal"), 1, "a second seal is kept while he walks");
+  H.dimension.mobs = []; players.splice(players.indexOf(H), 1);
+}
+
 // ---- v10: one or more new things for everything ----
 {
   const arms = await import("./arms.js");

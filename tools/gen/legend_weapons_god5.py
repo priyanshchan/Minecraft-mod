@@ -342,7 +342,7 @@ def _vein_at(s, d):
         if s < min(s0, s1) - 0.5 or s > max(s0, s1) + 0.5:
             continue
         dist, _t = _seg_dist(s, d, s0, d0, s1, d1)
-        dist -= 0.1 + 0.07 * k
+        dist -= 0.12 + 0.1 * k
         if dist < best[0]:
             best = (dist, k)
     return best
@@ -360,10 +360,10 @@ def _ivory(s, d, hw, lit=1.0):
     v, k = _vein_at(s, d)
     if v < 0.0:
         if k < 0.5:  # the forks burn pale blue
-            return Glow(LT_B if v > -0.1 else mix(LT_B, LT_W, 0.5))
+            return Glow(LT_B if v > -0.12 else mix(LT_B, LT_W, 0.5))
         if k < 0.9:  # towards the point the trunk pales to blue-white
-            return Glow(mix(LT_W, LT_B, 0.35) if v < -0.1 else LT_B)
-        return Glow(LT_W if v < -0.1 else LT_Y)
+            return Glow(mix(LT_W, LT_B, 0.35) if v < -0.13 else LT_B)
+        return Glow(LT_W if v < -0.13 else LT_Y)
     if v < 0.07:
         return mix(col, IV_D, 0.45)  # the dark rim of the crack
     if v < 0.25 and k >= 0.9:
@@ -427,7 +427,7 @@ def build_fang(w):
             taper = max(0.0, (s_lo - S * 0.35) / (S * 0.65))
             T = T * (1 - 0.45 * taper) if j else T
             infl = (T - 1) / 2
-            n_y = 1 if 1 + 2 * infl >= STEP + 0.08 else 2
+            n_y = 1 if 1 + 2 * infl >= STEP + 0.05 else 2
             vis_y = n_y + 2 * infl
             if share is None:
                 lo_z = -_half_width(s_lo, -1) - 0.05
