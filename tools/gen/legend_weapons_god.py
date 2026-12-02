@@ -362,7 +362,7 @@ def thanatos_scythe():
     _paint(jaw, jaw_paint)
     # the burning eyes: small green flames deep in the black sockets, seen from both sides
     for zc in (-0.62, 0.62):
-        eye = vbox(w, (-1.63, 20.4, zc - 0.5), (3, 1, 1), SOUL, inflate=0.08, glow=True)
+        eye = vbox(w, (-1.58, 20.4, zc - 0.5), (3, 1, 1), SOUL, inflate=0.08, glow=True)
         EYE = ["..v.", ".gWg", ".WWg", "..g."]
 
         def eye_paint(f, p, q, x, y):
@@ -417,7 +417,7 @@ def thanatos_scythe():
         """Tongues of soul-fire along the edge."""
         u = s / S
         v = max(0.0, math.sin(s * 3.4 + 0.6)) ** 1.5 * (0.55 + 0.3 * math.sin(s * 1.3))
-        return v * (1 - u ** 1.4) * 0.95
+        return v * (1 - u ** 1.4) * 1.15
 
     def rune_at(s, t, wd):
         """A line of runes along the middle of the blade."""
@@ -504,6 +504,8 @@ def thanatos_scythe():
                 return VIOLET_L
             if -0.3 <= e <= 0.02:
                 return SOUL_W if e > -0.14 else SOUL_L
+            if -0.8 <= e < -0.3 and math.sin(s * 4.2 + e * 5.0) > 0.35 + (-0.3 - e) * 1.2:
+                return mix(VIOLET, VIOLET_L, 0.3)  # streaks of fire flowing along the edge
             lk = lick(s)
             if 0.02 < e <= lk:
                 return _ramp([(0, SOUL), (0.5, mix(SOUL, VIOLET, 0.6)), (1, VIOLET)], e / max(0.01, lk))
@@ -570,36 +572,50 @@ def thanatos_scythe():
 
 
 # ------------------------------------------------------------------ the Dragon Emperor's gauntlets
-CRIMSON, CRIMSON_L, CRIMSON_M, CRIMSON_D, CRIMSON_DD = "#b3151f", "#e0414a", "#8a0f19", "#5c0911", "#2e0408"
+CRIMSON, CRIMSON_L, CRIMSON_M, CRIMSON_D, CRIMSON_DD = "#b8182a", "#e04452", "#931222", "#5e0a14", "#2e0408"
 GOLD, GOLD_L, GOLD_D, GOLD_DD = "#d9a92b", "#fbe08a", "#96701a", "#5a420c"
 EMBER, EMBER_L, EMBER_W, EMBER_D = "#ff7a1a", "#ffc04a", "#fff2b0", "#c2300c"
-CLAW, CLAW_L = "#17121a", "#4a4050"
-
+CLAW, CLAW_L = "#17121a", "#5a5068"
+IVORY = "#f1e6c4"
 
 def _scales(x, y, ox=0, oy=0):
-    """Overlapping dragon scales pointing down, rimmed in gold: 4 texels wide, 3 tall, rows offset."""
-    yy = y + oy
-    row = yy // 3
-    xx = x + ox + (2 if row % 2 else 0)
-    cx, cy = xx % 4, yy % 3
-    if cy == 2:
-        return GOLD if cx in (1, 2) else GOLD_D
-    if cy == 0:
-        return CRIMSON_L if cx == 1 else CRIMSON if cx < 3 else CRIMSON_M
-    return CRIMSON if cx < 3 else CRIMSON_D
+    """Overlapping dragon scales pointing down like roof tiles: each row half a scale over from the last, each
+    scale lying over the tops of the row below; rimmed dark, lit at the top left, a keel down the middle."""
+    X, Y = x + ox + 0.5, y + oy + 0.5
+    r0 = int(Y // 4)
+    for r in (r0 - 1, r0):
+        off = 3 * (r % 2)
+        c = round((X - off - 3) / 6) * 6 + off + 3
+        for cc in (c - 6, c, c + 6):
+            dx, dy = (X - cc) / 3.4, (Y - r * 4) / 5.2
+            d = dx * dx + dy * dy
+            if dy >= 0 and d <= 1:
+                rim = 1 - math.sqrt(d)
+                if rim < 0.13:
+                    return CRIMSON_DD
+                if rim < 0.26:
+                    return CRIMSON_D if dx > -0.2 else CRIMSON_M
+                if abs(dx) < 0.15:
+                    return CRIMSON_L if dy < 0.6 else CRIMSON
+                if dx < -0.2 and dy < 0.55:
+                    return mix(CRIMSON, CRIMSON_L, 0.6)
+                return CRIMSON if dx < 0.3 else CRIMSON_M
+    return CRIMSON_DD
 
 
 def _horn_col(f, u, x, y):
-    col = _ramp([(0, "#2a1416"), (0.45, "#4a2a22"), (0.8, GOLD_D), (1, GOLD_L)], u)
+    col = _ramp([(0, "#3a1a14"), (0.35, GOLD_D), (0.75, GOLD), (1, IVORY)], u)
     if f in ("right", "front", "top"):
-        return shade(col, 1.15)
+        return shade(col, 1.12)
+    if f in ("left", "back"):
+        return shade(col, 0.85)
     return col
 
 
 def _claw_col(f, u, x, y):
-    col = _ramp([(0, CLAW), (0.75, "#2a2230"), (1, "#8a8098")], u)
+    col = _ramp([(0, CLAW), (0.7, "#2a2230"), (1, "#9a90a8")], u)
     if f in ("right", "front") and x == 1:
-        return mix(col, CLAW_L, 0.6)
+        return mix(col, CLAW_L, 0.7)
     return col
 
 
@@ -609,14 +625,16 @@ def _fang_col(f, u, x, y):
 
 def dragon_emperor_gauntlets():
     """Gauntlets of the Dragon Emperor (god-tier). In the fist frame the arm runs x -2..2, z -2..2, y -1.5 up;
-    the fist's end is at the bottom, its front (the knuckles) towards -Z."""
+    the fist's end is at the bottom, the knuckles towards -Z, the back of the hand towards -X."""
     w = Weapon("dragon_emperor_gauntlets", "fist", res=RES)
 
     # ---- the molten core: seen glowing in the seams between the plates
-    core = vbox(w, (-2.42, -2.95, -2.42), (4, 9, 4), EMBER, inflate=0.42, glow=True)
+    core = vbox(w, (-2.42, -2.95, -2.42), (4, 6, 4), EMBER, inflate=0.42, glow=True)
 
     def lava(f, p, q, x, y):
         v = math.sin(p[1] * 2.7 + p[0] * 1.3 + p[2] * 1.1) + 0.6 * math.sin(p[1] * 5.1 - p[0] * 2.3 + p[2] * 3.7)
+        if f in ("top", "bottom"):
+            return CLEAR
         return _ramp([(-1.6, EMBER_D), (-0.2, EMBER), (0.8, EMBER_L), (1.6, EMBER_W)], v)
     _paint(core, lava)
 
@@ -625,167 +643,245 @@ def dragon_emperor_gauntlets():
 
     def hand_paint(f, p, q, x, y):
         fc = getattr(hand, f)
-        if f == "bottom":  # the fist's face: gold knuckle plates
-            return GOLD_D if x % 5 == 0 or y % 5 == 0 else GOLD if (x + y) % 5 else GOLD_L
+        if f == "bottom":  # the fist's face
+            return CRIMSON_D if (x + y) % 2 else CRIMSON_DD
         if f == "top":
-            return CRIMSON_D
+            return CLEAR
         if y >= fc.h - 2:
             return GOLD_L if y == fc.h - 2 else GOLD_D
         if y == 0:
             return GOLD
         return _scales(x, y - 1)
     _paint(hand, hand_paint)
-    # a gold boss with an ember dragon's-eye on either side of the hand
+    # a gold boss holding an ember dragon's-eye on either side of the hand
     for sx in (-1, 1):
-        boss = vbox(w, (-2.85 if sx < 0 else 2.25, -2.0, -0.8), (1, 2, 2), GOLD, inflate=-0.2)
+        boss = vbox(w, (-2.85 if sx < 0 else 2.25, -2.3, -0.9), (1, 2, 2), GOLD, inflate=-0.2)
 
         def boss_paint(f, p, q, x, y):
             if f in SIDES_X:
                 cx, cy = x - 3.5, y - 3.5
                 r = math.hypot(cx, cy)
-                if r > 3.6:
+                if r > 3.7:
                     return CLEAR
-                return GOLD_L if r > 2.6 and cx + cy < 0 else GOLD if r > 2.6 else GOLD_D
+                if r > 2.7:
+                    return GOLD_L if cx + cy < -1 else GOLD if cx + cy < 2 else GOLD_D
+                return GOLD_DD
+            if f == "top":
+                return GOLD_L
             return GOLD_D
         _paint(boss, boss_paint)
-        gem = vbox(w, (-3.0 if sx < 0 else 2.55, -1.6, -0.4), (1, 1, 1), EMBER, inflate=-0.05, glow=True)
+        gem = vbox(w, (-3.0 if sx < 0 else 2.55, -1.8, -0.5), (1, 1, 1), EMBER, inflate=-0.05, glow=True)
+        DEYE = [".LE.", "LWdE", "EWdE", ".EE."]
 
         def gem_paint(f, p, q, x, y):
             if f in SIDES_X:
-                return EMBER_W if (x, y) in ((1, 1), (1, 2)) else EMBER_L if 0 < x < 3 and 0 < y < 3 else EMBER
-            return EMBER_D
+                ch = DEYE[y][x]
+                return {"L": EMBER_L, "E": EMBER, "W": EMBER_W, "d": "#3a0a04"}.get(ch, CLEAR)
+            return CLEAR
         _paint(gem, gem_paint)
 
-    # ---- the cuff: three lames of scale flaring towards the elbow, molten light between them
-    for k in range(3):
-        wd = 5.3 + 0.22 * k
+    # ---- the cuff: two lames of scale flaring towards the elbow, molten light between them, a gold rim
+    for k in range(2):
+        wd = 5.3 + 0.25 * k
         i = (wd - 6) / 2
         y0 = 0.15 + 1.75 * k
         lame = vbox(w, (-wd / 2, y0, -wd / 2), (6, 2, 6), CRIMSON, inflate=i)
-        hgt = 2 + 2 * i
 
-        def lame_paint(f, p, q, x, y, k=k, lame=lame, y0=y0, hgt=hgt):
+        def lame_paint(f, p, q, x, y, k=k, lame=lame):
             fc = getattr(lame, f)
             if f == "top":
-                return GOLD_D if (x in (0, fc.w - 1) or y in (0, fc.h - 1)) else CRIMSON_DD
+                return GOLD_D if (x in (0, fc.w - 1) or y in (0, fc.h - 1)) else CLEAR
             if f == "bottom":
                 return CRIMSON_DD
-            if y == fc.h - 1 and x % 4 in (0, 3):
-                return CLEAR  # a scalloped lower edge: the molten seam shows through
             if y == fc.h - 1:
-                return GOLD
-            if y == 0:
-                return GOLD_D
-            return _scales(x, y - 1, ox=k * 2)
+                return CLEAR if x % 6 in (0, 5) else GOLD  # a scalloped lower edge: the molten seam shows
+            if y == fc.h - 2:
+                return GOLD_D if x % 6 in (0, 5) else GOLD_L
+            return _scales(x, y, ox=k * 3, oy=1)
         _paint(lame, lame_paint)
-    rim = vbox(w, (-3.0, 5.5, -3.0), (6, 1, 6), GOLD, inflate=0.0)
+    rim = vbox(w, (-2.95, 3.55, -2.95), (6, 1, 6), GOLD, inflate=-0.05)
 
     def rim_paint(f, p, q, x, y):
         if f == "top":
-            return GOLD_D
+            return CLEAR if 2 < x < 21 and 2 < y < 21 else GOLD
         if f == "bottom":
             return GOLD_DD
-        # a row of small points along the flared top of the cuff
-        if y < 2 and abs((x % 6) - 2.5) > (y + 1) * 1.2:
-            return CLEAR
-        return GOLD_L if y == 2 else GOLD if y < 3 else GOLD_D
+        if y < 2 and abs((x % 6) - 2.5) > (y + 1) * 1.1:
+            return CLEAR  # a row of small points along the flared top of the cuff
+        return GOLD_L if y == 1 else GOLD if y < 3 else GOLD_D
     _paint(rim, rim_paint)
 
-    # ---- horns swept back along the wrist, on the outer side
-    for y, sz, ln in ((0.4, 0.5, 3), (2.2, 0.45, 3), (3.9, 0.4, 2)):
-        rots = [(0, 0, -62), (0, 0, -40), (0, 0, -18)][:ln]
-        limb(w, (-2.5, y, -0.4), rots, 1, 1, 0.0, sz, 0.04, _horn_col, overlap=0.15)
-    for y, sz in ((1.0, 0.38), (2.8, 0.34)):
-        limb(w, (-0.2, y, 2.6), [(-70, 0, 0), (-35, 0, 0)], 1, 1, -0.05, sz, 0.04, _horn_col, overlap=0.15)
+    # ---- horns swept back along the wrist, on the back of the hand and behind
+    for y, sz, rots in ((-1.3, 0.42, [(0, 0, -74), (0, 0, -55), (0, 0, -36), (0, 0, -18)]),
+                        (0.8, 0.4, [(0, 0, -66), (0, 0, -46), (0, 0, -26), (0, 0, -8)]),
+                        (2.55, 0.36, [(0, 0, -58), (0, 0, -36), (0, 0, -14)])):
+        limb(w, (-2.45, y, 0.5), rots, 1, 1, -0.05, sz, 0.03, _horn_col, overlap=0.15)
+    for y, sz in ((0.6, 0.36), (2.3, 0.32)):
+        limb(w, (-0.2, y, 2.55), [(-70, 0, 0), (-35, 0, 0)], 1, 1, -0.05, sz, 0.04, _horn_col, overlap=0.15)
 
     # ---- the fingers: articulated plates across the fist's face, ending in black claws
-    for j, xc in enumerate((-1.65, -0.55, 0.55, 1.65)):
-        for m, (z0, ln) in enumerate(((-2.75, 2), (-0.85, 2))):
-            pl = vbox(w, (xc - 0.48, -3.55 + 0.08 * m, z0), (1, 1, 2), CRIMSON, inflate=-0.02)
+    for j, xc in enumerate((-1.68, -0.56, 0.56, 1.68)):
+        for m, z0 in enumerate((-2.75, -0.85)):
+            pl = vbox(w, (xc - 0.5, -3.6 + 0.1 * m, z0), (1, 1, 2), CRIMSON, inflate=-0.02)
 
             def plate(f, p, q, x, y, m=m):
                 if f == "bottom":
-                    return GOLD_L if x in (1, 2) and y in (1, 2) else GOLD if y < 6 else GOLD_D
+                    if y in (0, 7):
+                        return GOLD_D
+                    return GOLD_L if x == 1 and y < 4 else GOLD if x < 3 else GOLD_D
                 if f in SIDES_X:
                     return CRIMSON_M if y < 2 else CRIMSON_DD
                 if f == "front":
-                    return GOLD if y > 1 else GOLD_D
+                    return GOLD if y > 0 else GOLD_L
                 return CRIMSON_D
             _paint(pl, plate)
-        limb(w, (xc, -3.3, 1.1), [(-170, 0, 0), (-140, 0, 0)], 1, 1, -0.12, 0.36, 0.03, _claw_col, overlap=0.12)
+        limb(w, (xc, -3.35, 1.05), [(-172, 0, 0), (-150, 0, 0), (-125, 0, 0)], 1, 1, -0.1, 0.4, 0.03, _claw_col,
+             overlap=0.12)
 
     # ---- the dragon's head on the knuckles, snarling forward
-    hz = -2.7  # where the head meets the knuckles
-    cran = vbox(w, (-1.3, -1.35, hz - 1.6), (3, 2, 2), CRIMSON, inflate=-0.2)
+    hz = -2.75  # where the head meets the knuckles
+    cz0 = hz - 1.7  # the front of its skull
+    cran = vbox(w, (-1.35, -1.45, cz0), (3, 2, 2), CRIMSON, inflate=-0.15)
 
     def cran_paint(f, p, q, x, y):
         if f == "top":
             return _scales(x, y, 1)
         if f == "bottom":
             return CRIMSON_DD
-        if f in SIDES_X:
-            return CRIMSON_M if y > 4 else _scales(x, y, 2)
-        return CRIMSON_D
+        if f == "front":
+            return CRIMSON_D if y > 3 else CRIMSON_M
+        return _scales(x, y, 2) if y < 5 else CRIMSON_D
     _paint(cran, cran_paint)
-    # brows of gold over the eyes
+    # a crest of gold on its brow
+    crest = vbox(w, (-0.5, 0.15, cz0 + 0.1), (1, 1, 2), GOLD, inflate=-0.1)
+    _paint(crest, lambda f, p, q, x, y: GOLD_L if f in ("top", "right") else GOLD if f != "bottom" else GOLD_D)
+    gem = vbox(w, (-0.35, -0.05, cz0 - 0.05), (1, 1, 1), EMBER, inflate=-0.15, glow=True)
+    _paint(gem, lambda f, p, q, x, y: EMBER_W if (x, y) == (1, 1) else EMBER_L if f == "front" else EMBER)
+    # heavy brows of gold, slanting down to a scowl
     for sx in (-1, 1):
-        brow = vbox(w, (0.2 if sx > 0 else -1.45, 0.05, hz - 1.75), (2, 1, 2), GOLD, inflate=-0.3,
-                    rotation=(0, 0, -14 * sx), pivot=(0.8 * sx, 0.3, hz - 1))
-        _paint(brow, lambda f, p, q, x, y: GOLD_L if f in ("top", "front") and y == 0 else GOLD if f != "bottom" else GOLD_D)
-    eye = vbox(w, (-1.4, -0.35, hz - 1.55), (3, 1, 1), EMBER, inflate=-0.1, glow=True)
-    EYES = [".WL.", "LWLE", ".EE."]
+        brow = vbox(w, (0.15 if sx > 0 else -1.55, 0.0, cz0 - 0.25), (2, 1, 2), GOLD, inflate=-0.3,
+                    rotation=(0, 0, 18 * sx), pivot=(0.25 * sx, 0.25, cz0))
 
-    def eye_paint(f, p, q, x, y):
-        if f not in SIDES_X:
-            return CLEAR if f != "front" else EMBER_D
-        if y > 2:
+        def brow_paint(f, p, q, x, y):
+            if f == "top":
+                return GOLD_L
+            if f == "bottom":
+                return GOLD_DD
+            return GOLD if y < 2 else GOLD_D
+        _paint(brow, brow_paint)
+        # the burning eyes beneath them
+        eye = vbox(w, (0.45 if sx > 0 else -1.4, -0.55, cz0 - 0.06), (1, 1, 1), EMBER, inflate=-0.05, glow=True)
+
+        def eye_paint(f, p, q, x, y, sx=sx):
+            if f == "front":
+                SL = [".LL.", "LWWE", "EWE.", "...."] if sx < 0 else [".LL.", "EWWL", ".EWE", "...."]
+                return {"L": EMBER_L, "W": EMBER_W, "E": EMBER}.get(SL[y][x], CLEAR)
+            if f == ("right" if sx < 0 else "left"):
+                return EMBER if y in (1, 2) and x < 3 else CLEAR
             return CLEAR
-        ch = EYES[y][x if f == "left" else 3 - x]
-        return {"W": EMBER_W, "L": EMBER_L, "E": EMBER}.get(ch, CLEAR)
-    _paint(eye, eye_paint)
-    # the upper jaw and snout
-    snout = vbox(w, (-0.85, -1.2, hz - 3.6), (2, 1, 3), CRIMSON, inflate=-0.05)
+        _paint(eye, eye_paint)
+    # the snout and upper jaw, lined with teeth
+    sn_len = 2.2
+    snout = vbox(w, (-0.9, -1.25, cz0 - sn_len), (2, 1, 3), CRIMSON, inflate=-0.05)
 
     def snout_paint(f, p, q, x, y):
-        d = (hz - 1.55) - q[2]  # how far forward of the brow
-        if f in SIDES_X and y >= 2:
-            return CRIMSON_DD
+        d = cz0 - q[2]  # how far forward of the skull
+        if f in SIDES_X:
+            if y >= 3:
+                return "#f4ecd4" if x % 2 == 0 and d > 0.3 else "#3a0a08"  # the upper teeth
+            return CRIMSON_M if y < 1 else CRIMSON if y < 2 else CRIMSON_D
         if f == "top":
-            if d > 1.65 and abs(q[0]) < 0.45 and abs(q[0]) > 0.15:
+            if d > sn_len - 0.55 and 0.18 < abs(q[0]) < 0.5:
                 return "#1a0605"  # nostrils
-            return _scales(x, y, 3) if d < 1.2 else CRIMSON
+            return _scales(x, y, 2) if d < 1.3 else CRIMSON_L if 1 < x < 6 else CRIMSON
         if f == "front":
-            return CRIMSON_M if y < 2 else CRIMSON_DD
-        return CRIMSON_M if y < 2 else CRIMSON_D
+            return CRIMSON_M if y < 2 else "#f4ecd4" if x % 2 == 0 else "#3a0a08"
+        return CRIMSON_DD
     _paint(snout, snout_paint)
-    # the lower jaw, dropped open
-    jaw = vbox(w, (-0.7, -1.75, hz - 3.3), (2, 1, 3), CRIMSON_M, inflate=-0.15, rotation=(22, 0, 0),
-               pivot=(0, -1.3, hz - 1.0))
-    _paint(jaw, lambda f, p, q, x, y: CRIMSON_D if f != "top" else "#3a0a08")
+    # nostril embers
+    for sx in (-1, 1):
+        nb = vbox(w, (0.12 * sx - 0.25 + (0.12 if sx > 0 else 0), -0.4, cz0 - sn_len + 0.1), (1, 1, 1), EMBER,
+                  inflate=-0.38, glow=True)
+        _paint(nb, lambda f, p, q, x, y: EMBER_L)
+    # the lower jaw, dropped open in a roar
+    jaw = vbox(w, (-0.75, -1.85, cz0 - sn_len + 0.25), (2, 1, 3), CRIMSON_M, inflate=-0.1, rotation=(24, 0, 0),
+               pivot=(0, -1.3, cz0 + 0.2))
+
+    def jaw_paint(f, p, q, x, y):
+        if f == "top":
+            return "#3a0a08"
+        if f in SIDES_X:
+            return ("#f4ecd4" if x % 2 == 1 else "#3a0a08") if y == 0 else CRIMSON_M if y < 2 else CRIMSON_D
+        if f == "front":
+            return "#f4ecd4" if y == 0 and x % 2 else CRIMSON_M
+        return CRIMSON_DD
+    _paint(jaw, jaw_paint)
     # the fire in its throat
-    maw = vbox(w, (-0.6, -1.55, hz - 3.0), (1, 1, 2), EMBER, inflate=0.05, glow=True)
-    _paint(maw, lambda f, p, q, x, y: EMBER_W if f == "front" and 1 < x < 3 else EMBER_L if _hash(x, y) > 0.4 else EMBER)
+    maw = vbox(w, (-0.62, -1.75, cz0 - sn_len + 0.5), (1, 1, 2), EMBER, inflate=0.06, glow=True)
+    _paint(maw, lambda f, p, q, x, y: EMBER_W if f == "front" and 0 < x < 3 else EMBER_L if _hash(x, y) > 0.4 else EMBER)
     # fangs
     for sx in (-1, 1):
-        limb(w, (0.55 * sx, -1.15, hz - 3.35), [(180, 0, 0)], 1, 1, -0.3, 0.2, 0.02, _fang_col, overlap=0.0)
-        limb(w, (0.4 * sx, -1.75, hz - 3.0), [(25, 0, 0)], 1, 1, -0.32, 0.17, 0.02, _fang_col, overlap=0.0)
-    # horns sweeping back from its head and up along the gauntlet
+        limb(w, (0.6 * sx, -1.2, cz0 - sn_len + 0.3), [(180, 0, 0)], 1, 1, -0.28, 0.22, 0.02, _fang_col, overlap=0.0)
+        limb(w, (0.45 * sx, -1.9, cz0 - sn_len + 0.65), [(30, 0, 0)], 1, 1, -0.3, 0.2, 0.02, _fang_col, overlap=0.0)
+    # horns sweeping back from its head and up along the gauntlet; spines on its cheeks
     for sx in (-1, 1):
-        limb(w, (1.0 * sx, 0.35, hz - 0.9), [(-40, 0, 25 * sx), (-15, 0, 18 * sx), (0, 0, 8 * sx)], 1, 1, 0.0,
-             0.45, 0.04, _horn_col, overlap=0.15)
-        limb(w, (1.2 * sx, -0.9, hz - 1.0), [(-75, 0, 80 * sx)], 1, 1, -0.15, 0.3, 0.03, _horn_col, overlap=0.0)
-    w.tip = (0.0, -1.4, round(hz - 3.7, 3))
+        limb(w, (0.95 * sx, 0.25, cz0 + 0.9), [(-38, 0, 30 * sx), (-16, 0, 22 * sx), (4, 0, 12 * sx), (14, 0, 4 * sx), (20, 0, -2 * sx)],
+             1, 1, -0.05, 0.42, 0.03, _horn_col, overlap=0.15)
+        limb(w, (1.25 * sx, -0.95, cz0 + 0.6), [(-80, 0, 70 * sx)], 2, 1, -0.15, 0.32, 0.03, _horn_col, overlap=0.0)
+    w.tip = (0.0, -1.5, round(cz0 - sn_len - 0.3, 3))
     return w
 
 
 # ------------------------------------------------------------------ icons
 def thanatos_icon():
+    """The scythe in the inventory: a black shaft rising to a crowned skull, the crescent blade sweeping over
+    and down to the left, its inner edge burning soul-green, a lantern hanging beneath it."""
     s = Sprite()
+    s.shaft(1, 14, 8, "#3a3048", "#1d1824")
+    for i in (1, 4):  # silver bands
+        s.px(1 + i, 14 - i, SILVER_L).px(2 + i, 14 - i, SILVER_D)
+    s.px(1, 15, SILVER).px(0, 15, SILVER_D)  # the butt spike
+    s.stamp([
+        ".........S.S....",
+        "...SSSSS.ScS....",
+        "..SdddddSBBB....",
+        ".SddDDDDDgBg....",
+        "SdDWWWWWvBtB....",
+        "SdWv.Vv.v.Bb....",
+        "SW.....s.Bb.....",
+        "W.....sgs.......",
+        "......sGs.......",
+        ".......s........",
+    ], {"S": SILVER, "s": SILVER_D, "c": SOUL, "B": BONE, "b": BONE_D, "g": SOUL, "t": "#2a2030",
+        "d": STEEL_M, "D": STEEL, "W": SOUL_L, "v": VIOLET, "V": VIOLET_L, "G": SOUL_W}, 0, 0)
     return s.outline().img
 
 
 def dragon_gauntlets_icon():
-    s = Sprite()
+    """The gauntlet in the inventory: a crimson cuff of scale bound in gold with horns swept back, a snarling
+    dragon's head on the knuckles breathing embers, black claws below."""
+    rows = [
+        "................",
+        "...h.GLGLGLGL...",
+        "..hH.GGGGGGGG...",
+        "...HHRrRRrRRd...",
+        "....HrRRrRRrd...",
+        "...heeEeeeEee...",
+        "..hHRRrRRrRRd...",
+        "...HGGGGGGGGGa..",
+        "....RrRRrRRaAa..",
+        "...oRRrRRrCCCCc.",
+        "...ORrRRrRCxCCcF",
+        "....RRrRRrRCtttF",
+        "....GGGGGGGCfffE",
+        "....KgKgKgKCCt..",
+        ".....K.K.K......",
+        "................",
+    ]
+    pal = {"R": CRIMSON, "r": CRIMSON_L, "d": CRIMSON_D, "G": GOLD, "L": GOLD_L, "g": GOLD_D, "h": IVORY,
+           "H": GOLD_D, "e": EMBER, "E": EMBER_L, "a": GOLD, "A": GOLD_L, "C": "#c8202e", "c": CRIMSON_D,
+           "x": EMBER_W, "t": "#f4ecd4", "F": EMBER_L, "f": EMBER, "o": GOLD, "O": EMBER, "K": CLAW}
+    s = Sprite().stamp(rows, pal)
     return s.outline().img
 
 

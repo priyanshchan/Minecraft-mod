@@ -55,10 +55,6 @@ PALETTE = dict(plate=CRIMSON, light=CRIMSON_L, dark=CRIMSON_D, glow=EMBER)
 
 
 # ------------------------------------------------------------------ painting
-def _put(face, x, y, color):
-    face.px(x, y, color)
-
-
 def scales(face, base, cw=8, ch=5, rim=None, flip=False, region=None, phase=0.0, keel=True, light=1.32):
     """Overlapping dragon scales: rows of round-bottomed scales, each row half a scale across from the last,
     the upper row lying over the lower. `flip` turns them to point up (rows 0 at the bottom)."""
@@ -265,10 +261,6 @@ def mirror_segs(segs):
     return [(l, pt, -yw, t, i) for (l, pt, yw, t, i) in segs]
 
 
-def mx(v):
-    return (-v[0], v[1], v[2])
-
-
 def tp(point, rotation, pivot):
     """Where a point lands when turned as a cube with that rotation and pivot is turned."""
     pv = np.array(pivot, float)
@@ -301,7 +293,7 @@ def helmet():
     scales(fr, CRIMSON, cw=8, ch=5, region=(0, 0, 32, 14))
     plate(fr, CRIMSON_D, region=(0, 14, 32, 32), top=1.05, bottom=0.7)
     # the muzzle: a keel of scales down the middle, nostril-like vents to the sides, the mouth line
-    scales(fr, CRIMSON, cw=4, ch=3, region=(11, 14, 21, 27), light=1.25)
+    scales(fr, CRIMSON, cw=5, ch=4, region=(11, 14, 21, 27), light=1.25)
     for x in (4, 7, 24, 27):
         fr.fill(CRIMSON_DD, x, 20, x + 2, 25)
         fr.fill(shade(CRIMSON_D, 1.3), x, 19, x + 2, 20)
@@ -529,12 +521,12 @@ def chestplate():
         tal = p.box(B, (ox - 0.5, 20 + oy - 0.5, -4.75), (1, 1, 1), GOLD_L, inflate=-0.2, rotation=(0, 0, rz), pivot=(ox, 20 + oy, -4.25))
         plate(tal.front, GOLD)
     # embers flowing from the heart: glowing veins under the pectorals and between the plates of the belly
-    for y in (18.15,):
-        v = p.box(B, (-4, y, -3.35), (8, 1, 1), EMBER, glow=True, inflate=-0.36)
+    for y in (18.0,):
+        v = p.box(B, (-4, y, -3.7), (8, 1, 1), EMBER, glow=True, inflate=-0.3)
         ember(v)
 
     # the belly: three lames, each lower edge kicked out, ember light glowing between them
-    for i, y in enumerate((16.05, 13.85, 11.65)):
+    for i, y in enumerate((16.45, 13.95, 11.45)):
         w = 9 if i == 0 else 8
         lame = p.box(B, (-w / 2, y, -3.55), (w, 2, 1), CRIMSON, inflate=0.05 + 0.04 * i,
                      rotation=(-9, 0, 0), pivot=(0, y + 2, -3.0))
@@ -542,11 +534,11 @@ def chestplate():
         grain(lame.front, 3, 20 + i)
         lame.front.fill(GOLD, 0, 0, lame.front.w, 1)
         lame.front.fill(GOLD_D, 0, lame.front.h - 1, lame.front.w, lame.front.h)
-        lame.front.fill(GOLD_L, lame.front.w // 2 - 1, 0, lame.front.w // 2 + 1, lame.front.h)
+        lame.front.vline(lame.front.w // 2, GOLD)
         for f in (lame.right, lame.left, lame.bottom, lame.top):
             plate(f, GOLD)
         if i < 2:
-            sv = p.box(B, (-4, y - 0.62, -3.3), (8, 1, 1), EMBER, glow=True, inflate=-0.36)
+            sv = p.box(B, (-4, y - 0.72, -3.7), (8, 1, 1), EMBER, glow=True, inflate=-0.25)
             ember(sv)
 
     # the gorget: a standing collar of gold-edged scale
@@ -595,12 +587,15 @@ def _arms(p):
                 scales(f, CRIMSON, cw=5, ch=4, flip=True, phase=1 + k)
                 grain(f, 3, 31 + k)
                 if k == 0:
-                    gold_band(f, f.h - 3, f.h, engraved=False)
-                    gold_band(f, 0, 2, engraved=False)
+                    f.hline(f.h - 1, GOLD_D)
+                    f.hline(f.h - 2, GOLD)
+                    f.hline(0, GOLD_L)
                 else:
-                    gold_band(f, f.h - 4, f.h)
-                    f.fill(GOLD_D, 0, 0, f.w, 1)
-            vb.top.fill(GOLD)
+                    f.hline(0, GOLD_L)
+                    f.hline(1, GOLD)
+                    f.hline(f.h - 1, GOLD_D)
+                    rivets(f, [(3, 5), (f.w - 5, 5)])
+            vb.top.fill(CRIMSON_D)
             vb.bottom.fill(GOLD_D)
         seam = p.box(part, (x, 13.6, -2), (4, 1, 4), EMBER, glow=True, inflate=0.72)
         ember(seam)
@@ -615,7 +610,7 @@ def _arms(p):
         # the pauldron: a domed cap of scales, and below it three folds hanging like a folded wing
         pv = (s * -5.0, 24.0, 0)
         cap_rot = (0, 0, -16 * s)
-        cap = p.box(part, (x - 1.0 if s > 0 else x - 1.0, 22.2, -3.2), (6, 2, 7), CRIMSON, inflate=0.1, rotation=cap_rot, pivot=pv)
+        cap = p.box(part, (x - 2.0 if s > 0 else x - 1.0, 22.2, -3.7), (7, 2, 8), CRIMSON, inflate=0.1, rotation=cap_rot, pivot=pv)
         scales(cap.top, CRIMSON, cw=8, ch=5, flip=s < 0, light=1.4)
         grain(cap.top, 3, 40)
         cap.top.border(GOLD)
@@ -623,43 +618,45 @@ def _arms(p):
             plate(f, CRIMSON_D)
             f.fill(GOLD, 0, f.h - 3, f.w, f.h - 1)
             f.hline(f.h - 1, GOLD_D)
-        cap2 = p.box(part, (x - 0.2 if s > 0 else x - 0.8, 23.6, -2.4), (5, 1, 5), CRIMSON, inflate=0.05, rotation=cap_rot, pivot=pv)
+        cap2 = p.box(part, (x - 1.0 if s > 0 else x - 0.0, 23.6, -2.9), (5, 1, 6), CRIMSON, inflate=0.05, rotation=cap_rot, pivot=pv)
         scales(cap2.top, CRIMSON_L, cw=5, ch=4, flip=s < 0, light=1.25)
         cap2.top.border(GOLD_D)
         for f in cap2.sides:
             plate(f, GOLD)
-        for i, (dy, dz, depth, height, flare) in enumerate(((0.0, -3.0, 7, 5, 12), (-1.3, -2.7, 6, 5, 24), (-2.6, -2.3, 5, 4, 36))):
-            ox = out - s * (1.3 + 0.35 * i)
-            top = 22.6 + dy
-            rot = (0, 0, -flare * s)
-            fpv = (ox, top, 0)
-            fold = p.box(part, (ox - 0.5, top - height, dz), (1, height, depth), CRIMSON, inflate=0.02, rotation=rot, pivot=fpv)
-            for f in (fold.right, fold.left):
-                # the membrane of the fold: ribs fanning from the front top, a scalloped hem rimmed with gold
-                front_at_right = f is fold.right
+        # the folded membrane hanging from the outer edge of the cap: pleats zigzagging front to back, each
+        # coming to a point with a gold claw at its tip
+        edge = tp((x - 2.1 if s > 0 else x + 6.1, 22.1, 0), cap_rot, pv)
+        ex = edge[0] - s * 0.45
+        for i, (zc, h, yaw) in enumerate(((-2.7, 6, 24), (-0.9, 7, -24), (0.9, 6, 24), (2.7, 5, -24))):
+            top = (ex, edge[1] + 0.5, zc)
+            rot = (0, yaw * s, 10 * s)
+            pl = p.box(part, (ex - 0.5, top[1] - h, zc - 1), (1, h, 2), CRIMSON, inflate=-0.08, rotation=rot, pivot=top)
+            lit = 1.0 if yaw > 0 else 0.8
+            for f in (pl.right, pl.left):
                 W, Hh = f.w, f.h
+                front_left = f is pl.left  # the left face runs from the front, the right face from the back
                 for yy in range(Hh):
                     for xx in range(W):
-                        u = (W - 1 - xx) / (W - 1) if front_at_right else xx / (W - 1)  # 0 at the front
-                        v = yy / (Hh - 1)
-                        col = mix(CRIMSON_L, CRIMSON_D, min(1, 0.25 + 0.5 * v + 0.35 * u))
-                        f.px(xx, yy, col)
-                for r in range(1, 4):
-                    for yy in range(Hh):
-                        u = r / 4 * (yy / (Hh - 1)) * 0.95 + 0.02
-                        xx = int(round((1 - u) * (W - 1))) if front_at_right else int(round(u * (W - 1)))
-                        f.px(xx, yy, CRIMSON_DD)
-                f.hline(0, GOLD_L)
-                f.hline(1, GOLD_D)
-                scalloped_bottom(f, period=max(5, W // 4), depth=3)
-            plate(fold.front, CRIMSON_D)
-            fold.front.hline(0, GOLD_L)
-            plate(fold.back, CRIMSON_D)
-            fold.top.fill(GOLD)
-            clear(fold.bottom)
-            # a gold claw at the tip of the fold: forward and down
-            tip = tp((ox, top - height + 0.4, dz + 0.3), rot, fpv)
-            horn(p, part, tip, [(1, 30, 12 * s, 1, -0.1), (1, 75, 12 * s, 1, -0.28)], base=GOLD, tip=GOLD_L, rings=8)
+                        u = xx / (W - 1) if front_left else (W - 1 - xx) / (W - 1)  # 0 at the front
+                        col = mix(CRIMSON_L, CRIMSON_D, min(1, 0.15 + 0.6 * yy / Hh + 0.25 * u))
+                        f.px(xx, yy, shade(col, lit))
+                for xx in range(W):
+                    k = (xx + 0.5) / W * 2 - 1
+                    cut = int(round(5 * abs(k)))
+                    for yy in range(Hh - cut, Hh):
+                        f.px(xx, yy, TRANSPARENT)
+                    f.px(xx, Hh - cut - 1, GOLD_D)
+                f.hline(0, GOLD_D)
+                for yy in range(Hh - 3):
+                    f.px(0 if front_left else W - 1, yy, GOLD_D)
+            for f in (pl.front, pl.back):
+                plate(f, CRIMSON_D)
+                f.fill(TRANSPARENT, 0, f.h - 4, f.w, f.h)
+            pl.top.fill(CRIMSON_D)
+            clear(pl.bottom)
+            # the claw at the point
+            tipw = tp((ex, top[1] - h + 0.25, zc), rot, top)
+            horn(p, part, tipw, [(1, 80, 15 * s, 1, -0.2), (1, 110, 15 * s, 1, -0.3)], base=GOLD, tip=GOLD_L, rings=8)
         # the wing's leading bone along the top of the shoulder, ending in front in a great gold claw
         root = tp((x + 2.0, 24.55, 2.8), cap_rot, pv)
         horn(p, part, root, [(3, -6, 0, 1, 0.12), (2, -14, 0, 1, 0.02), (1, -45, 0, 1, -0.08), (1, -95, 0, 1, -0.24)],
@@ -801,10 +798,8 @@ def leggings():
         c = p.box(B, (pos[0] - w / 2, pos[1] - h, pos[2]), (w, h, 1), CRIMSON, inflate=0.06 - 0.03 * i, rotation=rot, pivot=tuple(pos))
         scales(c.back, CRIMSON, cw=4, ch=3, phase=i)
         grain(c.back, 3, 50 + i)
-        c.back.vline(c.back.w // 2, GOLD)
-        c.back.vline(c.back.w // 2 - 1, GOLD_D)
         c.back.hline(0, GOLD)
-        c.back.hline(c.back.h - 1, GOLD_D)
+        scalloped_bottom(c.back, period=4, depth=1)
         for f in (c.right, c.left):
             plate(f, CRIMSON)
             f.vline(0, GOLD_D)
@@ -843,7 +838,7 @@ def leggings():
             scalloped_bottom(t.front, period=4, depth=2)
             for f in (t.right, t.left, t.bottom):
                 plate(f, GOLD)
-        g = p.box(part, (x + 0.2, 8.15, -3.15), (4, 1, 1), EMBER, glow=True, inflate=-0.36)
+        g = p.box(part, (x + 0.2, 8.15, -3.42), (4, 1, 1), EMBER, glow=True, inflate=-0.34)
         ember(g)
         # a tasset on the outer side of the thigh
         ox = x - 1.2 if s > 0 else x + 4.2
@@ -958,88 +953,97 @@ ICON_PAL = {
 }
 
 
+def _sym(half_rows):
+    """A 16x16 design from its left half, mirrored."""
+    return [r + r[::-1] for r in half_rows]
+
+
 def icon_helmet():
-    return icons.sprite16([
-        "L..............L",
-        "gH............Hg",
-        ".hH..L.GG.L..Hh.",
-        ".hhH.GLGGLG.Hhh.",
-        "..hKKGGGGGGKKh..",
-        "..KlcccLLccclK..",
-        ".KlcGGGGGGGGccK.",
-        ".KlkkcclLccckcK.",
-        ".KcAAkcllckAAcK.",
-        ".KckeAkkkkAekcK.",
-        ".KcckwKwwKwkccK.",
-        ".KGckkKkkKkkcGK.",
-        ".KgGcwkwwkwcGgK.",
-        "..KgGGgggGGGgK..",
-        "...KKKK..KKKK...",
-        "................",
-    ], ICON_PAL, outline=False)
+    """The dragon's head seen from the front: horns sweeping up, a crown of spines, amber eyes, fangs."""
+    return icons.sprite16(_sym([
+        "L.......",
+        "gH......",
+        ".hH...L.",
+        "..hH.LGL",
+        "..KhKGgG",
+        ".KlcKccl",
+        ".KlcGlll",
+        ".KcckKcc",
+        ".KcAAkKk",
+        ".KkeAkkw",
+        ".Kcckkkk",
+        ".KGckwkw",
+        ".KgGcccc",
+        "..KgGGGG",
+        "...KKKKK",
+        "........",
+    ]), ICON_PAL, outline=False)
 
 
 def icon_chestplate():
-    return icons.sprite16([
-        ".KKK........KKK.",
-        "KlcGK.KKKK.KGclK",
-        "KccGGKgGGgKGGccK",
-        "KcGgclkkkklcgGcK",
-        "KkcclcGGGGclcckK",
-        ".KkKlcGEEGclKkK.",
-        ".KKKcckGGkccKKK.",
-        "...KEEEEEEEEK...",
-        "...KlcLLLLclK...",
-        "...KEEEEEEEEK...",
-        "...KclLLLLlcK...",
-        "...KGGGGGGGGK...",
-        "...KkcgEEgckK...",
-        "....KKKKKKKK....",
-        "................",
-        "................",
-    ], ICON_PAL, outline=False)
+    """The breastplate: wing-folded pauldrons with gold claws, the ember heart, lames with fire between them."""
+    return icons.sprite16(_sym([
+        "........",
+        ".KKKK.KK",
+        "KlLLGKGg",
+        "KllcGGKl",
+        "KlcckGlG",
+        "KccGKcGe",
+        "KkcgKkGE",
+        "KgKKKlcG",
+        "w.KKccll",
+        "...KkkEE",
+        "...KlccL",
+        "...KkkEe",
+        "...KlccL",
+        "...KGGGg",
+        "....KKKK",
+        "........",
+    ]), ICON_PAL, outline=False)
 
 
 def icon_leggings():
-    return icons.sprite16([
-        "................",
-        "..KKKKKKKKKKKK..",
-        "..KGGLGEEGLGGK..",
-        "..KgggGGGGgggK..",
-        "..KlccKccKcclK..",
-        "..KEEEKccKEEEK..",
-        "..KlccKKKKcclK..",
-        "..KkccK..KcckK..",
-        "..KlccK..KcclK..",
-        "..KGLGK..KGLGK..",
-        ".KLKccK..KccKLK.",
-        "..KcckK..KkccK..",
-        "..KkccK..KcckK..",
-        "..KlckK..KkclK..",
-        "..KKKKK..KKKKK..",
-        "................",
-    ], ICON_PAL, outline=False)
+    """The greaves: a gold belt with its ember, scaled tassets, spiked knees."""
+    return icons.sprite16(_sym([
+        "........",
+        "..KKKKKK",
+        "..KLGGGE",
+        "..KgggGg",
+        "..KlclKc",
+        ".KlcclKl",
+        ".KEEEEKc",
+        ".KkcclKK",
+        "..KlccK.",
+        "..KcckK.",
+        ".LGlGgK.",
+        "..KclcK.",
+        "..KcckK.",
+        "..KlcKK.",
+        "..KKKK..",
+        "........",
+    ]), ICON_PAL, outline=False)
 
 
 def icon_boots():
-    return icons.sprite16([
-        "................",
-        "................",
-        "................",
-        "..GLGG....GGLG..",
-        "..KGGK....KGGK..",
-        "..KlcK....KclK..",
-        "..KcEK....KEcK..",
-        "..KlcK....KclK..",
-        "..KckK....KkcK..",
-        ".KKlcK....KclKK.",
-        "KcclcK....KclccK",
-        "KlcEcK....KcEclK",
-        "KGGGGK....KGGGGK",
-        "wKwKwK....KwKwKw",
-        "................",
-        "................",
-    ], ICON_PAL, outline=False)
+    """The sabatons: gold-cuffed, scaled, ember seams, talons of gold and ivory at the toes."""
+    return icons.sprite16(_sym([
+        "........",
+        "........",
+        "........",
+        "..LGLG..",
+        "..KgGK..",
+        "..KlcK..",
+        "..KcEK..",
+        "..KlcK..",
+        "..KckK..",
+        ".KKlcK..",
+        "KlclcK..",
+        "KccEcK..",
+        "KGGGgK..",
+        "wKwKwK..",
+        "........",
+        "........",
+    ]), ICON_PAL, outline=False)
 
 
 ICONS = {
