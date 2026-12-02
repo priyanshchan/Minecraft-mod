@@ -259,7 +259,7 @@ def enamel(face, seed, base=ICE, region=None, light=1.16, dark=0.8, sheen=True, 
     return face
 
 
-def facets(face, seed, base=CRY, region=None, cell=5.5, light=1.14, dark=0.84, ridges=True):
+def facets(face, seed, base=CRY, region=None, cell=7.0, light=1.12, dark=0.86, ridges=True):
     """Faceted crystal: Voronoi facets each catching the light at its own angle, the ridges between them lit on
     their upper side and shadowed on their lower."""
     x0, y0, x1, y1 = region or (0, 0, face.w, face.h)
@@ -273,7 +273,7 @@ def facets(face, seed, base=CRY, region=None, cell=5.5, light=1.14, dark=0.84, r
         for i in range(gx + 1):
             pts.append(((i + rng.uniform(0.1, 0.9)) * w / (gx + 0.5) - 1, (j + rng.uniform(0.1, 0.9)) * h / (gy + 0.5) - 1))
     pts = np.array(pts, np.float32)
-    lit = rng.uniform(0.8, 1.22, len(pts)).astype(np.float32)
+    lit = rng.uniform(0.9, 1.1, len(pts)).astype(np.float32)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     d = np.hypot(xx[..., None] + 0.5 - pts[:, 0], yy[..., None] + 0.5 - pts[:, 1])
     order = np.argsort(d, axis=2)
@@ -286,12 +286,11 @@ def facets(face, seed, base=CRY, region=None, cell=5.5, light=1.14, dark=0.84, r
     cx, cy = pts[i1, 0], pts[i1, 1]
     f *= 1 + 0.05 * np.clip(((cx - xx) + (cy - yy)) / cell, -1.5, 1.5)
     col = np.array(base, np.float32)[None, None, :] * f[..., None]
-    col = np.where((f > 1.15)[..., None], col + (np.array(CRY_HI, np.float32) - col) * 0.25, col)
     if ridges:
         edge = (d2 - d1) < 0.9
         upper = (yy + 0.5) < cy
-        col = np.where((edge & upper)[..., None], col + (np.array(CRY_HI, np.float32) - col) * 0.6, col)
-        col = np.where((edge & ~upper)[..., None], col * 0.7, col)
+        col = np.where((edge & upper)[..., None], col + (np.array(CRY_HI, np.float32) - col) * 0.38, col)
+        col = np.where((edge & ~upper)[..., None], col * 0.86, col)
     col += np.random.default_rng(seed + 5).uniform(-2.5, 2.5, (h, w, 1)).astype(np.float32)
     full = _arr(face)
     old_a = full[y0:y1, x0:x1, 3].copy()
@@ -318,7 +317,7 @@ def fern(face, x, y, ang, length, col=SIL_L, depth=2, spread=55, step=3, dark=SI
         return
     for i in range(step - 1, n, step):
         t = i / max(1, n)
-        sub = length * 0.45 * (1 - t) + 0.8
+        sub = length * 0.32 * (1 - t) + 0.6
         for sgn in (1, -1):
             fern(face, x + dx * i, y + dy * i, ang + sgn * spread, sub, col, depth - 1, spread, max(2, step - 1), None)
 
@@ -479,67 +478,62 @@ def paint_crystal(c, t0=0.0, t1=1.0, root=CRY_DD, mid=CRY, tip=CRY_HI, core=Fals
 
 
 # ------------------------------------------------------------------ crystals
-def crystal(p, part, base, d, length, width=1, twist=45.0, core=None, root=CRY_DD, mid=CRY, tip=CRY_HI, seed=0, sink=0.3,
-            shaft_inflate=None):
-    """A crystal growing from `base` along d: a shaft, a narrower neck turned a little about it, and a point (a
-    1x2x1 box stood on its long diagonal, so it comes to a vertex). Returns the point where it ends."""
+def _taper(length, width):
+    """The steps of a crystal: [(length, width, inflate)] from the root, ending in a slender point."""
+    if width >= 3:
+        if length <= 3:
+            return [(length - 1, 3, -0.1), (1, 2, -0.3)]
+        return [(length - 3, 3, -0.1), (1, 3, -0.55), (1, 2, -0.45), (1, 1, -0.28)]
+    if width == 2:
+        if length <= 2:
+            return [(1, 2, -0.08), (1, 1, -0.2)]
+        if length <= 4:
+            return [(length - 2, 2, -0.08), (1, 2, -0.42), (1, 1, -0.3)]
+        return [(length - 3, 2, -0.08), (1, 2, -0.3), (1, 2, -0.55), (1, 1, -0.33)]
+    if length <= 2:
+        return [(length - 1 if length > 1 else 1, 1, -0.12), (1, 1, -0.3)]
+    return [(length - 2, 1, -0.12), (1, 1, -0.23), (1, 1, -0.34)]
+
+
+def crystal(p, part, base, d, length, width=1, twist=45.0, core=None, root=CRY_DD, mid=CRY, tip=CRY_HI, seed=0, sink=0.3):
+    """A crystal growing from `base` along d: coaxial boxes, each turned 45 degrees about d so the crystal shows
+    a facet edge, stepping down to a slender point. Returns the point where it ends."""
     d = unit(d)
-    b = np.asarray(base, float) - d * sink
-    total = length + sink
+    m = along(d, twist)
+    pos = np.asarray(base, float) - d * sink
+    steps = _taper(length, width)
+    total = sum(st[0] for st in steps)
     if core is None:
         core = width >= 2
-    if length <= 2:
-        l1, l2 = max(1, int(length)), 0
-    else:
-        l1 = max(1, int(round(length * 0.62)))
-        l2 = max(1, length - l1 - 1)
-    si = (-0.12 if width == 1 else -0.05) if shaft_inflate is None else shaft_inflate
-    sh = obox(p, part, b + d * (l1 / 2), (width, l1, width), along(d, twist), CRY, inflate=si)
-    paint_crystal(sh, 0.0, l1 / total, root, mid, tip, core, seed)
-    end = b + d * l1
-    if l2:
-        nw = max(1, width - 1)
-        ni = -0.24 if width == 1 else (-0.05 if width >= 3 else -0.12)
-        nk = obox(p, part, end + d * (l2 / 2 - 0.15), (nw, l2, nw), along(d, twist + 30), CRY, inflate=ni)
-        paint_crystal(nk, l1 / total, (l1 + l2) / total, root, mid, tip, core and nw >= 2, seed + 1)
-        end = end + d * (l2 - 0.15)
-        tw = nw
-    else:
-        tw = width
-    # the point: a box stood on its long diagonal
-    ti = -0.22 if tw == 1 else -0.1
-    tdims = np.array([1.0, 2.0, 1.0]) * (1 + 2 * ti / np.array([1.0, 2.0, 1.0]))
-    m = point_to(tdims, d)
-    half = float(np.linalg.norm(tdims)) / 2
-    tip_c = end + d * (half * 0.35)
-    tb = obox(p, part, tip_c, (1, 2, 1), m, CRY_L, inflate=ti)
-    for f, L in zip(tb.faces, (0.9, 1.08, 0.98, 0.82, 1.15, 0.75)):
-        f.fill(shade(mix(mid, tip, 0.75), L))
-        f.border(shade(tip, min(1.0, L + 0.05)))
-    return end + d * (half * 1.35)
+    done = 0.0
+    for i, (L, w, infl) in enumerate(steps):
+        c = obox(p, part, pos + d * (L / 2), (w, L, w), m, CRY, inflate=infl)
+        paint_crystal(c, done / total, (done + L) / total, root, mid, tip, core and w * (1 + 2 * infl / w) > 1.2, seed + i)
+        if i == len(steps) - 1:
+            clear(c.bottom)
+        done += L
+        pos = pos + d * (L - 0.04)
+    return pos
 
 
-def chain(p, part, start, segs, root=CRY_DD, mid=CRY, tip=CRY_HI, core=False, seed=0, point=True):
+def chain(p, part, start, segs, root=CRY_DD, mid=CRY, tip=CRY_HI, core=False, seed=0, point=True, twist=45.0):
     """A horn or blade of boxes laid end to end. segs = [(length, direction, thick, inflate)]; coloured from root
-    to tip along the whole chain, ending in a crystal point."""
+    to tip along the whole chain, ending in a slender point."""
     pos = np.asarray(start, float)
-    total = sum(s[0] for s in segs)
+    total = sum(s_[0] for s_ in segs) + (1 if point else 0)
     done = 0.0
     last = None
     for i, (length, d, thick, infl) in enumerate(segs):
         d = unit(d)
-        c = obox(p, part, pos + d * (length / 2), (thick, length, thick), along(d, 45), CRY, inflate=infl)
+        c = obox(p, part, pos + d * (length / 2), (thick, length, thick), along(d, twist), CRY, inflate=infl)
         paint_crystal(c, done / total, (done + length) / total, root, mid, tip, core and thick >= 2, seed + i)
         done += length
-        pos = pos + d * (length - 0.2)
+        pos = pos + d * (length - 0.3 * min(1, thick + 2 * infl))
         last = d
     if point:
-        tdims = np.array([0.56, 1.56, 0.56])
-        m = point_to(tdims, last)
-        tb = obox(p, part, pos + last * 0.25, (1, 2, 1), m, CRY_L, inflate=-0.22)
-        for f, L in zip(tb.faces, (0.9, 1.08, 0.98, 0.82, 1.15, 0.75)):
-            f.fill(shade(mix(mid, tip, 0.8), L))
-            f.border(tip)
+        c = obox(p, part, pos + last * 0.5, (1, 1, 1), along(last, twist), CRY, inflate=-0.3)
+        paint_crystal(c, done / total, 1.0, root, mid, tip, False, seed + 9)
+        pos = pos + last
     return pos
 
 
@@ -723,45 +717,39 @@ def helmet():
         cg.front.fill(SIL)
         cg.front.vline(0, SIL_HI)
         cg.top.fill(SIL_L)
-        # the mandibles: two curved blades of silver-ice closing in front of the jaw
-        st = np.array([-4.95 * s, 24.4, -4.2])
-        chain(p, H, st, [(2, side_dir((0.22, -0.12, -1), s), 1, 0.02),
-                         (2, side_dir((0.85, -0.05, -0.62), s), 1, -0.12)],
-              root=SIL_D, mid=ICE_L, tip=CRY_HI, seed=60 + s)
+        # a mandible: a fang of crystal curving in from the foot of the cheek guard
+        crystal(p, H, (-4.9 * s, 23.6, -4.5), side_dir((0.45, -0.35, -0.82), s), 2, 1, seed=60 + s, sink=0.2)
 
-    # the swept-back crystal horns, with shards growing from them
+    # the swept-back crystal horns, from the temples, with a shard growing from each
     for s in (1, -1):
-        st = np.array([-4.6 * s, 30.6, -0.6])
-        hs = [(2, side_dir((-0.75, 0.55, 0.35), s), 2, 0.12),
-              (2, side_dir((-0.45, 0.42, 0.79), s), 2, -0.06),
-              (3, side_dir((-0.2, 0.3, 0.93), s), 1, 0.16),
-              (2, side_dir((-0.1, 0.42, 0.9), s), 1, -0.06)]
+        st = np.array([-4.8 * s, 29.4, -1.2])
+        hs = [(2, side_dir((-0.9, 0.3, 0.3), s), 2, 0.12),
+              (3, side_dir((-0.42, 0.3, 0.86), s), 2, 0.0),
+              (3, side_dir((-0.15, 0.4, 0.9), s), 2, -0.3),
+              (2, side_dir((-0.05, 0.62, 0.78), s), 1, -0.08)]
         chain(p, H, st, hs, root=ICE_D, mid=CRY, tip=CRY_HI, core=True, seed=70 + s)
-        crystal(p, H, st + side_dir((-1.7, 1.4, 1.3), s), side_dir((-0.3, 1.0, 0.25), s), 2, 1, seed=74 + s)
-        crystal(p, H, st + side_dir((-2.4, 2.0, 3.0), s), side_dir((-0.5, 0.6, 0.6), s), 2, 1, seed=76 + s)
+        crystal(p, H, st + side_dir((-2.6, 1.0, 1.6), s), side_dir((-0.35, 1.0, 0.1), s), 2, 1, seed=74 + s)
 
     # the crown: crystals of ice rising from the crown of the head like a frozen fountain
     mound = p.box(H, (-3, 32.75, -3), (6, 1, 6), ICE_L, inflate=-0.2)
     for fc in mound.faces:
         facets(fc, 80, base=CRY, cell=4)
     mound.top.border(SIL_L)
-    top = np.array([0.0, 32.8, 0.3])
-    crystal(p, H, top, (0, 1, 0.1), 7, 2, twist=45, core=True, seed=81)  # the spout
-    for k in range(5):  # the first ring: leaning out a little
-        a = math.radians(72 * k + 18)
+    top = np.array([0.0, 32.8, 0.4])
+    crystal(p, H, top, (0, 1, 0.06), 8, 2, twist=45, core=True, seed=81)  # the spout
+    for k in range(4):  # the first ring: tall, leaning out a little
+        a = math.radians(90 * k + 45)
         out = np.array([math.sin(a), 0, -math.cos(a)])
-        lean = 24
+        lean = 22 if math.cos(a) < 0 else 30
         d = np.array([0, math.cos(math.radians(lean)), 0]) + out * math.sin(math.radians(lean))
-        crystal(p, H, top + out * 1.4, d, 5 if k % 2 == 0 else 4, 1, twist=45 + 20 * k, seed=82 + k)
-    for k in range(8):  # the outer ring: arcing out and over, as water falls from a fountain
-        a = math.radians(45 * k)
+        crystal(p, H, top + out * 1.6, d, 5 if math.cos(a) < 0 else 4, 2, twist=30 + 25 * k, core=True, seed=82 + k)
+    for k in range(8):  # the outer ring: spraying out as water falls from a fountain
+        a = math.radians(45 * k + 22.5)
         out = np.array([math.sin(a), 0, -math.cos(a)])
         front = math.cos(a) > 0.5  # the crystals over the brow stay low
-        rim = top + out * 2.9 + np.array([0, -0.2, 0])
-        l1 = 2 if front else 3
-        d1 = np.array([0, 0.8, 0]) + out * 0.65
-        d2 = np.array([0, 0.2, 0]) + out * 0.95
-        chain(p, H, rim, [(l1, d1, 1, 0.0), (2, d2, 1, -0.14)], root=CRY_D, mid=CRY, tip=CRY_HI, seed=90 + k)
+        lean = 58 if front else 48
+        d = np.array([0, math.cos(math.radians(lean)), 0]) + out * math.sin(math.radians(lean))
+        crystal(p, H, top + out * 2.9 + np.array([0, -0.3, 0]), d, 2 if front else 3 + (k % 2), 1, twist=10 * k, seed=90 + k)
 
     # the neck guard: segmented carapace lames flaring out behind
     for i, (y, w, ang) in enumerate(((23.6, 9, 18), (22.0, 8, 30))):
@@ -977,8 +965,8 @@ def _arms(p):
         seam = p.box(part, (x, 13.8, -2), (4, 1, 4), GL_C, glow=True, inflate=0.72)
         glow_box(seam, "v")
         # crystal spikes along the outer side of the forearm, raking back
-        for k, (y, z, L) in enumerate(((13.6, -0.9, 2), (15.0, 0.2, 3), (16.4, 1.2, 2))):
-            crystal(p, part, (out - 0.95 * s, y, z), side_dir((-0.8, 0.42, 0.45), s), L, 1, seed=320 + k)
+        for k, (y, z, L) in enumerate(((13.4, -0.4, 2), (15.6, 0.6, 3))):
+            crystal(p, part, (out - 0.95 * s, y, z), side_dir((-0.78, 0.4, 0.48), s), L, 1, seed=320 + k)
 
         # the pauldron: a dome of faceted crystal belted in silver, lames below it
         dome = obox(p, part, side_dir((-6.5, 23.2, 0.0), s), (6, 4, 6), None, ICE, inflate=0.28)
@@ -1000,19 +988,17 @@ def _arms(p):
                 f.hline(f.h - 2, GL_D)
         if s > 0:
             # the right shoulder: a great cluster of crystal bursting out of the dome
-            cl = [((-7.3, 25.0, 0.2), (-0.55, 0.83, 0.08), 8, 2),
-                  ((-6.4, 25.1, -1.7), (-0.32, 0.84, -0.44), 6, 2),
-                  ((-6.4, 25.1, 2.0), (-0.28, 0.8, 0.53), 5, 1),
-                  ((-8.9, 24.0, -1.3), (-0.9, 0.36, -0.26), 4, 1),
-                  ((-9.0, 23.6, 1.6), (-0.86, 0.32, 0.4), 3, 1),
-                  ((-8.4, 24.8, 0.9), (-0.7, 0.7, 0.1), 3, 1),
-                  ((-9.7, 20.3, -0.4), (-0.95, 0.1, -0.3), 2, 1),
-                  ((-9.6, 18.9, 1.2), (-0.95, -0.05, 0.3), 2, 1)]
+            cl = [((-7.4, 25.0, 0.2), (-0.5, 0.86, 0.06), 9, 2),
+                  ((-6.5, 25.1, -1.7), (-0.3, 0.85, -0.43), 6, 2),
+                  ((-6.6, 25.1, 2.0), (-0.3, 0.8, 0.52), 6, 2),
+                  ((-9.0, 24.0, -1.3), (-0.88, 0.4, -0.26), 4, 1),
+                  ((-9.0, 23.6, 1.6), (-0.86, 0.36, 0.38), 3, 1),
+                  ((-9.6, 20.5, 0.2), (-0.98, 0.05, 0.1), 2, 1)]
         else:
             # the left shoulder: a smaller cluster, and a layered plate of ice raised over it
-            cl = [((-7.1, 25.1, -0.6), (-0.45, 0.85, -0.2), 4, 1),
-                  ((-7.7, 24.9, 1.3), (-0.6, 0.7, 0.38), 3, 1),
-                  ((-9.0, 23.6, -0.9), (-0.9, 0.4, -0.2), 2, 1)]
+            cl = [((-7.2, 25.1, -0.5), (-0.45, 0.85, -0.2), 5, 2),
+                  ((-7.8, 24.9, 1.5), (-0.6, 0.7, 0.38), 3, 1),
+                  ((-9.0, 23.6, -1.0), (-0.9, 0.4, -0.2), 2, 1)]
             rp = obox(p, part, side_dir((-7.4, 24.9, 0.2), s), (4, 1, 5), Rz(22 * s), ICE, inflate=0.05)
             for f in rp.faces:
                 facets(f, 350, base=CRY, cell=4, light=1.3)
@@ -1105,8 +1091,8 @@ def leggings():
         for f in (kn.right, kn.left, kn.top, kn.bottom):
             f.fill(SIL)
             f.hline(0, SIL_HI)
-        crystal(p, part, (x + 2, 6.4, -4.3), (0, 0.55, -0.84), 3, 1, seed=470 + s)
-        crystal(p, part, (out - 0.6 * s, 5.6, -2.6), side_dir((-0.8, 0.45, -0.4), s), 2, 1, seed=472 + s)
+        crystal(p, part, (x + 2, 6.0, -3.9), (0, 0.5, -0.87), 3, 2, seed=470 + s)
+        crystal(p, part, (out - 0.6 * s, 5.4, -2.4), side_dir((-0.75, 0.5, -0.4), s), 2, 1, seed=472 + s)
         kg = p.box(part, (x + 0.4, 3.85, -3.0), (3, 1, 1), GL_C, glow=True, inflate=-0.34)
         glow_box(kg, "v")
     return p
@@ -1160,16 +1146,14 @@ def boots():
             f.hline(0, SIL_HI)
         sm = p.box(part, (x + 0.3, 1.95, -3.0), (3, 1, 1), GL_C, glow=True, inflate=-0.33, rotation=(28, 0, 0), pivot=(cx, 1.7, -1.9))
         glow_box(sm, "v")
-        # the crystal toe spikes: a long one ahead, two short ones splayed beside it
-        crystal(p, part, (cx, 1.0, -4.6), (0, 0.12, -1), 3, 1, seed=530 + s)
-        crystal(p, part, (cx - 1.3, 0.8, -4.5), (-0.5, 0.15, -0.85), 2, 1, seed=532 + s, twist=20)
-        crystal(p, part, (cx + 1.3, 0.8, -4.5), (0.5, 0.15, -0.85), 2, 1, seed=534 + s, twist=70)
-        # the heel: shards of ice raking back from it
-        crystal(p, part, (cx, 0.9, 2.6), (0, -0.25, 0.97), 2, 1, seed=536 + s)
-        crystal(p, part, (cx, 2.0, 2.7), (0, 0.45, 0.9), 2, 1, seed=538 + s, twist=10)
+        # the crystal toe spike, and a smaller one either side of it
+        crystal(p, part, (cx, 0.9, -4.5), (0, 0.15, -1), 3, 2, seed=530 + s)
+        crystal(p, part, (cx - 1.4, 0.7, -4.4), (-0.45, 0.12, -0.88), 2, 1, seed=532 + s, twist=20)
+        crystal(p, part, (cx + 1.4, 0.7, -4.4), (0.45, 0.12, -0.88), 2, 1, seed=534 + s, twist=70)
+        # the heel: a shard of ice raking back
+        crystal(p, part, (cx, 1.2, 2.6), (0, -0.2, 0.98), 3, 2, seed=536 + s)
         # a fin of crystal at the outer ankle, sweeping back and up
-        crystal(p, part, (out - 0.85 * s, 3.4, 0.3), side_dir((-0.45, 0.55, 0.7), s), 3, 1, seed=540 + s)
-        crystal(p, part, (out - 0.85 * s, 2.6, -0.6), side_dir((-0.6, 0.35, 0.72), s), 2, 1, seed=542 + s)
+        crystal(p, part, (out - 0.9 * s, 3.4, 0.4), side_dir((-0.45, 0.6, 0.66), s), 3, 1, seed=540 + s)
     return p
 
 
