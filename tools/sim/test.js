@@ -2549,6 +2549,7 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
     ring(); pe2.spells = [spell.key]; pe2.slots = [spell.key, "", "", ""]; pe2.slot = 0; pe2.mana = 1e6; spells.resetCooldowns(e);
     spells.castSelected(e); advance(90); check(`casting ${spell.name}`);
   }
+  advance(600); // the lasting ones (Sacred Ground heals for 20 seconds) run their course before the next test
   worn = {}; e.dimension.mobs = []; e.aimed = []; players.splice(players.indexOf(e), 1);
 }
 
