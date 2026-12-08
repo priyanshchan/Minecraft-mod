@@ -1840,6 +1840,90 @@ def heart():
     ], {"R": "#8f1a14", "r": "#c2452a", "D": "#4a0d0a", "O": "#ff7a1a", "Y": "#ffd23d"})
 
 
+def troll_king_heart():  # v11.10: a great green heart that still beats
+    return sprite16([
+        "................",
+        "................",
+        "...GGG....GGG...",
+        "..GggGG..GGgGG..",
+        "..GgGGGGGGGGGD..",
+        "..GGGGGLGGGGGD..",
+        "..GGGGLLLGGGDD..",
+        "...GGGLYLGGDD...",
+        "...GGGGLLGGDD...",
+        "....GGGGGGDD....",
+        ".....GGGGDD.....",
+        "......GGDD......",
+        ".......DD.......",
+        "................",
+        "................",
+        "................",
+    ], {"G": "#3f7a2a", "g": "#7fb84a", "D": "#1f3f14", "L": "#9cff6a", "Y": "#eaffc0"})
+
+
+def dune_queen_stinger():  # v11.10: a curved amber stinger, venom at the tip
+    return sprite16([
+        "................",
+        "................",
+        "..........VV....",
+        ".........VvA....",
+        "........AAA.....",
+        ".......AaA......",
+        "......AaA.......",
+        ".....AaAD.......",
+        "....AaAD........",
+        "...AaAD.........",
+        "...AAD..........",
+        "..AAD...........",
+        "..DD............",
+        "................",
+        "................",
+        "................",
+    ], {"A": "#c89a4a", "a": "#f0cc80", "D": "#6a4418", "V": "#9cff3a", "v": "#e8ffb0"})
+
+
+def frostmane_pelt():  # v11.10: a white yeti pelt rimmed with frost
+    return sprite16([
+        "................",
+        "................",
+        "..WW......WW....",
+        "..WwWWWWWWwW....",
+        "...WwwwwwwW.....",
+        "...WwBwwBwW.....",
+        "...WwwwwwwW.....",
+        "...WwwBwwwW.....",
+        "...WwwwwBwW.....",
+        "...WwBwwwwW.....",
+        "..WwWWWWWWwW....",
+        "..WI......IW....",
+        "...I......I.....",
+        "................",
+        "................",
+        "................",
+    ], {"W": "#b8c8d8", "w": "#f2f6fa", "B": "#8fa8c4", "I": "#7fe0ff"})
+
+
+def beast_caller_horn():  # v11.10: a bone horn bound in leather and copper
+    return sprite16([
+        "................",
+        "................",
+        "................",
+        "..........BBB...",
+        ".........BbbB...",
+        "........BbbB....",
+        "......LBbbB.....",
+        ".....LLBbB......",
+        "....CBbbB.......",
+        "...CBbbB........",
+        "..BBbbB.........",
+        "..BbbB..........",
+        "...BB...........",
+        "................",
+        "................",
+        "................",
+    ], {"B": "#cfc4a4", "b": "#efe8d4", "L": "#7a4a22", "C": "#c87a3a"})
+
+
 def cloth():
     return sprite16([
         "................",
@@ -2396,6 +2480,9 @@ BLOCK_TEXTURES = {
 EGG_COLORS = {
     "kharzul": ("#5f6e58", "#ff7a2a"),  # v11.4
     "garmr": ("#16100e", "#ff6a1a"),  # v11.8
+    "grakhul": ("#4f6a3a", "#9cff6a"),  # v11.10
+    "ixtapha": ("#c89a4a", "#9cff3a"),
+    "frostmane": ("#e8eef4", "#7fe0ff"),
     "nyxara": ("#1e1830", "#7fd8ff"),
     "vorghast": ("#14101a", "#ff6a1a"),
     "brain_eater": ("#3a1a4a", "#ff4ad0"),
@@ -2586,6 +2673,10 @@ def all_item_icons():
         **{f"supreme_{p}": fn(SUPREME_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
         "yggdrasil_core": crystal("#7dffb0", "#e8fff0", "#ffffff", "#1f7a4a"),  # v11.4
         "garmr_ember_heart": crystal("#ff6a1a", "#ffc46a", "#fff2c0", "#7a1a08"),  # v11.8
+        "troll_king_heart": troll_king_heart(),  # v11.10
+        "dune_queen_stinger": dune_queen_stinger(),
+        "frostmane_pelt": frostmane_pelt(),
+        "beast_caller_horn": beast_caller_horn(),
         "mark_of_ruin": herald_sigil("#6a3a22", "#1a1614", "#5f6e58", "#ff7a2a"),
         "mark_of_sorrow": herald_sigil("#b8bcc8", "#14101e", "#3a3450", "#7fd8ff"),
         "withered_seal": herald_sigil("#8a6a2a", "#0c0a10", "#5a1418", "#ff6a1a"),
