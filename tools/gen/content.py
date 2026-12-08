@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 NS = "overlord"
-VERSION = [11, 4, 1]
+VERSION = [11, 5, 1]
 MIN_ENGINE = [1, 21, 90]
 UUID_BP = "e6440d11-49cb-4a78-994b-2621743284c3"
 UUID_BP_DATA = "92b407c1-2afe-47be-96e5-2ca63d6e95e3"
@@ -4130,7 +4130,6 @@ def render_controllers_json():
 
 # creatures drawn with another one's model and skin
 MODEL_ALIASES = {"soul_steed": "soul_eater", "hell_steed": "hellhound", **{f"guardian_{k}": k for k in GUARDIAN_COMPANIONS}, **FAMILIAR_LOOKS}
-MODEL_ALIASES["vorghast"] = "evil_lord_wrath"  # v11.4: until the Demon God's own model is finished, he wears an Evil Lord's form
 
 
 def _people():

@@ -636,6 +636,21 @@ def main():
         name = ident.split(":")[-1]
         check(f"{NS}:{name}" in own_particles, f"scripts: unknown particle {ident}")
     player_bones = {"head", "body", "rightArm", "leftArm", "rightLeg", "leftLeg"}
+    # v11.5: the weapon motions (motions.js plays them by name from motiondata.js) must all be defined, and move only
+    # the player's bones - with the root (crouches, lunges) and the right hand's item bone (the wrist)
+    motion_data = (BP / "scripts/motiondata.js").read_text() if (BP / "scripts/motiondata.js").exists() else ""
+    motion_names = set(re.findall(r'^  "([a-z0-9_]+)": \[', motion_data, re.M))
+    check(len(motion_names) > 0, "scripts: motiondata.js lists no motions")
+    for name in sorted(motion_names):
+        anim_id = f"animation.overlord.motion.{name}"
+        if check(anim_id in animations, f"motiondata.js: motion {name} is not defined"):
+            check(set(animations[anim_id]["bones"]) <= player_bones | {"root", "rightItem"},
+                  f"{anim_id}: uses bones the player model does not have")
+    for name in set(re.findall(r'"([a-z0-9_]+)"', motion_data.split("export const KIND_MOVES", 1)[-1])):
+        if name not in {"combo", "finisher", "art", "awaken", "parry", "draw"} and not re.fullmatch(r"[a-z_]+", name) is None:
+            if name in motion_names or name in {"blade", "greatsword", "heavy", "dagger", "polearm", "fist", "staff", "whip"}:
+                continue
+            check(re.search(rf'^  {name}: \{{ kind:', script, re.M) is not None, f"motiondata.js: {name} is no motion, kind or weapon")
     for anim_id in set(re.findall(r'"(animation\.overlord\.[a-z_]+)"', script)):
         if check(anim_id in animations, f"scripts: animation {anim_id} is not defined"):
             anim = animations[anim_id]
