@@ -433,7 +433,7 @@ def sceptre(rig):
     def cube(cx, y, cz, size, inflate=0.0, rotation=None, pivot=None):
         return wb.cube((cx - size[0] / 2, y, cz - size[2] / 2), size, inflate, rotation, pivot)
 
-    haft = cube(x, 0, zc, (1, height, 1), 0.05)
+    haft = cube(x, 0.4, zc, (1, height, 1), 0.05)
     toon(haft, WHITE, top=0.0, bottom=0.0)
     for fc in sides(haft):
         with paint(fc) as p:
@@ -445,10 +445,9 @@ def sceptre(rig):
     gw = cube(x, rig.hy - 2.5, zc, (1, 5, 1), 0.3)
     square(gw)
     grip(gw, "#3a2a50", GOLD)
-    cap = cube(x, -0.5, zc, (1, 1, 1), 0.45)
+    cap = cube(x, 0.2, zc, (1, 1, 1), 0.45)
     square(cap)
     gold(cap)
-    gold(cube(x, -2.5, zc, (1, 2, 1), 0.0, (0, 45, 0), (x, -0.5, zc)))
     top = height - 1
     for y, inf in ((top - 4, 0.38), (top - 2.6, 0.5), (top - 1.2, 0.3)):  # the socket: gold rings
         r = cube(x, y, zc, (1, 1, 1), inf)

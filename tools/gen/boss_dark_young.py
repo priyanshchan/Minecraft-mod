@@ -117,29 +117,29 @@ def sucker(c, color=BARK_L, dots=GLOW_D):
 def maw_face(p, rim=LIP, glow=GLOW, vertical=False):
     """A gaping mouth on a face: a swollen lip, a black throat, a glowing green depth and rows of teeth top and bottom."""
     w, h = p.w, p.h
-    p.fill(rim)
-    p.rect(0, 0, w, 0.3, shade(rim, 1.3))
-    p.ellipse(0.2, 0.2, w - 0.2, h - 0.2, shade(rim, 0.8))
+    p.fill(shade(rim, 0.7))
+    p.rect(0, 0, w, 0.3, shade(rim, 1.0))
+    p.ellipse(0.15, 0.15, w - 0.15, h - 0.15, rim)
     mx, my = min(0.55, w * 0.18), min(0.55, h * 0.18)
     p.ellipse(mx, my, w - mx, h - my, "#0a0010")
-    mx, my = min(1.0, w * 0.28), min(1.0, h * 0.28)
+    mx, my = min(0.8, w * 0.22), min(0.8, h * 0.22)
     p.ellipse(mx, my, w - mx, h - my, GLOW_D)
-    mx, my = min(1.4, w * 0.36), min(1.4, h * 0.36)
+    mx, my = min(1.0, w * 0.3), min(1.0, h * 0.3)
     p.ellipse(mx, my, w - mx, h - my, glow)
     if w >= 3 and h >= 3:
         p.ellipse(w / 2 - 0.4, h / 2 - 0.4, w / 2 + 0.4, h / 2 + 0.4, GLOW_L)
     if not vertical:
-        n = max(2, int(w / 0.8))
+        n = max(2, int(w / 1.1))
         for k in range(n):  # teeth: triangles from the top and bottom lips
             x = 0.9 + k * (w - 1.8) / max(1, n - 1)
-            p.poly([(x - 0.3, 0.6), (x + 0.3, 0.6), (x, 0.6 + min(1.2, h * 0.28))], TOOTH)
-            p.poly([(x - 0.3, h - 0.6), (x + 0.3, h - 0.6), (x, h - 0.6 - min(1.2, h * 0.28))], TOOTH)
+            p.poly([(x - 0.25, 0.5), (x + 0.25, 0.5), (x, 0.5 + min(0.9, h * 0.2))], TOOTH)
+            p.poly([(x - 0.25, h - 0.5), (x + 0.25, h - 0.5), (x, h - 0.5 - min(0.9, h * 0.2))], TOOTH)
     else:
-        n = max(2, int(h / 0.8))
+        n = max(2, int(h / 1.1))
         for k in range(n):
             y = 0.9 + k * (h - 1.8) / max(1, n - 1)
-            p.poly([(0.6, y - 0.3), (0.6, y + 0.3), (0.6 + min(1.2, w * 0.28), y)], TOOTH)
-            p.poly([(w - 0.6, y - 0.3), (w - 0.6, y + 0.3), (w - 0.6 - min(1.2, w * 0.28), y)], TOOTH)
+            p.poly([(0.5, y - 0.25), (0.5, y + 0.25), (0.5 + min(0.9, w * 0.2), y)], TOOTH)
+            p.poly([(w - 0.5, y - 0.25), (w - 0.5, y + 0.25), (w - 0.5 - min(0.9, w * 0.2), y)], TOOTH)
 
 
 def maw(bone, origin, size, face, rot=None, pivot=None, seed=0):
@@ -224,12 +224,13 @@ def legs(m, root_legs):
         hide(fet, BARK, 6, False)
         for k, dx in enumerate((-0.75, 0.75)):
             ho = bone.cube((cx + dx - 0.5, 0.0, pt3[2] - 1.6), (1, 2, 3), 0.15)
-            toon_metal(ho, HOOF)
+            toon(ho, HOOF)
             for f in sides(ho):
                 with paint(f) as p:
-                    p.rect(0, p.h - 0.4, p.w, p.h, "#2a2433")
+                    p.rect(0, 0, p.w, 0.5, "#3a3346")
+                    p.line([(p.w / 2, 0.5), (p.w / 2, p.h)], "#1a1620")
         dew = bone.cube((cx - 0.5, 1.4, pt3[2] + 0.8), (1, 1, 1), 0.0)
-        toon_metal(dew, HOOF)
+        toon(dew, HOOF)
 
 
 # ------------------------------------------------------------------------------------------ the body
@@ -254,7 +255,7 @@ def body(m, body_bone, core):
     # spines of bark along the back, tallest over the hump
     for k in range(7):
         z = -8.0 + k * 2.4
-        h = (4, 5, 4, 3, 3, 3, 2)[k]
+        h = (3, 4, 3, 3, 2, 2, 2)[k]
         sp, _ = beam(b, (0, 18.2 - (0.0 if k < 3 else 0.3), z), (0, 1.0, -0.25), h, 1, 2, 0.1)
         hide(sp, BARK_L if k % 2 else BARK, 30 + k, False)
     # the mouths across the body
@@ -271,16 +272,15 @@ def body(m, body_bone, core):
     maw(b, (-2.0, 16.5, 7.8), (4, 3, 1), "back", seed=50)
     # tentacles: a crown of them writhing up from the hump and the back, curling over
     crown = [
-        ((-3.2, 17.5, -4.5), (-0.5, 1.0, -0.1), (0.5, -0.2, 0.0), 0.9),
-        ((3.2, 17.5, -4.5), (0.5, 1.0, -0.1), (-0.5, -0.2, 0.0), -0.9),
-        ((-4.0, 17.0, 0.0), (-0.9, 1.0, 0.1), (-0.1, -0.55, 0.3), 0.3),
-        ((4.0, 17.0, 0.0), (0.9, 1.0, 0.1), (0.1, -0.55, 0.3), -0.3),
-        ((-1.5, 18.0, 3.0), (-0.3, 1.0, 0.5), (-0.1, -0.3, -0.4), 0.6),
-        ((1.5, 18.0, 3.0), (0.3, 1.0, 0.5), (0.1, -0.3, -0.4), -0.6),
+        ((-3.2, 17.3, -4.5), (-0.6, 1.0, -0.2), (-0.35, -0.85, 0.1)),
+        ((3.2, 17.3, -4.5), (0.6, 1.0, -0.2), (0.35, -0.85, 0.1)),
+        ((-4.0, 17.0, 0.0), (-1.0, 0.9, 0.1), (-0.3, -0.8, 0.3)),
+        ((4.0, 17.0, 0.0), (1.0, 0.9, 0.1), (0.3, -0.8, 0.3)),
+        ((-1.5, 17.5, 3.5), (-0.3, 0.9, 0.7), (-0.1, -0.6, 0.5)),
+        ((1.5, 17.5, 3.5), (0.3, 0.9, 0.7), (0.1, -0.6, 0.5)),
     ]
-    for i, (st, v0, bend, sw) in enumerate(crown):
-        bends = [np.array(bend) + np.array([sw * 0.15, 0, 0]) * (1 if j % 2 else -1) for j in range(2)]
-        tentacle(b, st, v0, [2.6, 2.4, 2.2, 2.0, 1.8], bends, 3, tip=True, seed=i)
+    for i, (st, v0, bend) in enumerate(crown):
+        tentacle(b, st, v0, [2.4, 2.2, 2.0, 1.8, 1.6], [bend], 3, tip=True, seed=i)
     # tentacles from the flanks, sweeping down and out to the ground
     for sx in (-1, 1):
         for k, (z, v0) in enumerate(((-5.5, (sx * 1.0, -0.2, -0.3)), (3.5, (sx * 1.0, -0.2, 0.3)))):
@@ -344,7 +344,7 @@ def head(m, head_bone, shoulder_bone):
     for sx in (-1, 1):
         pt = np.array([sx * 2.2, 17.6, -9.4])
         v = np.array([sx * 0.5, 1.0, 0.0])
-        for k, (ln, w, bend) in enumerate(((3.0, 2, (sx * 0.5, -0.1, 0.0)), (3.0, 2, (sx * 0.2, -0.5, -0.1)), (2.6, 1, (-sx * 0.3, -0.7, -0.5)), (2.0, 1, (-sx * 0.5, -0.5, -0.9)))):
+        for k, (ln, w, bend) in enumerate(((2.4, 2, (sx * 0.6, -0.3, 0.0)), (2.4, 2, (sx * 0.2, -0.7, -0.2)), (2.2, 1, (-sx * 0.3, -0.8, -0.6)), (2.0, 1, (-sx * 0.5, -0.5, -0.9)))):
             c, pt = beam(hd, tuple(pt), v, ln, w, w, 0.0)
             for f in c.faces:
                 with paint(f) as p:

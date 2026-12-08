@@ -26,6 +26,8 @@ STONE = "#8a8478"
 STONE_L = shade(STONE, 1.18)
 STONE_D = shade(STONE, 0.6)
 MORTAR = shade(STONE, 0.5)
+ARM = mix(STONE, "#7080a0", 0.28)
+LEG = shade(STONE, 0.86)
 MOSS = "#5f8a3a"
 MOSS_D = shade(MOSS, 0.6)
 RUNE = "#59d0ff"
@@ -362,33 +364,34 @@ def head(rig):
     masonry(sk, 3, 1.6, 0.25, 1, color=STONE)
     with paint(sk.front) as p:
         cx = p.w / 2
-        p.rect(0.3, 1.0, p.w - 0.3, 1.6, STONE_D)  # a heavy brow
         for sx in (-1, 1):  # slit eyes, burning
             x = cx + sx * 1.5
-            p.rect(x - 0.9, 1.6, x + 0.9, 2.5, DARK)
-            p.rect(x - 0.65, 1.8, x + 0.65, 2.3, RUNE_D)
-            p.rect(x - 0.5, 1.9, x + 0.5, 2.2, RUNE)
-            p.rect(x - 0.25, 1.9, x + 0.25, 2.1, RUNE_W)
-        p.rect(cx - 0.4, 2.7, cx + 0.4, 3.6, STONE_D)  # a stub of a nose
-        for k in range(6):  # a portcullis for a mouth: iron teeth over a dark gap
-            p.rect(0.8, 3.7, p.w - 0.8, 4.7, DARK)
-        for x in (1.1, 2.0, 2.9, 3.8, 4.7):
-            p.rect(x, 3.7, x + 0.35, 4.7, IRON_L)
-        p.rect(0.8, 4.0, p.w - 0.8, 4.25, IRON_L)
-        p.rect(cx - 0.25, 0.2, cx + 0.25, 0.9, RUNE)  # a rune on the brow
-    brow = hd.cube((-3.0, top + 2.0, -5.0), (6, 1, 2), 0.2)
+            p.rect(x - 0.9, 1.8, x + 0.9, 2.9, DARK)
+            p.rect(x - 0.65, 2.0, x + 0.65, 2.7, RUNE_D)
+            p.rect(x - 0.5, 2.1, x + 0.5, 2.5, RUNE)
+            p.rect(x - 0.25, 2.1, x + 0.25, 2.3, RUNE_W)
+        p.rect(cx - 0.4, 3.0, cx + 0.4, 3.9, STONE_D)  # a stub of a nose
+    brow = hd.cube((-3.0, top + 3.0, -5.0), (6, 1, 2), 0.2)
     masonry(brow, 4, 1.0, 0.3, 0, color=STONE_L)
+    with paint(brow.front) as p:
+        p.rect(p.w / 2 - 0.25, 0.1, p.w / 2 + 0.25, p.h - 0.1, RUNE)
+        p.rect(0.4, 0.1, 1.4, 0.4, RUNE_D).rect(p.w - 1.4, 0.1, p.w - 0.4, 0.4, RUNE_D)
     chin = hd.cube((-2.5, top - 0.5, -5.0), (5, 2, 2), 0.15)
     masonry(chin, 5, 1.0, 0.2, 0, color=STONE)
+    with paint(chin.front) as p:  # a portcullis for a mouth: iron teeth over a dark gap
+        p.rect(0.4, 0.3, p.w - 0.4, p.h - 0.3, DARK)
+        for x in (0.7, 1.5, 2.3, 3.1, 3.9):
+            p.rect(x, 0.3, x + 0.35, p.h - 0.3, IRON_L)
+        p.rect(0.4, 0.9, p.w - 0.4, 1.15, IRON_L)
     for sx in (-1, 1):  # cheek buttresses
         bt = hd.cube((sx * 3.0 - 0.5 + (0.5 if sx > 0 else 0.0) - (0.5 if sx < 0 else 0.0), top, -3.5), (1, 3, 3), 0.1)
         masonry(bt, 6 + sx, 1.2, 0.3, 0, color=STONE_D)
-    crown = hd.cube((-3.5, top + 3.6, -4.5), (7, 1, 7), 0.2)  # the crown's ring, a machicolated ledge
+    crown = hd.cube((-3.5, top + 4.3, -4.5), (7, 1, 7), 0.2)  # the crown's ring, a machicolated ledge
     masonry(crown, 7, 1.0, 0.5, 0, color=STONE_L)
     for k, (mx, mz) in enumerate(((-3.5, -4.5), (1.5, -4.5), (-3.5, 0.5), (1.5, 0.5))):  # corner merlons
-        merlon(hd, mx, top + 4.6, mz, 2, 2, 2, 10 + k)
+        merlon(hd, mx, top + 5.3, mz, 2, 2, 2, 10 + k)
     for k, (mx, mz, w_, d_) in enumerate(((-1, -4.5, 2, 2), (-1, 0.5, 2, 2), (-3.5, -2, 2, 2), (1.5, -2, 2, 2))):
-        merlon(hd, mx, top + 4.6, mz, w_, 1, d_, 14 + k)
+        merlon(hd, mx, top + 5.3, mz, w_, 1, d_, 14 + k)
     with paint(crown.front) as p:  # the rune of the Fourth Floor
         p.rect(p.w / 2 - 0.25, 0.1, p.w / 2 + 0.25, p.h - 0.1, RUNE)
     # moss and vines draped about the head
@@ -508,7 +511,7 @@ def arms(rig):
         sx = -1 if i == 0 else 1
         b = limb.bone
         cx = limb.x0 + limb.w / 2
-        masonry(rig.arms_c[i], 10 + i, 2.4, 0.5, 3, runes=3, glow=0.4)
+        masonry(rig.arms_c[i], 10 + i, 2.4, 0.5, 3, runes=3, glow=0.4, color=ARM)
         # a stone pauldron over the shoulder with a gargoyle on its front, and a tower rising from it
         pd = b.cube((cx - 4.0, limb.y1 - 3.5, limb.z0 - 1.0), (8, 4, 8), 0.2)
         masonry(pd, 12 + i, 1.8, 0.7, 1, color=STONE_D)
@@ -601,7 +604,7 @@ def legs(rig):
         sx = -1 if i == 0 else 1
         b = limb.bone
         cx = limb.x0 + limb.w / 2
-        masonry(rig.legs_c[i], 30 + i, 2.4, 0.7, 3, runes=3, glow=0.4)
+        masonry(rig.legs_c[i], 30 + i, 2.4, 0.7, 3, runes=3, glow=0.4, color=LEG)
         # a foundation block under each, a toe block, buttress and knee guard with a rune
         foot = b.cube((cx - 4.0 + (0.5 if sx < 0 else -0.5), 0, limb.z0 - 1.5), (7, 3, 9), 0.1)
         masonry(foot, 32 + i, 2.0, 0.9, 2, color=STONE_D)

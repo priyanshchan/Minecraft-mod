@@ -154,12 +154,15 @@ def buffalo():
 
 
 def falcon():
-    g = path([(0, -6), (0, 6)]) | arc(0, -7, 1.5, 1.5, 0, 360, 10) | path([(1, -7), (3, -5)]) | dots([(0, -7)], False)
-    for k, (x, y) in enumerate(((11, -5), (11, -1), (10, 3), (8, 6))):  # three wing feathers, and two more below
-        g |= path([(0, -3 + k * 1.2), (x, y)], mirror=True)
-        g |= path([(x, y), (x - 1, y + 2)], mirror=True)
-    g |= path([(0, -4), (4, -8), (9, -8), (12, -5)], mirror=True)
-    g |= path([(0, 6), (-3, 10), (0, 11), (3, 10), (0, 6)])
+    """A falcon with its wings spread, seen from behind: a hooked head, swept wings of five long feathers, a fanned tail."""
+    g = arc(0, -7, 1.6, 1.6, 0, 360, 10) | dots([(0, -7)], False) | path([(0, -5), (0, -1)]) | path([(-1, -4), (-1, 3), (0, 5)], mirror=True)
+    lead = [(0, -4), (-4, -8), (-9, -9), (-13, -6)]
+    tips = [(-13, -3), (-11.5, -1), (-12, 2), (-9.5, 3), (-8, 6), (-5, 6), (-3, 8)]
+    g |= path(lead, mirror=True) | path([lead[-1]] + tips, mirror=True)
+    for tx, ty in tips[:-1]:  # the quills run from the shoulder to every feather tip
+        g |= path([(-1, -3), (tx + 1, ty)], mirror=True)
+    g |= path([(0, 5), (-3, 10), (-1, 11), (0, 10), (1, 11), (3, 10), (0, 5)])
+    g |= path([(0, 6), (0, 10)])
     return g
 
 
@@ -198,7 +201,7 @@ def torso(f):
             p.line([(p.w / 2 + sx * 3.2, 0), (p.w / 2 + sx * 1.0, p.h)], sd)
 
     # the chest: a sculpted plate with two pecs, the great lion across it
-    chest = f.body.cube((-3.5, 19.0, f.front - 0.95), (7, 5, 1), inflate=0.2, rotation=(-3, 0, 0), pivot=(0, 24, f.front))
+    chest = f.body.cube((-3.5, 16.6, f.front - 1.2), (7, 7, 2), inflate=0.1)
     toon(chest, skin, light=1.1)
     for fc in chest.faces:
         with paint(fc) as p:
@@ -206,21 +209,28 @@ def torso(f):
     with paint(chest.front) as p:
         W, Hh = p.img.width, p.img.height
         cx = W // 2
-        p.rect((cx - 0.5) / p.r, 0, (cx + 0.5) / p.r, Hh / p.r, sd)   # the sternum between the pecs
-        for sx in (-1, 1):  # the lower sweep of each pec, and the line under the collarbone
-            p.line([(p.w / 2 + sx * 0.4, p.h - 0.9), (p.w / 2 + sx * 2.0, p.h - 0.5), (p.w / 2 + sx * 3.4, p.h - 1.4)], sd)
-            p.line([(p.w / 2 + sx * 0.5, 0.5), (p.w / 2 + sx * 3.2, 0.5)], sd)
-        stamp(p, lion(), cx, int(Hh * 0.48))
+        # the pecs (top 3.6 units) and the ridged stomach below them
+        p.rect((cx - 0.5) / p.r, 0, (cx + 0.5) / p.r, 3.5, sd)                      # the sternum between the pecs
+        for sx in (-1, 1):
+            p.line([(p.w / 2 + sx * 0.4, 3.2), (p.w / 2 + sx * 2.0, 3.6), (p.w / 2 + sx * 3.4, 2.9)], sd)   # lower sweep of each pec
+            p.line([(p.w / 2 + sx * 0.5, 0.4), (p.w / 2 + sx * 3.2, 0.4)], sd)                           # under the collarbone
+            for k in range(3):  # three rows of abs, each block lit on top and shaded below
+                y = 3.9 + k * 1.05
+                p.rect(p.w / 2 + (0.2 if sx > 0 else -2.6), y, p.w / 2 + (2.6 if sx > 0 else -0.2), y + 0.25, sd)
+                p.rect(p.w / 2 + (0.3 if sx > 0 else -2.5), y + 0.3, p.w / 2 + (2.5 if sx > 0 else -0.3), y + 0.5, sl)
+            p.line([(p.w / 2 + sx * 2.9, 4.2), (p.w / 2 + sx * 2.5, p.h)], sd)                          # the obliques
+        p.rect(p.w / 2 - 0.12, 3.6, p.w / 2 + 0.12, p.h, sd)                                              # the linea alba
+        stamp(p, lion(), cx, 7)
     with paint(chest.back) as p:
         p.fill(skin)
     # the trapezius: slopes from the neck to each shoulder
     for sx in (-1, 1):
         tr = f.body.cube((sx * 2.6 - 1.2, 23.0, -1.6), (2, 1, 3), inflate=0.3, rotation=(0, 0, sx * -22), pivot=(sx * 1.4, 23.6, 0))
         toon(tr, skin, light=1.1)
-    neck = square(f.body.cube((-2.0, 22.6, -2.0), (4, 2, 4), inflate=0.1))
+    neck = f.body.cube((-2.0, 22.6, -2.0), (4, 2, 4), inflate=0.1)
     toon(neck, shade(skin, 0.95), light=1.05)
     # the back: a plate with the great falcon, lats flaring below
-    back = f.body.cube((-3.5, 18.0, f.back - 0.05), (7, 6, 1), inflate=0.25, rotation=(3, 0, 0), pivot=(0, 24, f.back))
+    back = f.body.cube((-3.5, 17.0, f.back - 0.05), (7, 7, 2), inflate=0.2)
     toon(back, skin, light=1.05)
     for fc in back.faces:
         with paint(fc) as p:
@@ -231,7 +241,7 @@ def torso(f):
         p.line([(p.w / 2, 0), (p.w / 2, p.h)], sd)                           # the spine
         for sx in (-1, 1):  # shoulder blades
             p.line([(p.w / 2 + sx * 1.0, 0.9), (p.w / 2 + sx * 3.0, 1.6), (p.w / 2 + sx * 3.2, 3.6)], sd)
-        stamp(p, falcon(), cx, Hh // 2 - 1)
+        stamp(p, falcon(), cx, Hh // 2 - 2)
     for sx in (-1, 1):
         lat = f.body.cube((sx * 2.5 - 1.0, 14.6, f.back - 0.3), (2, 4, 1), inflate=0.3, rotation=(4, 0, sx * -8), pivot=(sx * 2.6, 18.6, f.back))
         toon(lat, skin, light=1.0)
@@ -245,7 +255,7 @@ def arms(f):
     for i, (limb, sx) in enumerate(zip(f.arm_l, (-1, 1))):
         cx = limb.x0 + limb.w / 2
         # the deltoid: a great round shoulder
-        delt = square(limb.bone.cube((cx - 2.1, 20.6, -2.1), (4, 3, 4), inflate=0.2))
+        delt = limb.bone.cube((cx - 2.1, 20.6, -2.1), (4, 3, 4), inflate=0.2)
         toon(delt, skin, light=1.1)
         for fc in sides(delt):
             with paint(fc) as p:
@@ -256,7 +266,7 @@ def arms(f):
                     p.px(x, p.p(p.h - 1.1), INK_MID).px(x, p.p(p.h - 0.3), INK_MID)
                     p.px(x, p.p(p.h - 0.8) + (x % 4 > 1), INK)
         # the upper arm: a heavy bicep with the beast on it
-        up = square(limb.bone.cube((limb.x0, 16.2, limb.z0), (3, 4, 3), inflate=0.5))
+        up = limb.bone.cube((limb.x0, 16.2, limb.z0), (3, 4, 3), inflate=0.5)
         toon(up, skin, light=1.1)
         for fc in sides(up):
             with paint(fc) as p:
@@ -276,15 +286,18 @@ def arms(f):
         # the elbow, and the forearm: a thick wrapped fist
         elbow = square(limb.bone.cube((limb.x0, 15.6, limb.z0), (3, 1, 3), inflate=0.2))
         toon(elbow, shade(skin, 0.92))
-        fore = square(limb.bone.cube((limb.x0, 12.6, limb.z0), (3, 3, 3), inflate=0.45))
+        fore = limb.bone.cube((limb.x0, 12.6, limb.z0), (3, 3, 3), inflate=0.45)
         toon(fore, WRAP, light=1.08)
         for fc in sides(fore):
             with paint(fc) as p:
                 W, Hh = p.img.width, p.img.height
                 p.fill(WRAP)
-                for k in range(-Hh, W + Hh, 3):   # criss-crossed bandages
-                    p.line([(k / p.r, 0), ((k + Hh) / p.r, Hh / p.r)], WRAP_D)
-                    p.line([((k + Hh) / p.r, 0), (k / p.r, Hh / p.r)], shade(WRAP_D, 1.05))
+                for y in range(Hh):   # bandage turns: slanted bands, a shadow under each
+                    for x in range(W):
+                        if (y + x // 3) % 4 == 0:
+                            p.px(x, y, WRAP_D)
+                        elif (y + x // 3) % 4 == 1:
+                            p.px(x, y, shade(WRAP, 0.93))
                 p.rect(0, 0, p.w, 0.3, WRAP_D).rect(0, p.h - 0.3, p.w, p.h, WRAP_D)
         for fc in (fore.top, fore.bottom):
             with paint(fc) as p:
@@ -303,7 +316,7 @@ def legs(f):
     skin = SKIN
     for limb, sx in zip(f.leg_l, (-1, 1)):
         # baggy martial-arts trousers: a full thigh, gathered at the shin
-        baggy = square(limb.bone.cube((limb.x0, 6.0, limb.z0), (3, 7, 3), inflate=limb.inflate + 0.55))
+        baggy = limb.bone.cube((limb.x0, 6.0, limb.z0), (3, 7, 3), inflate=limb.inflate + 0.4)
         toon(baggy, TROUSER, top=0.0, bottom=0.2)
         hollow(baggy)
         for fc in sides(baggy):
@@ -315,14 +328,18 @@ def legs(f):
         toon(calf, TROUSER, top=0.0, bottom=0.2)
         hollow(calf)
         # wrapped shins down to the shoes: cream bandages criss-crossed
-        shin = square(limb.bone.cube((limb.x0, 1.0, limb.z0), (3, 4, 3), inflate=limb.inflate + 0.3))
+        shin = limb.bone.cube((limb.x0, 1.0, limb.z0), (3, 4, 3), inflate=limb.inflate + 0.3)
         toon(shin, WRAP, light=1.08)
         for fc in sides(shin):
             with paint(fc) as p:
                 W, Hh = p.img.width, p.img.height
                 p.fill(WRAP)
-                for k in range(-Hh, W + Hh, 3):
-                    p.line([(k / p.r, 0), ((k + Hh) / p.r, Hh / p.r)], WRAP_D)
+                for y in range(Hh):
+                    for x in range(W):
+                        if (y + x // 3) % 4 == 0:
+                            p.px(x, y, WRAP_D)
+                        elif (y + x // 3) % 4 == 1:
+                            p.px(x, y, shade(WRAP, 0.93))
                 p.rect(0, 0, p.w, 0.35, WRAP_D).rect(0, p.h - 0.3, p.w, p.h, WRAP_D)
         for fc in (shin.top, shin.bottom):
             with paint(fc) as p:
@@ -336,7 +353,7 @@ def legs(f):
 
 def sash_and_beads(f):
     # the wide sash: cloth wound round the waist and hips, a darker stripe and gold at the edges, a knot at the hip
-    cubes = f.wrap(14.0, 17.6, 0.45)
+    cubes = f.wrap(13.4, 16.5, 0.5)
     f.overlays += cubes
     square(*cubes)
     for c in cubes:
@@ -369,13 +386,13 @@ def sash_and_beads(f):
         p.rect(0, 0, 0.3, p.h, GOLD_D).rect(p.w - 0.3, 0, p.w, p.h, GOLD_D).rect(0, p.h - 0.4, p.w, p.h, GOLD_D)
         p.poly([(0, p.h), (0, p.h - 1.0), (p.w * 0.3, p.h)], (0, 0, 0, 0)).poly([(p.w, p.h), (p.w, p.h - 1.0), (p.w * 0.7, p.h)], (0, 0, 0, 0))
     # heavy prayer beads: a long loop of dark wood beads, a gold bead every fourth, a large gold pendant
-    n = 13
+    n = 19
     for k in range(n):
         t = k / (n - 1)
         x = -3.7 + 7.4 * t
-        y = 23.0 - 5.6 * (1 - (2 * t - 1) ** 2)
-        c = f.body.cube((x - 0.5, y - 0.5, f.front - 1.55), (1, 1, 1), inflate=0.02, rotation=(0, 0, 0), pivot=(x, y, f.front - 1.0))
-        gold = k % 4 == 2
+        y = 23.4 - 6.4 * (1 - (2 * t - 1) ** 2)
+        c = f.body.cube((x - 0.5, y - 0.5, f.front - 2.15), (1, 1, 1), inflate=-0.2, rotation=(0, 0, 0), pivot=(x, y, f.front - 1.0))
+        gold = k % 5 == 2
         for fc in c.faces:
             with paint(fc) as p:
                 p.fill(GOLD if gold else BEAD)
@@ -386,7 +403,7 @@ def sash_and_beads(f):
             c = f.body.cube((sx * 3.85 - 0.5, 23.2 - k * 1.2, f.front + 1.0 + k * 0.5), (1, 1, 1), inflate=0.0, rotation=(0, 0, 0),
                             pivot=(sx * 3.9, 23.2, f.front))
             toon_leather(c, BEAD, stitch=False)
-    pend = f.body.cube((-1.0, 16.9, f.front - 2.0), (2, 2, 1), inflate=0.0, rotation=(0, 0, 45), pivot=(0, 17.9, f.front - 1.5))
+    pend = f.body.cube((-1.0, 15.9, f.front - 2.5), (2, 2, 1), inflate=0.0, rotation=(0, 0, 45), pivot=(0, 16.9, f.front - 2.0))
     for fc in pend.faces:
         with paint(fc) as p:
             p.fill(GOLD).outline(GOLD_D)
@@ -400,10 +417,11 @@ def head(f):
     with paint(f.skull.front) as p:
         stamp(p, {(0, 0), (0, 1), (0, -1), (-1, 0), (1, 0)}, p.img.width // 2, int(p.img.height * 0.2))
         p.line([(p.w * 0.12, 4.1), (p.w * 0.42, 4.5)], shade(skin, 0.7))
+    with paint(f.skull.front) as p:  # a heavy, slanting brow over each eye
+        for sx in (-1, 1):
+            cx = p.w / 2 + sx * 2.1
+            p.poly([(cx + sx * 1.35, 3.35), (cx - sx * 1.3, 3.8), (cx - sx * 1.3, 4.15), (cx + sx * 1.35, 3.7)], "#2a1a10")
     for sx in (-1, 1):
-        brow = f.head.cube((sx * 1.9 - 1.0 + (0.5 if sx > 0 else 0), 28.2, -H / 2 - 0.35), (2, 1, 1), inflate=-0.12,
-                           rotation=(0, 0, sx * 12), pivot=(sx * 1.9, 28.7, -H / 2 - 0.2))
-        toon(brow, shade(skin, 0.86))
         hoop = f.head.cube((sx * (H / 2 + 0.45) - 0.5, 25.4, -0.5), (1, 2, 1), inflate=-0.1, rotation=(0, 0, 0),
                            pivot=(sx * (H / 2 + 0.45), 26, 0))
         toon_metal(hoop, GOLD, GOLD_L)

@@ -405,7 +405,7 @@ def war_scythe(f):
     wb = f.weapon
     x = f.hx - 1.0
     zc = f.hz - 1.0
-    bottom, height = -3.0, 45
+    bottom, height = -1.5, 43.5
     haft = wb.cube((x - 0.5, bottom, zc - 0.5), (1, height, 1), inflate=0.05)
     toon(haft, BLACK_D)
     for fc in sides(haft):
@@ -421,7 +421,7 @@ def war_scythe(f):
                 p.rect(0, k * 1.0 - 0.2, p.w, k * 1.0, WHITE_DD)
     cap = wb.cube((x - 0.5, bottom, zc - 0.5), (1, 1, 1), inflate=0.3, rotation=(0, 0, 0), pivot=(x, bottom, zc))
     toon_metal(cap, SILVER)
-    sp = wb.cube((x - 0.5, bottom - 2.0, zc - 0.5), (1, 2, 1), inflate=-0.12, rotation=(0, 45, 0), pivot=(x, bottom, zc))
+    sp = wb.cube((x - 0.5, bottom - 1.7, zc - 0.5), (1, 2, 1), inflate=-0.12, rotation=(0, 45, 0), pivot=(x, bottom, zc))
     toon_metal(sp, SILVER_L)
     top = bottom + height   # 42
     # the socket where the blade meets the haft: silver rings, a langet, a moon-gem

@@ -302,7 +302,7 @@ def mantle(f):
 # ------------------------------------------------------------------------------------------ the head
 def crown_and_ears(f):
     top = 24 + H
-    band = f.head.cube((-H / 2, top - 0.2, -H / 2), (H, 1, H), 0.95)
+    band = f.head.cube((-H / 2, top - 0.5, -H / 2), (H, 1, H), 0.95)
     square(band)
     gold(band)
     hollow(band)
@@ -315,8 +315,8 @@ def crown_and_ears(f):
     for k in range(n):
         a = 2 * math.pi * k / n
         x, z = 5.1 * math.sin(a), -5.1 * math.cos(a)
-        ln = 5 if k == 0 else (4 if k in (1, n - 1) else 3)
-        c = f.head.cube((x - 1.5, top + 0.9, z - 0.5), (3, ln, 1), 0.0, (14, -math.degrees(a), 0), (x, top + 0.9, z))
+        ln = 4 if k == 0 else 3
+        c = f.head.cube((x - 1.5, top + 0.5, z - 0.5), (3, ln, 1), 0.0, (14, -math.degrees(a), 0), (x, top + 0.5, z))
         leaf(c, GOLD, GOLD_D, GOLD_D)
     g = f.head.cube((-0.5, top - 0.4, -H / 2 - 1.4), (1, 2, 1), 0.1, (0, 0, 0), (0, top + 0.6, -H / 2 - 0.9))
     gem(g, EMER)
@@ -342,7 +342,7 @@ def druid_staff(f):
     x, zc = f.hx, f.hz - 1.0
     bottom = -3.5  # the figure stands on lifted legs: the foot of the staff reaches the ground
     L0 = f.hy - bottom  # where the hand holds it (above the foot)
-    parts = [(bottom, 9, 0.0), (bottom + 9, 8, 6.0), (bottom + 17, 8, -6.0), (bottom + 25, 8, 4.0)]
+    parts = [(bottom, 9, 0.0), (bottom + 9, 8, 6.0), (bottom + 17, 7, -6.0), (bottom + 24, 7, 4.0)]
     bark = "#5b3d22"
 
     def bark_c(c):
@@ -364,7 +364,7 @@ def druid_staff(f):
     for dx, dz, rz, rx in ((-1, 0, 38, 0), (1, 0, -38, 0), (0, -1, 0, 36), (0, 1, 0, -36)):  # roots at the foot
         r = wb.cube((x + dx * 0.8 - 0.5, bottom - 0.2, zc + dz * 0.8 - 0.5), (1, 2, 1), -0.1, (rx, 0, rz), (x + dx * 0.5, bottom + 1.6, zc + dz * 0.5))
         bark_c(r)
-    for y, inf in ((bottom + 9, 0.3), (bottom + 18, 0.34), (bottom + 28.5, 0.3)):  # gold rings
+    for y, inf in ((bottom + 9, 0.3), (bottom + 18, 0.34), (bottom + 26.5, 0.3)):  # gold rings
         rg = wb.cube((x - 0.5, y, zc - 0.5), (1, 1, 1), inf)
         square(rg)
         gold(rg)
@@ -376,7 +376,7 @@ def druid_staff(f):
             for k in range(0, p.img.width + p.img.height, 3):
                 p.line([(k / 4, 0), (k / 4 - p.h, p.h)], GOLD)
     # the head: a collar of gold, then four branches rising and curling inward round the emerald
-    top_y = bottom + 33
+    top_y = bottom + 31
     top_p = np.array([x, top_y, zc])
     gold(wb.cube((x - 0.5, top_y - 0.5, zc - 0.5), (1, 1, 1), 0.48))
     gold(wb.cube((x - 0.5, top_y + 0.6, zc - 0.5), (1, 1, 1), 0.36))

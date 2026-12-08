@@ -355,8 +355,8 @@ def head_gear(rig):
         d0 = np.array(d0, float)
         dirs = [d0 / np.linalg.norm(d0) + np.array([0, 0.15 * i, 0]) for i in range(n)]
         dirs = [d * np.array([1.0 + 0.25 * i, 1.0, 1.0 + 0.2 * i]) if i else d for i, d in enumerate(dirs)]
-        lens = [3, 3, 2, 2][:n]
-        wid = [3, 2, 2, 1][:n]
+        lens = [3, 3, 3, 2][:n]
+        wid = [2, 2, 1, 1][:n]
         # dead branches grow up: the cube is built from its foot (hanging cubes pointing along the path)
         cs = root_chain(hd, (x, sy + 8, z), [tuple(d * np.array([1, -1, 1]) * -1) if False else tuple(d) for d in dirs], lens, wid, 20 + k * 4, inflate=0.1)
         # (root_chain points cubes along their direction vectors, so dirs are used as given)
@@ -364,7 +364,7 @@ def head_gear(rig):
     # leaves and pods hung along the branches' tips
     for x, z, k, d0, reach in ends:
         d0 = d0 / np.linalg.norm(d0)
-        tipp = np.array([x, sy + 8, z]) + d0 * reach * 0.95 + np.array([0, reach * 0.05, 0])
+        tipp = np.array([x, sy + 8, z]) + d0 * reach * 0.85
         for j in range(2):
             lf = hd.cube((tipp[0] - 1.5 + j, tipp[1] - 2 + j * 1.2, tipp[2] - 1.5), (3, 1, 3), 0.0, (rnd.randint(-30, 30), rnd.randint(0, 90), rnd.randint(-30, 30)), tuple(tipp))
             leaf(lf, k * 3 + j, glow=0.5)
