@@ -6,6 +6,7 @@
 // (flames and embers, ice shards, lightning arcs, shafts of holy light, wisps of shadow,
 // acid droplets, drifting runes). The decorative layers are dropped first when a great
 // deal is being drawn in the same tick.
+import { CONTROLLER } from "./motions.js";
 import { MolangVariableMap, system, world } from "@minecraft/server";
 
 /** @typedef {import("@minecraft/server").Dimension} Dimension */
@@ -498,7 +499,7 @@ export function wash(player, color, seconds = 0.4) {
  */
 export function pose(player, pose) {
   try {
-    player.playAnimation(POSES[pose], { blendOutTime: 0.2 });
+    player.playAnimation(POSES[pose], { blendOutTime: 0.2, controller: CONTROLLER }); // one controller with the weapon motions (motions.js)
   } catch {
     // animation support is cosmetic
   }

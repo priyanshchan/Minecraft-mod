@@ -7,6 +7,7 @@ The script is deterministic: running it twice produces identical output.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import sys
@@ -150,6 +151,12 @@ def main():
     write_json(RP / "sounds.json", content.sounds_json())
     write_json(RP / "animations/overlord.animation.json", content.animations_json())
     write_json(RP / "animations/overlord_player.animation.json", content.player_animations_json())
+    # v11.5: the universal weapon animation system - the motions, and what the script needs to know of them
+    import motions  # noqa: E402
+    weapon_keys = set(re.findall(r'^  ([a-z_]+): \{ kind: "[a-z]+", element:', (ROOT / "behavior_pack/scripts/arms.js").read_text(), re.M))
+    moved, kind_moves, weapon_moves = motions.build(weapon_keys, strict=not os.environ.get("OVERLORD_MOTIONS_PARTIAL"))
+    write_json(RP / "animations/overlord_motions.animation.json", motions.animations_json(moved))
+    (ROOT / "behavior_pack/scripts/motiondata.js").write_text(motions.script_data(moved, kind_moves, weapon_moves))
     for rel, data in content.particle_files().items():
         write_json(RP / rel, data)
     for name, draw in icons.PARTICLE_TEXTURES.items():

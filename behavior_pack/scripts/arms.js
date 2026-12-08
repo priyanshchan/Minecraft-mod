@@ -13,6 +13,7 @@ import { world, system, EntityDamageCause, EquipmentSlot } from "@minecraft/serv
 import { ActionFormData } from "@minecraft/server-ui";
 import { healPlayer, notify, profileOf, registerMenu, restoreMana } from "./rpg.js";
 import * as fx from "./vfx.js";
+import * as motions from "./motions.js"; // v11.5: every moment of a fight has its motion
 
 const NS = "overlord";
 const id = (/** @type {string} */ name) => `${NS}:${name}`;
@@ -580,8 +581,13 @@ export function onBlow(player, victim, damage) {
   const last = chains.get(player.id);
   const count = last && now - last.tick <= CHAIN_TICKS ? last.count + 1 : 1;
   chains.set(player.id, { count: count >= 3 ? 0 : count, tick: now });
-  if (count >= 3) finisher(player, victim, damage, weapon.kind, weapon.element);
-  else notify(player, `§7Combo ${"§f>".repeat(count)}${"§8>".repeat(3 - count)}`);
+  if (count >= 3) {
+    finisher(player, victim, damage, weapon.kind, weapon.element);
+    motions.cue(player, key, weapon.kind, "finisher");
+  } else {
+    notify(player, `§7Combo ${"§f>".repeat(count)}${"§8>".repeat(3 - count)}`);
+    motions.cue(player, key, weapon.kind, "combo", count - 1);
+  }
 
   // The gauge fills with the harm dealt; full, it waits for sneak + use.
   if (!isAwake(player)) {
@@ -689,6 +695,7 @@ export function tryAwaken(player) {
   fx.spiral(d, () => (player.isValid ? player.location : undefined), element, 1.8, 2.6);
   fx.shake(d, player.location, 8, 0.3, 0.4);
   fx.pose(player, "awaken");
+  motions.cue(player, key, WEAPONS[key].kind, "awaken");
   sound(player, "beacon.activate", 0.7);
   notify(player, "§6§lWeapon Awakened! §r§7(12 s: +35% harm, bursts on every blow)");
   return true;
@@ -1323,6 +1330,7 @@ export function useWeaponArt(player, item) {
     fx.pose(player, "spin");
     sound(player, "mob.enderdragon.hit", 0.8);
   }
+  motions.cue(player, key, WEAPONS[key].kind, "art"); // the weapon's own motion takes over from the pose above
   fx.light(d, above(player, 1.2), 12, 6);
   return true;
 }
@@ -1693,6 +1701,7 @@ export function parry(player, attacker, damage, cause) {
   fx.spark(d, between, element, 1.2);
   fx.slash(d, above(attacker), element, 1.4);
   fx.pose(player, "parry");
+  motions.cue(player, key, WEAPONS[key].kind, "parry");
   sound(player, "random.anvil_land", 1.6);
   notify(player, "§e§lPerfect Parry!");
   return true;
@@ -1810,6 +1819,8 @@ export function step(player, tick) {
     }
   }
   state.was = sneaking;
+  const inHand = heldWeapon(player);
+  motions.noticeHeld(player, inHand, inHand ? WEAPONS[inHand].kind : undefined); // a weapon taken in hand is drawn
   if (tick % TICKS !== 0) return;
 
   const d = player.dimension;

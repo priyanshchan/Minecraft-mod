@@ -2600,6 +2600,62 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   H.dimension.mobs = []; players.splice(players.indexOf(H), 1);
 }
 
+// ---- v11.5: the universal weapon animation system ----
+{
+  const arms = await import("./arms.js");
+  const motions = await import("./motions.js");
+  const data = await import("./motiondata.js");
+  const fx = await import("./vfx.js");
+  const party = await import("./party.js");
+  // every kind has a whole moveset, every named motion exists, and every signature belongs to a real weapon
+  const kinds = ["blade", "greatsword", "heavy", "dagger", "polearm", "fist", "staff", "whip"];
+  assert.deepEqual(motions.missing(kinds), []);
+  for (const [owner, moves] of Object.entries({ ...data.KIND_MOVES, ...data.WEAPON_MOVES })) {
+    for (const [phase, m] of Object.entries(moves)) {
+      assert.ok(motions.PHASES.includes(/** @type {any} */ (phase)), `${owner}: ${phase}`);
+      for (const name of Array.isArray(m) ? m : [m]) assert.ok(data.MOTION_TIMES[name], `${owner}.${phase}: ${name}`);
+    }
+    if (!kinds.includes(owner)) assert.ok(arms.WEAPONS[owner], `signature motions for ${owner}, which is no weapon`);
+  }
+  for (const kind of kinds) assert.equal(data.KIND_MOVES[kind].combo.length, 2, kind);
+  for (const [name, [length, impact]] of Object.entries(data.MOTION_TIMES)) assert.ok(length > 0 && impact >= 0 && impact <= length, name);
+  // a weapon's own motion over its kind's; the combo steps in turn
+  const sig = Object.keys(data.WEAPON_MOVES).find((k) => data.WEAPON_MOVES[k].art);
+  assert.ok(sig, "some weapon has a signature art");
+  assert.equal(motions.motionFor(sig, arms.WEAPONS[sig].kind, "art"), data.WEAPON_MOVES[sig].art);
+  assert.equal(motions.motionFor("razor_edge", "blade", "combo", 1), data.KIND_MOVES.blade.combo[1]);
+  assert.equal(motions.motionFor("razor_edge", "blade", "combo", 2), data.KIND_MOVES.blade.combo[0], "the steps wrap round");
+  // a fighter: three blows make the chain's motions, then the finisher's; all on the one controller
+  const M = mkPlayer("mover"); const pm = rpg.profileOf(M); pm.level = 100; M.dimension.mobs = [];
+  let hand = "overlord:razor_edge";
+  M.getComponent = ((base) => (c) => (c === "minecraft:equippable" ? { getEquipment: (slot) => (slot === "Mainhand" && hand ? { typeId: hand } : undefined) } : base(c)))(M.getComponent);
+  M.applyKnockback = () => {}; M.startItemCooldown = () => {}; M.isSneaking = false;
+  const played = []; M.playAnimation = (name, opts) => played.push([name, opts?.controller]);
+  const dummy = mob("minecraft:zombie", 5000, ["monster"]); Object.assign(dummy, { id: "dummy", location: { x: 0, y: 64, z: 2 }, tags: new Set(), hasTag: (t) => dummy.tags.has(t),
+    addEffect() {}, getEffect: () => undefined, setOnFire() {}, applyKnockback() {}, applyImpulse() {} }); M.dimension.mobs = [dummy];
+  for (let i = 0; i < 3; i++) world.afterEvents.entityHurt.fire({ hurtEntity: dummy, damage: 4, damageSource: { damagingEntity: M, cause: "entityAttack" } });
+  const moved = played.filter(([, c]) => c === motions.CONTROLLER).map(([n]) => n.replace(motions.PREFIX, ""));
+  assert.ok(moved.includes(data.KIND_MOVES.blade.combo[0]) && moved.includes(data.KIND_MOVES.blade.combo[1]), moved.join(", "));
+  assert.equal(moved.at(-1), data.KIND_MOVES.blade.finisher, "the third blow ends in the finisher's motion");
+  assert.ok(played.every(([, c]) => c === motions.CONTROLLER), "every motion and pose shares one controller");
+  assert.equal(motions.current(M), data.KIND_MOVES.blade.finisher);
+  // the art: a weapon's signature motion takes over from the art's pose
+  played.length = 0; hand = `overlord:${sig}`; M.dimension.mobs = [dummy]; arms.useWeaponArt(M, hand);
+  assert.equal(played.at(-1)[0], motions.PREFIX + data.WEAPON_MOVES[sig].art, played.map(([n]) => n).join(", "));
+  // taking a weapon in hand draws it with its kind's flourish (but not on first sight, nor while it stays in hand)
+  played.length = 0; hand = undefined; arms.step(M, 1); hand = "overlord:razor_edge"; arms.step(M, 2);
+  assert.equal(played.at(-1)?.[0], motions.PREFIX + data.KIND_MOVES.blade.draw); played.length = 0; arms.step(M, 3); assert.equal(played.length, 0);
+  // the casting poses play on the same controller, so a spell's gesture replaces a swing
+  played.length = 0; fx.pose(M, "point"); assert.equal(played[0][1], motions.CONTROLLER);
+  // the party's fighters swing as players do; archers keep their own poses
+  const comrade = { id: "comrade", playAnimation: (n, o) => played.push([n, o?.controller]) }; played.length = 0;
+  assert.equal(party.weaponMotion(comrade, /** @type {any} */ ({ kind: "strike" }), 0), true);
+  assert.equal(party.weaponMotion(comrade, /** @type {any} */ ({ kind: "strike" }), 0), true);
+  assert.deepEqual(played.map(([n]) => n.replace(motions.PREFIX, "")), data.KIND_MOVES.blade.combo);
+  assert.equal(party.weaponMotion(comrade, /** @type {any} */ ({ kind: "strike" }), 1), false, "archers draw their bows as before");
+  hand = undefined; M.dimension.mobs = []; players.splice(players.indexOf(M), 1);
+}
+
 // ---- v10: one or more new things for everything ----
 {
   const arms = await import("./arms.js");
