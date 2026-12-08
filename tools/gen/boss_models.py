@@ -6,7 +6,12 @@ import importlib
 BOSS_MODULES = ("boss_vorghast", "boss_kharzul", "boss_nyxara", "boss_garmr", "boss_grakhul", "boss_ixtapha", "boss_frostmane",
                 # v11.11: Ainz and the Floor Guardians rebuilt in far more detail (they replace their old models)
                 "boss_ainz", "boss_albedo", "boss_shalltear", "boss_cocytus", "boss_demiurge", "boss_aura", "boss_mare",
-                "boss_pandoras_actor")
+                "boss_pandoras_actor",
+                # v11.12: the older bosses rebuilt in far more detail (they replace their old models)
+                "boss_sebas", "boss_zesshi", "boss_zero", "boss_rubedo", "boss_decem", "boss_dominion_authority",
+                "boss_jaldabaoth", "boss_evil_lord_wrath", "boss_evil_lord_envy", "boss_evil_lord_greed", "boss_brain_eater",
+                "boss_dark_young", "boss_gargantua", "boss_rune_golem", "boss_go_gin", "boss_buser", "boss_quagoa_warlord",
+                "boss_zytl_qae")
 
 
 def _fit_bounds(m):

@@ -485,11 +485,11 @@ def torso(rig):
     masonry(kc, 47, 1.0, 0.5, 0, color=STONE_D)
     for k, (mx, mz) in enumerate(((-3.5, 5.5), (1.5, 5.5), (-3.5, 9.5), (1.5, 9.5))):
         merlon(body, mx, top + 2.8, mz, 2, 2, 2, 48 + k)
-    pole = body.cube((-0.5, top + 2.8, 7.5), (1, 5, 1), 0.0)
+    pole = body.cube((-0.5, top + 2.8, 7.5), (1, 4, 1), 0.0)
     for f in pole.faces:
         with paint(f) as p:
             pixel_shade(p, "#4a3a2a", span=1.4)
-    flag = body.cube((0.5, top + 4.8, 7.7), (5, 3, 1), 0.0)
+    flag = body.cube((0.5, top + 4.2, 7.7), (5, 3, 1), 0.0)
     toon(flag, CLOTH)
     with paint(flag.front) as p:
         p.rect(0, 0, p.w, 0.4, GOLD)
@@ -523,7 +523,7 @@ def arms(rig):
             p.rect(0.5, 1.9, p.w - 0.5, 2.5, DARK)
             for x in (0.8, 1.5, 2.2):
                 p.rect(x, 1.9, x + 0.3, 2.3, BONE)
-        tower(b, cx, limb.y1 - 1.5, 0.0, i)
+        tower(b, cx, limb.y1 - 2.5, 0.0, i)
         # an iron-banded stone bracer, and a boulder fist with knuckle blocks
         br = b.cube((cx - 3.5, limb.y0 + 0.5, limb.z0 - 0.5), (7, 3, 7), 0.0)
         masonry(br, 16 + i, 1.5, 0.4, 1, color=STONE_L)
@@ -578,11 +578,11 @@ def tower(b, cx, y0, cz, i):
     flo = b.cube((cx - 1.5, y0 + 6.0, cz - 1.5), (3, 1, 3), 0.0)
     masonry(flo, 36 + i, 1.0, 0.8, 0, color=STONE_D)
     if i == 0:  # a spire and a pennant
-        pole = b.cube((cx - 0.5, y0 + 7.0, cz - 0.5), (1, 3, 1), 0.0)
+        pole = b.cube((cx - 0.5, y0 + 7.0, cz - 0.5), (1, 2, 1), 0.0)
         for f in pole.faces:
             with paint(f) as p:
                 pixel_shade(p, "#4a3a2a", span=1.4)
-        fl = b.cube((cx - 0.5, y0 + 7.8, cz + 0.5), (1, 2, 4), 0.0)
+        fl = b.cube((cx - 0.5, y0 + 7.2, cz + 0.5), (1, 2, 4), 0.0)
         toon(fl, CLOTH)
         with paint(fl.right) as p:
             p.rect(0, 0, p.w, 0.4, GOLD).rect(1.2, 0.7, 2.0, 1.3, RUNE)
