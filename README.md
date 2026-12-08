@@ -273,9 +273,17 @@ The inventory icon stays as before.
 
 - **Glow:** runes, edges, gems and orbs are drawn lit, so they glow at night and in caves.
 - **Auras:** in third person, weapons of an element trail motes of its colour from their tips.
-- **Holding:** every weapon - blades, axes, hammers, spears, staves and the bow - is held the same way, forward
-  and up like a vanilla sword (since v10.0.1); the rifle is levelled and gauntlets are worn on the hand. Every
-  swing, art and finisher animation moves the model with the arm.
+- **Holding (v11.6):** each kind of weapon is carried in its own way in third person:
+  - swords forward and up, as a vanilla sword;
+  - greatswords leaning back over the shoulder;
+  - hammers, maces and clubs resting on the shoulder;
+  - daggers in a reverse grip along the forearm;
+  - staves, spears, scythes and the bow upright at your side;
+  - whips held low with the lash hanging.
+
+  When you strike, the weapon swings round into its fighting angle for the blow and settles back into its carry
+  afterwards. In first person every weapon leans up towards the crosshair as a vanilla sword does, its flat to the
+  eye. The rifle is levelled and gauntlets are worn on the hand.
 - **New techniques** for every add-on weapon:
   - **Plunging Strike:** strike while falling to slam down on everything within 3.5 blocks of the target. The
     harder you fall, the harder it hits, and foes are thrown up.
