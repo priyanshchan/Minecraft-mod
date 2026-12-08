@@ -285,11 +285,11 @@ def paint_cloth_tail(face, t0, t1, tail, seed):
 
 def apprentice_staff():
     w = Fine("apprentice_staff", "staff")
-    SH0, SHT = -11.0, 14.0  # the shaft runs from y -11 to 14
+    SH0, SHT = -11.0, 11.0  # the shaft runs from y -11 to 11
 
     # ---- the oak shaft, eight-sided, with two real knots standing proud
     post(w, SH0, int(SHT - SH0), paint_oak, 201, s=-0.1)
-    for (y, side, seed) in ((6.0, 1, 3), (-7.2, -1, 4)):
+    for (y, side, seed) in ((4.6, 1, 3), (-7.2, -1, 4)):
         kn = w.box(-0.5 + (0.75 * side), y, -0.5, 1, 1, 1, OAK, inflate=-0.25)
         for f in kn.faces:
             f.fill(OAK_D)
@@ -325,32 +325,28 @@ def apprentice_staff():
     # ---- the two prongs: each curves out of the cup, rises and leans back in towards the crystal
     base_y = SHT + 3.6
     for sgn in (-1, 1):
-        pts = [(0.7, base_y), (1.95, base_y + 2.0), (2.25, base_y + 4.4), (1.65, base_y + 6.2)]
+        pts = [(0.7, base_y), (1.75, base_y + 1.8), (2.05, base_y + 3.9), (1.5, base_y + 5.5)]
         for i in range(len(pts) - 1):
             p = (0, pts[i][1], sgn * pts[i][0])
             q = (0, pts[i + 1][1], sgn * pts[i + 1][0])
-            s = strip(w, p, q, 1, (0.3, 0.2, 0.08)[i])
-            paint_oak(s, 240 + i + 5 * (sgn > 0))
-        tip = strip(w, (0, base_y + 6.1, sgn * 1.7), (0, base_y + 6.9, sgn * 1.25), 1, -0.3)
-        paint_oak(tip, 250 + (sgn > 0))
-        for f in tip.sides:
-            f.hline(0, OAK_L)
+            sg = strip(w, p, q, 1, (0.22, 0.1, -0.05)[i])
+            paint_oak(sg, 240 + i + 5 * (sgn > 0))
 
     # ---- the crystal: a fat main shard under a spire, three leaning shards and a chip, all rough-cut
-    cy = base_y + 1.4
-    core = w.box(-1, cy, -1, 2, 3, 2, AM, inflate=-0.12, rotation=(0, 30, 0), pivot=(0, cy + 1.5, 0))
+    cy = base_y + 1.1
+    core = w.box(-1, cy, -1, 2, 3, 2, AM, inflate=-0.1, rotation=(0, 30, 0), pivot=(0, cy + 1.5, 0))
     paint_crystal(w, core, 261)
-    spire = w.box(-0.5, cy + 2.8, -0.5, 1, 2, 1, AM, inflate=-0.1, rotation=(0, 30, 5), pivot=(0, cy + 2.8, 0))
-    paint_crystal(w, spire, 262)
-    tipc = w.box(-0.5, cy + 4.5, -0.5, 1, 1, 1, AM, inflate=-0.32, rotation=(0, 30, 5), pivot=(0, cy + 2.8, 0))
+    mid = w.box(-0.5, cy + 2.8, -0.5, 1, 2, 1, AM, inflate=0.0, rotation=(0, 30, 4), pivot=(0, cy + 2.8, 0))
+    paint_crystal(w, mid, 262)
+    tipc = w.box(-0.5, cy + 4.6, -0.5, 1, 1, 1, AM, inflate=-0.3, rotation=(0, 30, 4), pivot=(0, cy + 2.8, 0))
     paint_crystal(w, tipc, 266)
-    sh1 = w.box(-0.5, cy + 0.2, -1.5, 1, 3, 1, AM, inflate=-0.12, rotation=(-24, 0, 0), pivot=(0, cy + 0.2, -1.0))
+    sh1 = w.box(-0.5, cy + 0.3, -1.7, 1, 3, 1, AM, inflate=-0.1, rotation=(-30, 0, 0), pivot=(0, cy + 0.3, -1.0))
     paint_crystal(w, sh1, 263)
-    sh2 = w.box(-0.5, cy + 0.3, 0.5, 1, 2, 1, AM, inflate=-0.12, rotation=(28, 15, 0), pivot=(0, cy + 0.3, 1.0))
+    sh2 = w.box(-0.5, cy + 0.3, 0.7, 1, 2, 1, AM, inflate=-0.1, rotation=(34, 12, 0), pivot=(0, cy + 0.3, 1.0))
     paint_crystal(w, sh2, 264)
-    chip = w.box(0.1, cy + 0.2, -0.4, 1, 2, 1, AM, inflate=-0.18, rotation=(0, 0, -26), pivot=(0.6, cy + 0.2, 0))
-    paint_crystal(w, chip, 265)
-    w.tip = (0.0, cy + 5.0, 0.0)
+    sh3 = w.box(0.5, cy + 0.2, -0.5, 1, 2, 1, AM, inflate=-0.14, rotation=(0, 0, -30), pivot=(0.8, cy + 0.2, 0))
+    paint_crystal(w, sh3, 265)
+    w.tip = (0.0, cy + 5.6, 0.0)
 
     # ---- the ribbon: a knot tied below the head and two cloth tails drifting down
     kn = ring(w, SHT - 1.9, paint_cord, 9, 0.1)
@@ -392,7 +388,7 @@ def paint_flat(face, outer_left, seed, notches=(), dull=()):
             for (y0, y1) in dull:
                 if y0 <= ty < y1 and 1 <= d <= 5:
                     col = mix(col, STEEL_D, 0.28 if rnd.random() < 0.8 else 0.12)
-            face.px(tx, ty, shade(col, f))
+            face.px(tx, ty, shade(col, f * 0.93))
     for _ in range(H // 5):  # grinding streaks along the blade
         tx, ty = rnd.randrange(W), rnd.randrange(max(1, H - 8))
         if (tx if outer_left else W - 1 - tx) in (1, 2, 3, 4):
@@ -414,7 +410,7 @@ def paint_fuller(face, seed, mirror):
     for ty in range(H):
         for tx in range(W):
             u = (W - 1 - tx) if mirror else tx  # 0 at the dark wall
-            col = STEEL_DD if u < 1 else STEEL_D if u < 3 else mix(STEEL_D, STEEL, 0.5) if u < W - 2 else STEEL_M
+            col = STEEL_DD if u < 2 else STEEL_D if u < 4 else mix(STEEL_D, STEEL, 0.45) if u < W - 1 else STEEL_M
             face.px(tx, ty, shade(col, 1.0 + rnd.uniform(-0.03, 0.03)))
     for _ in range(2):
         tx, ty = rnd.randrange(2, max(3, W - 2)), rnd.randrange(max(1, H - 8))
@@ -434,15 +430,12 @@ def greatsword_blade(w):
         b = w.box(-0.5, y, -1.5, 1, 1, 3, CORD, inflate=0.16)
         paint_cord(b, 302 + k)
 
-    # ---- parrying lugs where the ricasso meets the edge: a short iron hook each side, tips turned to the guard
+    # ---- parrying lugs where the ricasso meets the edge: a short iron hook each side, swept down to the guard
     for sgn in (-1, 1):
-        piv = (0, yb - 0.7, 1.4 * sgn)
-        lug = w.box(-0.5, yb - 1.4, (1.4 if sgn > 0 else -3.4), 1, 1, 2, IRON, inflate=0.0,
-                    rotation=(14 * sgn, 0, 0), pivot=piv)
-        paint_iron(lug, 310 + sgn)
-        hook = w.box(-0.5, yb - 2.1, (3.0 if sgn > 0 else -4.0), 1, 1, 1, IRON, inflate=-0.05,
-                     rotation=(40 * sgn, 0, 0), pivot=(0, yb - 1.0, 3.2 * sgn))
-        paint_iron(hook, 314 + sgn)
+        pts = [(1.2, yb - 0.5), (3.0, yb - 1.0), (3.9, yb - 2.1)]
+        for i in range(2):
+            lug = strip(w, (0, pts[i][1], sgn * pts[i][0]), (0, pts[i + 1][1], sgn * pts[i + 1][0]), 1, (0.02, -0.12)[i])
+            paint_iron(lug, 310 + 2 * i + (sgn > 0))
 
     # ---- the body: two broad flanks and a recessed fuller between them, a plain rib above the fuller
     left = w.box(-0.5, yb, -2.5, 1, BODY, 2, STEEL, inflate=-0.05)
@@ -528,11 +521,10 @@ def mercenary_greatsword():
     w = Fine("mercenary_greatsword", "greatsword")
 
     # ---- the pear-shaped iron pommel: a button, a heavy bulb, a narrowing shoulder, a neck ring
-    btn = w.box(-0.5, -9.0, -0.5, 1, 1, 1, IRON, inflate=0.05)
-    paint_pommel(btn, 400)
-    post(w, -8.4, 3, paint_pommel, 401, s=-0.1, a=3)
-    post(w, -5.4, 1, paint_pommel, 405, s=0.0, a=2)
-    ring(w, -4.7, paint_iron, 409, -0.1)
+    post(w, -9.0, 1, paint_pommel, 400, s=-0.3, a=2)
+    post(w, -8.4, 2, paint_pommel, 401, s=0.0, a=3)
+    post(w, -6.4, 1, paint_pommel, 405, s=0.3, a=2)
+    ring(w, -5.0, paint_iron, 409, -0.08)
 
     # ---- the long two-hand grip: an eight-sided post wound with leather, an iron ferrule at the guard end
     post(w, -4.0, 7, paint_leather, 411, s=0.0)
@@ -573,50 +565,52 @@ def staff_icon():
     """An oak staff, iron-shod, with an indigo ribbon and a forked head cradling an amethyst."""
     pal = {"o": "#bd8b53", "O": "#8a5f33", "d": "#4d321a", "i": "#60616e", "I": "#26262e",
            "p": "#d6aaf6", "P": "#9c5fd6", "q": "#6a3a9f", "w": "#f1dcff",
-           "b": "#5f72c0", "B": "#3d4d96", "L": "#82552f", "l": "#bd8b53"}
+           "b": "#5f72c0", "B": "#3d4d96", "L": "#82552f", "l": "#bd8b53", "e": "#d9b277"}
     rows = [
-        "...........d....",
-        "..........dPwd..",
-        ".........dPpPqd.",
-        ".........dpPqPd.",
-        "........oddPqd..",
-        ".......oOOddo...",
-        "......oObBo.....",
-        ".....oObBb......",
-        "....oOLb........",
-        "...oOLl.........",
-        "..oOl...........",
-        ".iOo............",
-        "iIo.............",
+        "................",
+        "............w...",
+        "...........pPq..",
+        "..........opPqO.",
+        ".........oOPqOO.",
+        ".........o.pqO..",
+        "..........oOO...",
+        ".........eO.....",
+        "........BbO.....",
+        ".......BbL......",
+        "......eOL.......",
+        ".....eOl........",
+        "....eOl.........",
+        "..iieO..........",
+        ".iII............",
         "II..............",
-        "................",
-        "................",
     ]
     return sprite16(rows, pal)
 
 
 def greatsword_icon():
-    """A broad nicked steel greatsword: a wide dark cross-guard, a leather grip, a pear-shaped pommel."""
+    """A broad nicked steel greatsword: a long blade, a wide iron cross-guard, a leather grip, a round pommel."""
     from icons import Sprite
     s = Sprite()
-    edge, mid, body, dark, fuller = "#f1f5fa", "#c8d0da", "#98a3b1", "#6a7482", "#7d8898"
-    for i in range(11):  # the blade, rising up and to the right, three wide
-        x, y = 5 + i, 10 - i
-        s.px(x, y, edge).px(x + 1, y, fuller if 1 <= i <= 7 else body).px(x + 2, y, dark if i < 10 else None)
-        if i < 10:
-            s.px(x + 1, y + 1, mid if i > 6 else body).px(x + 2, y + 1, dark)
-    s.px(15, 0, edge).px(14, 0, None)
-    s.px(10, 5, None).px(9, 6, None)  # a nick bitten out of the edge
-    s.px(11, 4, mid)
-    for k in range(-3, 4):  # the wide cross-guard, running up-left to down-right
+    edge, mid, body, dark, fuller = "#f1f5fa", "#c8d0da", "#a4aebb", "#6a7482", "#8791a0"
+    for i in range(9):  # the blade, rising up and to the right, three wide
+        x, y = 7 + i, 8 - i
+        s.px(x, y, edge).px(x + 1, y, fuller if 1 <= i <= 6 else body)
+        s.px(x + 2, y, dark)
+        if i < 8:
+            s.px(x + 1, y + 1, mid if i > 4 else body).px(x + 2, y + 1, dark)
+    s.px(15, 0, edge)
+    s.px(11, 4, None).px(10, 5, None)  # a nick bitten out of the edge
+    s.px(11, 5, mid)
+    for k in range(-2, 3):  # the wide cross-guard, running up-left to down-right
         x, y = 5 + k, 10 + k
-        s.px(x, y, "#4a4a58" if k % 2 else "#3b3b46").px(x + 1, y, "#26262e")
-        s.px(x, y - 1, "#60616e") if k in (-2, 0, 2) else None
-    s.px(2, 7, "#80818e").px(8, 13, "#26262e").px(9, 13, "#17171d")
-    for i, (x, y, c) in enumerate(((4, 11, "#82552f"), (3, 12, "#3a2412"), (3, 11, "#3a2412"), (2, 12, "#82552f"),
-                                   (2, 13, "#3a2412"), (1, 13, "#82552f"), (1, 14, "#3a2412"))):
+        s.px(x, y, "#9a9baa" if k % 2 == 0 else "#6c6d7c").px(x + 1, y, "#3a3a46")
+    s.px(2, 7, "#80818e").px(3, 7, "#3a3a46").px(8, 13, "#26262e").px(7, 13, "#26262e")
+    # the ricasso wrapped in leather, then the long grip
+    for x, y, c in ((6, 9, "#a06a38"), (7, 9, "#6a4222"), (6, 8, "#6a4222"),
+                    (4, 11, "#a06a38"), (5, 11, "#6a4222"), (3, 12, "#8a5a2e"), (4, 12, "#6a4222"),
+                    (2, 13, "#a06a38"), (3, 13, "#6a4222"), (1, 14, "#8a5a2e"), (2, 14, "#6a4222")):
         s.px(x, y, c)
-    s.px(0, 14, "#60616e").px(0, 15, "#26262e").px(1, 15, "#3b3b46").px(1, 14, "#80818e")
+    s.px(0, 15, "#80818e").px(1, 15, "#4a4a58").px(0, 14, "#60616e")
     return s.outline(0.35).img
 
 
