@@ -91,7 +91,7 @@ def strip(motion, key, frames=8):
         anim = motion.sample(t)
         side = third(model, {"weapon": tp}, anim, -70)
         front = third(model, {"weapon": tp}, anim, 25)
-        fpv = first(model, {"weapon": fp_hold}, anim, motion.fp)
+        fpv = first(model, {"weapon": fp_hold}, motion.sample(t, "fp"), motion.fp)
         col = Image.new("RGB", (230, 300 + 300 + 150 + 18), (20, 20, 26))
         col.paste(side, (0, 18))
         col.paste(front, (0, 318))
@@ -112,6 +112,7 @@ def strip(motion, key, frames=8):
 
 def moveset_sheet(owner, key=None):
     motions, kinds, weapons = mo._load()  # previews work while sets are still being written
+    mo.bind(motions, kinds, weapons, mo.arms_kinds(ROOT))  # each motion turns the wrist from its kind's carry
     moves = dict(kinds.get(owner, {}))
     if owner not in mo.KINDS:
         kind = weapon(owner)[1]
@@ -139,6 +140,7 @@ def main(argv):
         moveset_sheet(owner).save(out)
     else:
         motions, _k, _w = mo._load()
+        mo.bind(motions, _k, _w, mo.arms_kinds(ROOT))
         m = motions[argv[0]]
         key = argv[1] if len(argv) > 1 else "takemikazuchi"
         out = Path(argv[2] if len(argv) > 2 else f"motion_{m.name}.png")
