@@ -63,8 +63,8 @@
         "height": 2.0
       },
       "minecraft:health": {
-        "value": 280,
-        "max": 280
+        "value": 1300,
+        "max": 1300
       },
       "minecraft:movement": {
         "value": 0.3
@@ -74,7 +74,7 @@
         "max": 40
       },
       "minecraft:experience_reward": {
-        "on_death": "query.last_hit_by_player ? 150 : 0"
+        "on_death": "query.last_hit_by_player ? 900 : 0"
       },
       "minecraft:nameable": {},
       "minecraft:movement.basic": {},

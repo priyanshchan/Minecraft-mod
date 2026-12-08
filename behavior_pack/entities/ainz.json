@@ -37,7 +37,7 @@
       },
       "overlord:melee_mode": {
         "minecraft:attack": {
-          "damage": 14,
+          "damage": 22,
           "effect_name": "wither",
           "effect_duration": 6
         },
@@ -65,8 +65,8 @@
         "height": 2.2
       },
       "minecraft:health": {
-        "value": 500,
-        "max": 500
+        "value": 2000,
+        "max": 2000
       },
       "minecraft:movement": {
         "value": 0.26
@@ -76,7 +76,7 @@
         "max": 48
       },
       "minecraft:experience_reward": {
-        "on_death": "query.last_hit_by_player ? 500 : 0"
+        "on_death": "query.last_hit_by_player ? 1500 : 0"
       },
       "minecraft:nameable": {},
       "minecraft:movement.basic": {},

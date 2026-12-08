@@ -1336,6 +1336,39 @@ below that their arts, on-hit powers and set bonuses do nothing (the Arsenal pag
   Regeneration, Fire Resistance, no poison or wither, +25% spell power, **Last Stand** (once every five minutes,
   near-death restores all your health), and the Presence of the Supreme Being art.
 
+### Ainz and the Floor Guardians, reworked (v11.11)
+
+The Sorcerer King and his Guardians are now the strongest bosses in the game.
+
+- **New models:** each is rebuilt in far more detail. The same models are used when they serve you at court.
+  - **Ainz:** an embroidered robe with a towering spiked gold collar and shoulder pieces, and the red orb glowing in his
+    ribs. He wears ten rings, carries a grand Staff of Ainz Ooal Gown with seven serpents holding seven gems, and a
+    halo of dark runes floats behind him.
+  - **Albedo:** black-and-gold armour over her white gown, greater wings, and a glowing bardiche.
+  - **Shalltear:** crimson armour and claws over a lace ball gown, and the spiral Spuit Lance.
+  - **Cocytus:** a carapace of living ice, a huge crescent halberd, a katana and an ice blade in his lower hands, and a
+    spiked tail.
+  - **Demiurge:** a finer pinstripe suit, his demon wings, a bladed silver tail and hellfire in his hands.
+  - **Aura and Mare:** richer ranger and druid outfits, Aura's bow and whip, and Mare's grand Shadow of Yggdrasil.
+  - **Pandora's Actor:** a full officer's uniform with a greatcoat, medals, a sash and a peaked cap.
+- **Much stronger:**
+  - Ainz has 2,000 health (was 500). The Guardians have 1,100 to 1,500 (were about 300).
+  - Their blows are about half again as hard.
+- **Four phases:** they change phase at three-quarters, half and a quarter of their health, and are enraged in the
+  last. They open the fight with their title on screen.
+- **More attacks:** 11 to 13 each, ending in a great final blow.
+  - **Ainz:** Triplet Maximize Magic: Chain Dragon Lightning, Fallen Down, Time Stop (it freezes you in place), Wave of
+    Despair, a cross of Reality Slashes, and The Goal of All Life Is Death.
+  - **Pandora's Actor** fights in borrowed forms: Ulbert's Grand Catastrophe, Touch Me's World Break, Garmr's lunge,
+    Cocytus's Absolute Zero and Vor'ghast's Crown of Embers.
+  - **A new kind of attack, waves:** bands roll outward from the boss one after another. Step through the gap between
+    them.
+  - **Lasting effects:** many blows now leave you withered, weakened, slowed or poisoned.
+- **Their bodies move with their attacks:** they take the poses of the other fighters as each attack winds up.
+  - **Warriors** (Albedo, Shalltear, Cocytus, Aura) slash, thrust, spin and slam.
+  - **Casters** (Ainz, Demiurge, Mare, Pandora's Actor) point, sweep, raise and channel.
+  - **Final blows** have a pose of their own.
+
 ### Side bosses of the wilds, and four more arms (v11.10)
 
 Three great beasts rule their own corners of the world. Each is a boss of its own, about 650 to 750 health, with three

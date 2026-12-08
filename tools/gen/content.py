@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 NS = "overlord"
-VERSION = [11, 10, 1]
+VERSION = [11, 11, 1]
 MIN_ENGINE = [1, 21, 90]
 UUID_BP = "e6440d11-49cb-4a78-994b-2621743284c3"
 UUID_BP_DATA = "92b407c1-2afe-47be-96e5-2ca63d6e95e3"
@@ -1372,8 +1372,8 @@ def entity_files():
     ally = "nazarick_ally"
 
     # ------------------------------------------------------------ Ainz
-    c = _mob("ainz", ["ainz", "nazarick", "undead", "skeleton", "monster", "mob"], 500, 0.26, (0.8, 2.2),
-             loot="ainz", xp=500, scale=1.15, kb=1.0, follow=48, fire_immune=True, persistent=True,
+    c = _mob("ainz", ["ainz", "nazarick", "undead", "skeleton", "monster", "mob"], 2000, 0.26, (0.8, 2.2),  # v11.11: was 500
+             loot="ainz", xp=1500, scale=1.15, kb=1.0, follow=48, fire_immune=True, persistent=True,
              undead=True)
     c["minecraft:boss"] = {"hud_range": 55, "should_darken_sky": True}
     c["minecraft:damage_sensor"] = _no_fall()
@@ -1400,7 +1400,7 @@ def entity_files():
                 "priority": 3, "attack_interval_min": 1.5, "attack_interval_max": 3.0,
                 "attack_radius": 28.0, "speed_multiplier": 1.0}},
         "overlord:melee_mode": {
-            "minecraft:attack": {"damage": 14, "effect_name": "wither", "effect_duration": 6},
+            "minecraft:attack": {"damage": 22, "effect_name": "wither", "effect_duration": 6},
             "minecraft:behavior.melee_box_attack": {"priority": 3, "speed_multiplier": 1.2,
                                                     "track_target": True}},
     }
@@ -1432,17 +1432,17 @@ def entity_files():
         return c
 
     out["albedo"] = _entity("albedo", guardian(
-        "albedo", 320, 0.3, 14, (0.7, 2.0), kb=1.0,
+        "albedo", 1300, 0.3, 20, (0.7, 2.0), kb=1.0, xp=900,
         sensor={"cause": "all", "damage_multiplier": 0.6}))
     out["shalltear"] = _entity("shalltear", guardian(
-        "shalltear", 300, 0.36, 12, (0.7, 2.0), scale=0.9, kb=0.5, extra_family=("undead",)))
+        "shalltear", 1400, 0.36, 19, (0.7, 2.0), scale=0.9, kb=0.5, extra_family=("undead",), xp=900))
     out["cocytus"] = _entity("cocytus", guardian(
-        "cocytus", 360, 0.28, 13, (0.9, 2.1), scale=1.25, kb=0.9,
+        "cocytus", 1500, 0.28, 20, (0.9, 2.1), scale=1.25, kb=0.9, xp=900,
         attack_extra={"effect_name": "slowness", "effect_duration": 5}))
     out["sebas"] = _entity("sebas", guardian("sebas", 260, 0.34, 12, (0.7, 2.0), kb=0.7, neutral=True))
 
     # --------------------------------------------------------- Demiurge
-    c = guardian("demiurge", 280, 0.3, 10, (0.7, 2.0), kb=0.6, fire_immune=True)
+    c = guardian("demiurge", 1300, 0.3, 16, (0.7, 2.0), kb=0.6, fire_immune=True, xp=900)
     del c["minecraft:attack"], c["minecraft:behavior.melee_box_attack"]
     groups = {
         "overlord:mode_switcher": {"minecraft:target_nearby_sensor": {
@@ -1478,10 +1478,10 @@ def entity_files():
     }
     out["narberal"] = _entity("narberal", c, narberal_groups, dict(events))
     out["pandoras_actor"] = _entity("pandoras_actor", guardian(
-        "pandoras_actor", 300, 0.32, 12, (0.7, 2.0), kb=0.7))
+        "pandoras_actor", 1200, 0.32, 17, (0.7, 2.0), kb=0.7, xp=900))
 
     # ------------------------------------------------------- Aura / Mare
-    c = guardian("aura", 260, 0.36, 9, (0.7, 2.0), scale=0.8, kb=0.4)
+    c = guardian("aura", 1100, 0.36, 15, (0.7, 2.0), scale=0.8, kb=0.4, xp=800)
     del c["minecraft:attack"], c["minecraft:behavior.melee_box_attack"]
     out["aura"] = _entity("aura", c, {
         "overlord:mode_switcher": groups["overlord:mode_switcher"],
@@ -1491,12 +1491,12 @@ def entity_files():
                 "priority": 3, "attack_interval_min": 1.0, "attack_interval_max": 2.0,
                 "attack_radius": 20.0, "speed_multiplier": 1.0}},
         "overlord:melee_mode": {
-            "minecraft:attack": {"damage": 9},
+            "minecraft:attack": {"damage": 15},  # v11.11
             "minecraft:behavior.melee_box_attack": {"priority": 3, "speed_multiplier": 1.25,
                                                     "track_target": True}},
     }, dict(events))
 
-    c = guardian("mare", 260, 0.3, 8, (0.7, 2.0), scale=0.8, kb=0.4)
+    c = guardian("mare", 1100, 0.3, 14, (0.7, 2.0), scale=0.8, kb=0.4, xp=800)
     fang = {"target": "self", "entity_type": "minecraft:evocation_fang", "entity_lifespan": 1.1}
     c["minecraft:behavior.summon_entity"] = {
         "priority": 2,
