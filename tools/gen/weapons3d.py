@@ -28,21 +28,27 @@ SKELETON = [  # the player's bones, without cubes, so the weapon can hang from r
 ]
 
 # How each kind is held: (third person rotation, position), (first person rotation, position).
-# Since 10.0.1 every weapon held in the hand shares one pose, so they all line up the same way (before, staffs
-# stood almost upright and daggers and hammers leaned differently from swords). Only the rifle, which is aimed,
-# and gauntlets, which are worn on the fist, keep their own.
-HELD = (((60, 0, 0), (0, 0, 0)), ((150, 0, 0), (0, 0, 0)))
+# v11.6: in third person each kind is carried in its own way - swords forward and up as a vanilla sword, greatswords
+# leaning back over the shoulder, hammers and maces resting on it, daggers in a reverse grip along the forearm,
+# staves and spears (and the bow) upright at the side, whips held low with the lash hanging. Every attack motion
+# turns the wrist from the carry to the fighting angle (COMBAT, the old shared pose) and back (motions.py), so the
+# blows look as they were made. In first person every weapon leans up towards the crosshair as a vanilla sword does,
+# its flat to the eye. The rifle, which is aimed, and gauntlets, which are worn on the fist, keep their own.
+Z3 = (0, 0, 0)
+COMBAT = (60, 0, 0)  # the fighting angle (the shared pose of 10.0.1 - 11.5)
+FIRST = ((150, 0, 0), Z3)
 HOLDS = {
-    "blade": HELD,
-    "greatsword": HELD,
-    "dagger": HELD,
-    "heavy": HELD,
-    "polearm": HELD,
-    "staff": HELD,
-    "whip": HELD,
-    "rifle": (((90, 0, 0), (0, 0, 0)), ((115, 0, 0), (0, 0, 0))),
-    "fist": (((0, 0, 0), (0, 0, 0)), ((0, 0, 0), (0, 0, 0))),
+    "blade": ((COMBAT, Z3), FIRST),
+    "greatsword": (((-18, 0, 0), Z3), FIRST),
+    "dagger": (((170, 0, 0), Z3), FIRST),
+    "heavy": (((-12, 0, 0), Z3), FIRST),
+    "polearm": (((8, 0, 0), Z3), FIRST),
+    "staff": (((8, 0, 0), Z3), FIRST),
+    "whip": (((30, 0, 0), Z3), FIRST),
+    "rifle": (((90, 0, 0), Z3), ((115, 0, 0), Z3)),
+    "fist": ((Z3, Z3), (Z3, Z3)),
 }
+HELD = HOLDS["blade"]  # the old name, for tools that still use it
 
 
 class Weapon:

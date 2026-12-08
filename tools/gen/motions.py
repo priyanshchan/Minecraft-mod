@@ -52,6 +52,7 @@ class Motion:
     def __init__(self, name, length, impact=None, fp=0.5, note=""):
         assert name.replace("_", "").isalnum() and name == name.lower(), name
         self.name, self.length, self.fp, self.note = name, float(length), float(fp), note
+        self.wrist = 0.0  # third person: degrees the wrist turns to bring the weapon from its kind's carry to COMBAT_X
         self.impact = float(impact if impact is not None else length * 0.4)  # when the blow lands
         self.rot: dict[str, dict[float, tuple]] = {}
         self.pos: dict[str, dict[float, tuple]] = {}
@@ -71,8 +72,10 @@ class Motion:
         return self.key(t0, **bones).key(t1, **bones)
 
     # ------------------------------------------------------------------ evaluation
-    def tracks(self):
-        """{(kind, bone): [(t, value)]}, each closed at rest at 0 and at the end."""
+    def tracks(self, view="tp"):
+        """{(kind, bone): [(t, value)]}, each closed at rest at 0 and at the end. In third person ("tp") the wrist
+        also turns the weapon from its kind's carry (weapons3d.HOLDS) to the angle the motions were made for, at
+        every moment of the motion between its rest at the start and its rest at the end."""
         out = {}
         for kind, table in (("rotation", self.rot), ("position", self.pos)):
             for bone, frames in table.items():
@@ -80,12 +83,19 @@ class Motion:
                 f.setdefault(0.0, ZERO)
                 f.setdefault(round(self.length, 3), ZERO)
                 out[(kind, bone)] = sorted(f.items())
+        if view == "tp" and self.wrist:
+            end = round(self.length, 3)
+            track = out.get(("rotation", "rightItem"))
+            if track is None:  # the motion never turns the wrist: it turns now only to bring the weapon to bear
+                inner = sorted({t for frames in out.values() for t, _v in frames if 0 < t < end})
+                track = [(0.0, ZERO)] + [(t, ZERO) for t in inner] + [(end, ZERO)]
+            out[("rotation", "rightItem")] = [(t, (v[0] + self.wrist, v[1], v[2]) if 0 < t < end else v) for t, v in track]
         return out
 
-    def sample(self, t):
+    def sample(self, t, view="tp"):
         """{bone: (rotation, position)} at time t, interpolated as the game does (Catmull-Rom)."""
         out = {}
-        for (kind, bone), frames in self.tracks().items():
+        for (kind, bone), frames in self.tracks(view).items():
             value = _catmull(frames, t)
             rot, pos = out.get(bone, (ZERO, ZERO))
             out[bone] = (value, pos) if kind == "rotation" else (rot, value)
@@ -94,16 +104,23 @@ class Motion:
     # ------------------------------------------------------------------ output
     def json(self):
         bones = {}
-        for (kind, bone), frames in self.tracks().items():
+        tp_tracks, fp_tracks = self.tracks("tp"), self.tracks("fp")
+        for (kind, bone), frames in tp_tracks.items():
             keys = {}
             fp = 0.0 if bone == "root" else self.fp  # whole-body turns, crouches and lunges: third person only
-            snapped = _snap(frames) if kind == "rotation" else [(t, None, v, (False,) * 3) for t, v in frames]
-            whole = [any(f[3][a] for f in snapped) for a in range(3)]  # axes that make whole turns
-            for t, pre, post, _axes in snapped:
-                factors = [1.0 if whole[a] and fp > 0 else fp for a in range(3)]  # a whole turn stays whole
-                key = {"post": [_fp(c, f) for c, f in zip(post, factors)], "lerp_mode": "catmullrom"}
-                if pre is not None:
-                    key["pre"] = [_fp(c, f) for c, f in zip(pre, factors)]
+            fp_frames = dict(fp_tracks.get((kind, bone), []))
+            fp_frames = [(t, fp_frames.get(t, ZERO)) for t, _v in frames]
+            if kind == "rotation":
+                snapped, fp_snapped = _snap(frames), _snap(fp_frames)
+            else:
+                snapped = [(t, None, v, (False,) * 3) for t, v in frames]
+                fp_snapped = [(t, None, v, (False,) * 3) for t, v in fp_frames]
+            whole = [any(f[3][a] for f in snapped + fp_snapped) for a in range(3)]  # axes that make whole turns
+            factors = [1.0 if whole[a] and fp > 0 else fp for a in range(3)]  # a whole turn stays whole
+            for (t, pre, post, _a), (_t, fpre, fpost, _b) in zip(snapped, fp_snapped):
+                key = {"post": [_view(c, f, k) for c, f, k in zip(post, fpost, factors)], "lerp_mode": "catmullrom"}
+                if pre is not None or fpre is not None:
+                    key["pre"] = [_view(c, f, k) for c, f, k in zip(pre or post, fpre or fpost, factors)]
                 keys[f"{t:.3f}".rstrip("0").rstrip(".") or "0"] = key
             bones.setdefault(bone, {})[kind] = keys
         return {"animation_length": self.length, "bones": bones}
@@ -127,6 +144,14 @@ def _snap(frames):
         else:
             out.append((t, None, tuple(p), (False, False, False)))
     return out
+
+
+def _view(tp, fp_value, fp):
+    """A keyframe component: `tp` in third person, `fp_value` at `fp` of its strength in first person."""
+    if abs(tp - fp_value) < 1e-9:
+        return _fp(tp, fp)
+    first = round(fp_value * fp, 2)
+    return f"variable.is_first_person ? {first} : {round(tp, 2)}"
 
 
 def _fp(value, fp):
@@ -206,6 +231,40 @@ def check(motions, kind_moves, weapon_moves, weapons=None):
     return problems
 
 
+COMBAT_X = 60.0  # the weapon's angle in the hand that every motion was made for (weapons3d.COMBAT)
+
+
+def wrist_for(kind):
+    """How far the wrist turns (x, third person) to bring a weapon of a kind from its carry to COMBAT_X."""
+    import weapons3d
+    (rot, _pos), _first = weapons3d.HOLDS.get(kind, (((COMBAT_X, 0, 0), (0, 0, 0)), None))
+    assert rot[1] == 0 and rot[2] == 0, f"the carry of {kind} must turn about x only"
+    return COMBAT_X - rot[0]
+
+
+def bind(motions, kind_moves, weapon_moves, kinds_of):
+    """Gives every motion the wrist turn of the kind it is played with (kinds_of: weapon key -> kind)."""
+    users = {}
+    for owner, moves in list(kind_moves.items()) + list(weapon_moves.items()):
+        kind = owner if owner in KINDS else kinds_of.get(owner)
+        for names in moves.values():
+            for n in ([names] if isinstance(names, str) else names):
+                users.setdefault(n, set()).add(kind)
+    for name, m in motions.items():
+        kinds = {k for k in users.get(name, set()) if k}
+        turns = {wrist_for(k) for k in kinds}
+        assert len(turns) <= 1, f"{name} is played with kinds held differently: {kinds}"
+        m.wrist = turns.pop() if turns else 0.0
+
+
+def arms_kinds(root):
+    """{weapon key: kind} as the script knows them (behavior_pack/scripts/arms.js WEAPONS)."""
+    import re
+    from pathlib import Path
+    text = (Path(root) / "behavior_pack/scripts/arms.js").read_text()
+    return dict(re.findall(r'^  ([a-z_]+): \{ kind: "([a-z]+)", element:', text, re.M))
+
+
 def build(weapons=None, strict=True):
     """(motions, kind_moves, weapon_moves), checked (against the weapon keys too, when given). With strict=False a
     kind still without a moveset is let through - for building while sets are being written."""
@@ -214,6 +273,8 @@ def build(weapons=None, strict=True):
     if not strict:
         problems = [p for p in problems if not p.startswith("no moveset for")]
     assert not problems, "\n".join(problems)
+    if isinstance(weapons, dict):
+        bind(motions, kind_moves, weapon_moves, weapons)
     return motions, kind_moves, weapon_moves
 
 
