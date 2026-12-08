@@ -60,7 +60,7 @@ export const MOTION_TIMES = {
   "sig_polaris_seven_stars": [1.5, 0.86],
   "sig_ragnarok_awaken": [1.3, 0.72],
   "sig_ragnarok_end_of_days": [2.1, 1.06],
-  "sig_ragnarok_finisher": [0.9, 0.46],
+  "sig_ragnarok_finisher": [0.9, 0.42],
   "sig_raiju_pounce": [0.9, 0.38],
   "sig_seraphim_judgement": [1.5, 0.98],
   "sig_thanatos_awaken": [1.0, 0.55],

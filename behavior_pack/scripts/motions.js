@@ -26,6 +26,12 @@ const TICKS = 20;
 /** @typedef {import("@minecraft/server").Entity} Entity */
 /** @typedef {typeof PHASES[number]} Phase */
 
+/**
+ * Whether arts and finishers land as their motion's blow does (true in the game). The simulation turns it off so its
+ * checks can see an art's effect at once.
+ */
+export const timing = { sync: true };
+
 /** entity id -> the motion playing and the tick it ends */
 const playing = new Map();
 

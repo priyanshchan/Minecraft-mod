@@ -97,11 +97,36 @@ class Motion:
         for (kind, bone), frames in self.tracks().items():
             keys = {}
             fp = 0.0 if bone == "root" else self.fp  # whole-body turns, crouches and lunges: third person only
-            for t, v in frames:
-                keys[f"{t:.3f}".rstrip("0").rstrip(".") or "0"] = {
-                    "post": [_fp(c, fp) for c in v], "lerp_mode": "catmullrom"}
+            snapped = _snap(frames) if kind == "rotation" else [(t, None, v, (False,) * 3) for t, v in frames]
+            whole = [any(f[3][a] for f in snapped) for a in range(3)]  # axes that make whole turns
+            for t, pre, post, _axes in snapped:
+                factors = [1.0 if whole[a] and fp > 0 else fp for a in range(3)]  # a whole turn stays whole
+                key = {"post": [_fp(c, f) for c, f in zip(post, factors)], "lerp_mode": "catmullrom"}
+                if pre is not None:
+                    key["pre"] = [_fp(c, f) for c, f in zip(pre, factors)]
+                keys[f"{t:.3f}".rstrip("0").rstrip(".") or "0"] = key
             bones.setdefault(bone, {})[kind] = keys
         return {"animation_length": self.length, "bones": bones}
+
+
+def _snap(frames):
+    """[(t, pre, post, axes snapped)]: a spin that ends whole turns away (a staff twirled twice and left that way) is
+    snapped back by those whole turns at the moment it settles, so the motion ends - and blends out - from rest
+    instead of unwinding the long way round."""
+    out, offset = [], [0.0, 0.0, 0.0]
+    for i, (t, v) in enumerate(frames):
+        p = [v[a] - offset[a] for a in range(3)]
+        wrap = [0.0, 0.0, 0.0]
+        for a in range(3):
+            if abs(p[a]) >= 359.5 and all(abs((w[a] - offset[a]) - p[a]) < 180 for _t, w in frames[i + 1:]):
+                wrap[a] = 360.0 * round(p[a] / 360.0)
+        if any(wrap):
+            post = tuple(p[a] - wrap[a] for a in range(3))
+            out.append((t, tuple(p), post, tuple(bool(w) for w in wrap)))
+            offset = [offset[a] + wrap[a] for a in range(3)]
+        else:
+            out.append((t, None, tuple(p), (False, False, False)))
+    return out
 
 
 def _fp(value, fp):

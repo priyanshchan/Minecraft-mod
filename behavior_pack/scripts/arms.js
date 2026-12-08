@@ -582,8 +582,17 @@ export function onBlow(player, victim, damage) {
   const count = last && now - last.tick <= CHAIN_TICKS ? last.count + 1 : 1;
   chains.set(player.id, { count: count >= 3 ? 0 : count, tick: now });
   if (count >= 3) {
-    finisher(player, victim, damage, weapon.kind, weapon.element);
-    motions.cue(player, key, weapon.kind, "finisher");
+    const motion = motions.cue(player, key, weapon.kind, "finisher");
+    const wait = motion && motions.timing.sync ? motions.impactTicks(motion) : 0;
+    if (wait > 0) {
+      system.runTimeout(() => {
+        try {
+          if (player.isValid && victim.isValid) finisher(player, victim, damage, weapon.kind, weapon.element);
+        } catch {
+          // the foe fell or left
+        }
+      }, wait);
+    } else finisher(player, victim, damage, weapon.kind, weapon.element);
   } else {
     notify(player, `§7Combo ${"§f>".repeat(count)}${"§8>".repeat(3 - count)}`);
     motions.cue(player, key, weapon.kind, "combo", count - 1);
@@ -615,7 +624,6 @@ export function finisher(player, victim, damage, kind, element) {
       fx.slash(d, above(foe), element, 1.3);
     }
     for (let i = 0; i < 3; i++) system.runTimeout(() => fx.slash(d, fx.frontOf(player, 2.4), element, 1.6 - i * 0.2), i * 2);
-    fx.pose(player, "slash");
   } else if (kind === "greatsword") {
     for (const foe of foesNear(player, player.location, 3.5)) strike(player, foe, damage * 0.8);
     fx.ring(d, player.location, element, 3.5);
@@ -623,7 +631,6 @@ export function finisher(player, victim, damage, kind, element) {
       const a = (i / 4) * Math.PI * 2;
       fx.slash(d, { x: player.location.x + Math.cos(a) * 2, y: player.location.y + 1, z: player.location.z + Math.sin(a) * 2 }, element, 1.4);
     }
-    fx.pose(player, "spin");
   } else if (kind === "heavy") {
     for (const foe of foesNear(player, victim.location, 4)) {
       strike(player, foe, damage * 0.7);
@@ -632,7 +639,6 @@ export function finisher(player, victim, damage, kind, element) {
     fx.nova(d, victim.location, element, 4);
     fx.shake(d, victim.location, 10, 0.35, 0.35);
     sound(player, "random.anvil_land", 0.6);
-    fx.pose(player, "smash");
   } else if (kind === "dagger") {
     for (let i = 0; i < 4; i++) {
       system.runTimeout(() => {
@@ -646,23 +652,19 @@ export function finisher(player, victim, damage, kind, element) {
     } catch {
       // the target is gone
     }
-    fx.pose(player, "thrust");
   } else if (kind === "polearm") {
     for (const foe of foesInLine(player, 6)) strike(player, foe, damage * 0.9);
     fx.beam(d, fx.handOf(player), add(above(player, 1.1), facing(player), 6), element, 1.3);
-    fx.pose(player, "thrust");
   } else if (kind === "fist") {
     strike(player, victim, damage);
     lift(victim, 0.9);
     fx.spark(d, above(victim), element, 1.5);
     fx.rise(d, victim.location, element, 1);
     sound(player, "mob.irongolem.hit", 0.8);
-    fx.pose(player, "uppercut");
   } else if (kind === "staff") {
     for (const foe of foesNear(player, victim.location, 3)) strike(player, foe, damage * 0.6);
     fx.nova(d, above(victim), element === "none" ? "arcane" : element, 3);
     restoreMana(player, 6);
-    fx.pose(player, "point");
   } else {
     let from = victim;
     const struck = new Set([victim.id]);
@@ -674,7 +676,6 @@ export function finisher(player, victim, damage, kind, element) {
       fx.beam(d, above(from), above(next), element, 0.8);
       from = next;
     }
-    fx.pose(player, "sweep");
   }
   fx.light(d, above(victim), 12, 6);
 }
@@ -694,7 +695,6 @@ export function tryAwaken(player) {
   fx.nova(d, player.location, element, 3);
   fx.spiral(d, () => (player.isValid ? player.location : undefined), element, 1.8, 2.6);
   fx.shake(d, player.location, 8, 0.3, 0.4);
-  fx.pose(player, "awaken");
   motions.cue(player, key, WEAPONS[key].kind, "awaken");
   sound(player, "beacon.activate", 0.7);
   notify(player, "§6§lWeapon Awakened! §r§7(12 s: +35% harm, bursts on every blow)");
@@ -716,6 +716,27 @@ export function useWeaponArt(player, item) {
     return true;
   }
   if (!ready(player, art[0], art[1])) return true;
+  // v11.5: the weapon's own motion plays at once, and the art lands as its blow does
+  const motion = motions.cue(player, key, WEAPONS[key].kind, "art");
+  const wait = motion && motions.timing.sync ? motions.impactTicks(motion) : 0;
+  if (wait > 0) {
+    system.runTimeout(() => {
+      try {
+        if (player.isValid) performArt(player, key);
+      } catch {
+        // the wielder left
+      }
+    }, wait);
+  } else performArt(player, key);
+  return true;
+}
+
+/**
+ * What a weapon's art does (useWeaponArt plays its motion first, and this as the motion's blow lands).
+ * @param {Player} player @param {string} key
+ */
+function performArt(player, key) {
+  const art = NEW_ARTS[key];
   const d = player.dimension;
   const element = WEAPONS[key].element;
   const dir = facing(player);
@@ -732,7 +753,6 @@ export function useWeaponArt(player, item) {
       // cannot be moved
     }
     fx.beam(d, fx.handOf(player), ahead(9), "dark", 1.4);
-    fx.pose(player, "thrust");
     sound(player, "mob.wither.shoot", 0.8);
   } else if (key === "ghoulfang_sickle") {
     const foe = foesAhead(player, 4, 0.6)[0];
@@ -749,7 +769,6 @@ export function useWeaponArt(player, item) {
     }
     foe.addEffect("slowness", 5 * TICKS, { amplifier: 4 });
     foe.addEffect("weakness", 5 * TICKS, { amplifier: 1 });
-    fx.pose(player, "slash");
     sound(player, "mob.spider.say", 0.8);
   } else if (key === "heartwood_staff") {
     const foe = aimed(player, 20);
@@ -761,7 +780,6 @@ export function useWeaponArt(player, item) {
     }
     fx.ring(d, at, "acid", 4);
     fx.shake(d, at, 8, 0.25, 0.3);
-    fx.pose(player, "slam");
     sound(player, "block.composter.ready", 0.6);
   } else if (key === "shooting_star_bow") {
     const foes = foesNear(player, player.location, 24).slice(0, 5);
@@ -783,7 +801,6 @@ export function useWeaponArt(player, item) {
         }
       }, i * 3);
     }
-    fx.pose(player, "point");
     sound(player, "random.bow", 1.4);
   } else if (key === "twilight_greatsword") {
     for (const foe of foesAhead(player, 7, 0.4)) {
@@ -798,7 +815,6 @@ export function useWeaponArt(player, item) {
         // the wielder left
       }
     }, 4);
-    fx.pose(player, "sweep");
     sound(player, "mob.wither.shoot", 0.6);
   } else if (key === "thunderlord_glaive") {
     const foes = foesNear(player, player.location, 14).slice(0, 6);
@@ -817,7 +833,6 @@ export function useWeaponArt(player, item) {
         }
       }, i * 3);
     });
-    fx.pose(player, "raise");
     sound(player, "ambient.weather.thunder", 1);
   } else if (key === "eight_elements_staff") {
     const foe = aimed(player, 24);
@@ -837,7 +852,6 @@ export function useWeaponArt(player, item) {
         // the wielder left
       }
     }, 20);
-    fx.pose(player, "channel");
     sound(player, "beacon.activate", 0.8);
   } else if (key === "longinus_reforged") {
     const foe = aimed(player, 24);
@@ -852,7 +866,6 @@ export function useWeaponArt(player, item) {
     strike(player, foe, great ? Math.max(60, max * 0.25) : max * 4);
     fx.beam(d, fx.handOf(player), above(foe, 1), "holy", 2);
     fx.implode(d, above(foe, 1), "holy", 2);
-    fx.pose(player, "thrust");
     sound(player, "random.totem", 0.6);
     notify(player, great ? "§eErasure: §fthe great foe reels" : "§eErasure: §fit is gone");
   } else if (key === "world_breaker") {
@@ -872,7 +885,6 @@ export function useWeaponArt(player, item) {
         }
       }, delay);
     }
-    fx.pose(player, "sweep");
     sound(player, "item.trident.riptide_1", 0.5);
   } else if (key === "nidhogg_fang") {
     let drawn = 0;
@@ -884,7 +896,6 @@ export function useWeaponArt(player, item) {
     heal(player, drawn / 2);
     player.addEffect("absorption", 10 * TICKS, { amplifier: 1, showParticles: false });
     fx.implode(d, above(player, 0.4), "dark", 7);
-    fx.pose(player, "summon");
     sound(player, "mob.wither.ambient", 0.7);
   } else if (key === "thanatos_scythe") {
     let reaped = 0;
@@ -903,7 +914,6 @@ export function useWeaponArt(player, item) {
     }
     fx.ring(d, player.location, "dark", 8);
     fx.implode(d, above(player, 0.5), "dark", 4);
-    fx.pose(player, "sweep");
     sound(player, "mob.wither.shoot", 0.6);
     if (reaped > 0) notify(player, `§5${reaped} soul${reaped === 1 ? "" : "s"} harvested`);
   } else if (key === "dragon_emperor_gauntlets") {
@@ -922,7 +932,6 @@ export function useWeaponArt(player, item) {
     for (let n = 2; n <= 12; n += 2) fx.nova(d, ahead(n), "fire", 1 + n * 0.12);
     fx.beam(d, fx.handOf(player), ahead(12), "fire", 2.2);
     fx.shake(d, player.location, 12, 0.5, 0.5);
-    fx.pose(player, "thrust");
     sound(player, "mob.enderdragon.growl", 1.1);
   } else if (key === "world_tree_staff") {
     for (let i = 0; i < 3; i++) {
@@ -949,7 +958,6 @@ export function useWeaponArt(player, item) {
       // alone
     }
     fx.dome(d, player.location, "holy");
-    fx.pose(player, "raise");
     sound(player, "beacon.activate", 0.7);
   } else if (key === "ragnarok_blade") {
     let erased = 0;
@@ -968,7 +976,6 @@ export function useWeaponArt(player, item) {
     fx.beam(d, from, ahead(24), "dark", 1.6);
     for (let n = 3; n <= 24; n += 3) fx.slash(d, ahead(n), "arcane", 2.2);
     fx.shake(d, player.location, 24, 1, 0.8);
-    fx.pose(player, "sweep");
     sound(player, "mob.wither.death", 0.6);
     notify(player, `§dEnd of Days${erased > 0 ? `: ${erased} erased` : ""}`);
   } else if (key === "genesis_hammer") {
@@ -1003,7 +1010,6 @@ export function useWeaponArt(player, item) {
     fx.ring(d, player.location, "lightning", 16);
     fx.circle(d, player.location, "holy", 4);
     fx.shake(d, player.location, 20, 1, 0.8);
-    fx.pose(player, "smash");
     sound(player, "ambient.weather.thunder", 0.6);
     notify(player, `§bGenesis${caught.length > 0 ? `: ${caught.length} struck` : ""}`);
   } else if (key === "gungnir") {
@@ -1036,7 +1042,6 @@ export function useWeaponArt(player, item) {
         // the wielder left
       }
     }, 4 + marked.length * 4 + 4);
-    fx.pose(player, "thrust");
     sound(player, "random.bow", 0.6);
     notify(player, `§6Gungnir${marked.length > 0 ? `§7: ${marked.length} marked - it never misses` : ""}`);
   } else if (key === "polaris_staff") {
@@ -1058,7 +1063,6 @@ export function useWeaponArt(player, item) {
     restoreMana(player, 30);
     fx.circle(d, player.location, "arcane", 4);
     fx.ring(d, player.location, "arcane", 16);
-    fx.pose(player, "raise");
     sound(player, "beacon.activate", 1.8);
     notify(player, "§dSeven Stars Fall");
   } else if (key === "raiju_fang") {
@@ -1092,7 +1096,6 @@ export function useWeaponArt(player, item) {
       }, k * 10);
     }
     fx.beam(d, fx.handOf(player), ahead(10), "lightning", 1.6);
-    fx.pose(player, "thrust");
     sound(player, "ambient.weather.thunder", 1.4);
   } else if (key === "tsukuyomi_blade") {
     let night = false;
@@ -1111,7 +1114,6 @@ export function useWeaponArt(player, item) {
     }
     for (let n = 2; n <= 14; n += 3) fx.slash(d, ahead(n), "ice", 1 + n * 0.12);
     fx.beam(d, fx.handOf(player), ahead(14), "ice", 1.6);
-    fx.pose(player, "draw");
     sound(player, "item.trident.riptide_1", 1.4);
     notify(player, night ? "§bVoid Moon §7- the moon cuts twice" : "§bVoid Moon");
   } else if (key === "echidna_lash") {
@@ -1126,7 +1128,6 @@ export function useWeaponArt(player, item) {
     }
     heal(player, bitten.length * 3);
     fx.ring(d, player.location, "acid", 6);
-    fx.pose(player, "sweep");
     sound(player, "mob.spider.say", 0.6);
   } else if (key === "seraphim_judgement") {
     for (const foe of foesNear(player, player.location, 10)) {
@@ -1147,7 +1148,6 @@ export function useWeaponArt(player, item) {
       // alone
     }
     fx.nova(d, player.location, "holy", 10);
-    fx.pose(player, "smash");
     sound(player, "beacon.activate", 1.2);
   } else if (key === "demonbane_halberd") {
     const line = foesInLine(player, 10);
@@ -1164,7 +1164,6 @@ export function useWeaponArt(player, item) {
       fx.pillar(d, foe.location, "holy", 3, 1);
     }
     for (let n = 2; n <= 10; n += 2) fx.pillar(d, add({ x: player.location.x, y: player.location.y, z: player.location.z }, dir, n), "holy", 4, 1.2);
-    fx.pose(player, "thrust");
     sound(player, "beacon.activate", 1.4);
   } else if (key === "runeblade") {
     /** @type {[string, number][]} */
@@ -1189,7 +1188,6 @@ export function useWeaponArt(player, item) {
     });
     player.addEffect("resistance", 5 * TICKS, { amplifier: 0, showParticles: false });
     fx.ring(d, player.location, "lightning", 1.5);
-    fx.pose(player, "slam");
     sound(player, "random.anvil_land", 0.7);
   } else if (key === "spuit_lance") {
     let drawn = 0;
@@ -1200,7 +1198,6 @@ export function useWeaponArt(player, item) {
     }
     heal(player, drawn * 0.5);
     fx.beam(d, fx.handOf(player), ahead(8), "dark", 1.5);
-    fx.pose(player, "thrust");
     sound(player, "item.trident.riptide_1", 0.8);
   } else if (key === "god_slaying_emperor_blade") {
     for (const foe of foesInLine(player, 6)) {
@@ -1214,7 +1211,6 @@ export function useWeaponArt(player, item) {
       // cannot be moved
     }
     fx.beam(d, fx.handOf(player), ahead(6), "ice", 1.2);
-    fx.pose(player, "draw");
     sound(player, "item.trident.riptide_1", 1.3);
   } else if (key === "death_knight_sword") {
     for (const foe of foesNear(player, player.location, 4)) {
@@ -1224,7 +1220,6 @@ export function useWeaponArt(player, item) {
     fx.nova(d, player.location, "dark", 4);
     fx.skull(d, loom(player), 1.2);
     fx.shake(d, player.location, 8, 0.3, 0.3);
-    fx.pose(player, "smash");
     sound(player, "mob.wither.shoot", 0.7);
   } else if (key === "dark_warrior_greatsword") {
     for (let turn = 0; turn < 2; turn++) {
@@ -1236,7 +1231,6 @@ export function useWeaponArt(player, item) {
           const a = (i / 6) * Math.PI * 2;
           fx.slash(d, { x: player.location.x + Math.cos(a) * 2.5, y: player.location.y + 1, z: player.location.z + Math.sin(a) * 2.5 }, "dark", 1.4);
         }
-        fx.pose(player, "spin");
       }, turn * 8);
     }
     sound(player, "mob.irongolem.throw", 0.7);
@@ -1253,7 +1247,6 @@ export function useWeaponArt(player, item) {
         if (foe.isValid) fx.slash(d, above(foe, 0.6 + i * 0.3), "none", 1.3);
       }, i * 3);
     }
-    fx.pose(player, "slash");
     sound(player, "item.trident.riptide_1", 1.6);
   } else if (key === "stiletto") {
     const foe = aimed(player, 16);
@@ -1264,7 +1257,6 @@ export function useWeaponArt(player, item) {
     }
     fx.beam(d, fx.handOf(player), foe ? above(foe) : at, "fire", 1);
     fx.nova(d, foe ? above(foe) : at, "fire", 2.5);
-    fx.pose(player, "point");
     sound(player, "mob.blaze.shoot", 1);
   } else if (key === "iron_gauntlets") {
     for (const foe of foesInLine(player, 6)) {
@@ -1274,7 +1266,6 @@ export function useWeaponArt(player, item) {
     fx.beam(d, fx.handOf(player), ahead(6), "none", 1.6);
     fx.spark(d, ahead(3), "none", 1.6);
     fx.shake(d, player.location, 6, 0.25, 0.25);
-    fx.pose(player, "thrust");
     sound(player, "mob.irongolem.hit", 0.7);
   } else if (key === "fang_dagger") {
     const foe = aimed(player, 12);
@@ -1296,7 +1287,6 @@ export function useWeaponArt(player, item) {
       heal(player, 5);
       if (foe.isValid) fx.slash(d, above(foe), "dark", 1.5);
     }, 6);
-    fx.pose(player, "thrust");
     sound(player, "mob.ravager.ambient", 1.4);
   } else if (key === "angel_mace") {
     for (const foe of foesNear(player, player.location, 4)) {
@@ -1305,7 +1295,6 @@ export function useWeaponArt(player, item) {
       fx.pillar(d, foe.location, "holy", 3);
     }
     fx.nova(d, player.location, "holy", 4);
-    fx.pose(player, "smash");
     sound(player, "beacon.activate", 1.2);
   } else if (key === "blade_bug") {
     for (const foe of foesNear(player, player.location, 4)) {
@@ -1317,7 +1306,6 @@ export function useWeaponArt(player, item) {
       fx.puff(d, "droplet", { x: player.location.x + Math.cos(a) * 2.5, y: player.location.y + 1, z: player.location.z + Math.sin(a) * 2.5 }, "acid", 1);
     }
     fx.ring(d, player.location, "acid", 4);
-    fx.pose(player, "sweep");
     sound(player, "mob.spider.say", 1.4);
   } else if (key === "dragonbone_blade") {
     for (const foe of foesAhead(player, 5, 0.5)) {
@@ -1327,12 +1315,9 @@ export function useWeaponArt(player, item) {
     }
     fx.slash(d, ahead(3), "none", 2.2);
     fx.shake(d, player.location, 8, 0.3, 0.3);
-    fx.pose(player, "spin");
     sound(player, "mob.enderdragon.hit", 0.8);
   }
-  motions.cue(player, key, WEAPONS[key].kind, "art"); // the weapon's own motion takes over from the pose above
   fx.light(d, above(player, 1.2), 12, 6);
-  return true;
 }
 
 /** The monster the player looks at, if any. @param {Player} player @param {number} reach */
@@ -1700,7 +1685,6 @@ export function parry(player, attacker, damage, cause) {
   fx.flash(d, between, "holy", 1.4);
   fx.spark(d, between, element, 1.2);
   fx.slash(d, above(attacker), element, 1.4);
-  fx.pose(player, "parry");
   motions.cue(player, key, WEAPONS[key].kind, "parry");
   sound(player, "random.anvil_land", 1.6);
   notify(player, "§e§lPerfect Parry!");

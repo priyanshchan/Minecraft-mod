@@ -52,20 +52,22 @@ def motion(*a, **k):
  .key(1.80, root_pos=(0, -1.0, -1.6), rightArm=(-40, -12, 0), rightItem=(80, 0, 0), leftArm=(-44, 30, 0),
       body=(12, -4, 0), head=(-6, 2, 0), rightLeg=(-14, 0, 0), leftLeg=(10, 0, 0)))
 
-# finisher, Cleaving Arc: the blade carried round to the right, then a whole-body spin with the arms flung out,
-# the blade level through every foe around, ending low and braced
-(motion("sig_ragnarok_finisher", 0.9, impact=0.46, fp=0.35, note="Cleaving Arc: a whole-body spin, blade level")
- .key(0.16, root_pos=(0, -1.6, 0), root=(0, 40, 0), rightArm=(-80, 76, 30), rightItem=(112, 0, -20),
+# finisher, Cleaving Arc: the blade carried round to the right, then a whirling turn of the whole body with the
+# blade level and the arms flung out, sweeping all the way round through every foe; braced low, then turned back
+# to face the front. (The turn unwinds within the motion: a motion that ended turned would blend back the long way.)
+(motion("sig_ragnarok_finisher", 0.9, impact=0.42, fp=0.35, note="Cleaving Arc: a whirling turn, blade level all round")
+ .key(0.14, root_pos=(0, -1.6, 0), root=(0, 50, 0), rightArm=(-80, 76, 30), rightItem=(112, 0, -20),
       leftArm=(-60, 50, 0), body=(10, 40, 0), head=(0, -30, 0), rightLeg=(-14, 0, 0), leftLeg=(14, 0, 0))
- .key(0.30, root_pos=(0, -1.4, 0), root=(0, -90, 0), rightArm=(-90, 60, 20), rightItem=(122, 0, 0),
-      leftArm=(-40, 20, -30), body=(8, -10, 0), head=(0, 0, 0), rightLeg=(-16, 0, 0), leftLeg=(16, 0, 0))
- .key(0.46, root_pos=(0, -1.8, -1), root=(0, -250, 0), rightArm=(-92, 40, 12), rightItem=(122, 0, 0),
+ .key(0.28, root_pos=(0, -1.4, 0), root=(0, -70, 0), rightArm=(-90, 56, 20), rightItem=(122, 0, 0),
+      leftArm=(-40, 20, -30), body=(8, -6, 0), head=(0, 0, 0), rightLeg=(-16, 0, 0), leftLeg=(16, 0, 0))
+ .key(0.42, root_pos=(0, -1.8, -1), root=(0, -170, 0), rightArm=(-90, 10, 8), rightItem=(122, 0, 0),
       leftArm=(-30, 10, -40), body=(8, -20, 0), head=(0, 6, 0), rightLeg=(-18, 0, 0), leftLeg=(18, 0, 0))
- .key(0.60, root_pos=(0, -2.2, -1), root=(0, -340, 0), rightArm=(-86, -40, 0), rightItem=(120, 0, 10),
-      leftArm=(-24, 0, -40), body=(10, -30, 0), head=(0, 14, 0), rightLeg=(-22, 0, 0), leftLeg=(20, 0, 0))
- .key(0.74, root_pos=(0, -1.8, -1), root=(0, -360, 0), rightArm=(-78, -56, -4), rightItem=(118, 0, 12),
-      leftArm=(-20, 0, -36), body=(10, -34, 0), head=(0, 16, 0), rightLeg=(-20, 0, 0), leftLeg=(18, 0, 0))
- .key(0.9, root=(0, -360, 0)))
+ .key(0.54, root_pos=(0, -2.2, -1), root=(0, -215, 0), rightArm=(-84, -48, 0), rightItem=(120, 0, 10),
+      leftArm=(-24, 0, -40), body=(10, -32, 0), head=(0, 14, 0), rightLeg=(-22, 0, 0), leftLeg=(20, 0, 0))
+ .key(0.62, root_pos=(0, -2.0, -1), root=(0, -225, 0), rightArm=(-78, -58, -4), rightItem=(118, 0, 12),
+      leftArm=(-20, 0, -36), body=(10, -36, 0), head=(0, 16, 0), rightLeg=(-20, 0, 0), leftLeg=(18, 0, 0))
+ .key(0.78, root_pos=(0, -0.8, 0), root=(0, -60, 0), rightArm=(-40, -20, 0), rightItem=(80, 0, 0),
+      leftArm=(-36, 24, 0), body=(6, -8, 0), head=(0, 4, 0)))
 
 # awakening: the blade planted point-down before the wielder, both hands on the pommel and the head bowed; then
 # wrenched up out of the ground and thrust to the sky in both hands, rising onto the toes
@@ -210,12 +212,12 @@ _GEN.key(1.76, root_pos=(0, -1.0, -1.2), rightArm=(-130, 10, 6), rightItem=(0, 0
  # the hurl: hips and shoulders whipping round, the arm coming over the top
  .key(0.86, root_pos=(0, -0.8, 0.5), rightArm=(-160, -16, 8), rightItem=(200, 0, 0), leftArm=(-40, -20, -20),
       body=(4, 20, 0), head=(-4, -18, 0), rightLeg=(0, 0, 0), leftLeg=(-24, 0, 0))
- .key(0.94, root_pos=(0, -1.6, -3.0), rightArm=(-104, -20, 0), rightItem=(130, 0, 0), leftArm=(20, 0, -30),
+ .key(0.94, root_pos=(0, -1.6, -3.0), rightArm=(-104, 2, 0), rightItem=(130, 0, 0), leftArm=(20, 0, -30),
       body=(26, -20, 0), head=(-20, 10, 0), rightLeg=(24, 0, 0), leftLeg=(-36, 0, 0))
  # the follow-through, held low and far forward
- .key(1.06, root_pos=(0, -2.4, -4.4), rightArm=(-60, -34, 0), rightItem=(120, 0, 0), leftArm=(36, 0, -34),
+ .key(1.06, root_pos=(0, -2.4, -4.4), rightArm=(-80, -34, 0), rightItem=(112, 0, 0), leftArm=(36, 0, -34),
       body=(40, -32, 0), head=(-32, 18, 0), rightLeg=(34, 0, 0), leftLeg=(-40, 0, 0))
- .key(1.30, root_pos=(0, -2.2, -4.2), rightArm=(-56, -36, 0), rightItem=(118, 0, 0), leftArm=(34, 0, -32),
+ .key(1.30, root_pos=(0, -2.2, -4.2), rightArm=(-76, -36, 0), rightItem=(110, 0, 0), leftArm=(34, 0, -32),
       body=(38, -32, 0), head=(-30, 18, 0), rightLeg=(32, 0, 0), leftLeg=(-38, 0, 0))
  # straightening, watching it fly
  .key(1.54, root_pos=(0, -0.4, -1.4), rightArm=(-60, 0, 10), rightItem=(60, 0, 0), leftArm=(0, 0, -10),
@@ -237,14 +239,14 @@ _GEN.key(1.76, root_pos=(0, -1.0, -1.2), rightArm=(-130, 10, 6), rightItem=(0, 0
  .key(0.50, root_pos=(0, -2.4, -6.0), rightArm=(-92, -14, 0), rightItem=(124, 0, 0), leftArm=(-98, 26, 0),
       body=(22, -10, 0), head=(-20, 6, 0), rightLeg=(38, 0, 0), leftLeg=(-48, 0, 0)))
 
-# awakening: the spear stood upright at the side like a standard, the head raised; then levelled at the sky in
-# a high overhand grip, the wielder rising, the free hand clenched before the chest
+# awakening: the spear stood upright at the side like a standard, the free fist to the chest; then thrust up at
+# the sky at full stretch, the wielder rising, the free arm flung out
 (motion("sig_gungnir_awaken", 1.3, impact=0.72, fp=0.4, note="awakening: stood like a standard, then aimed at the sky")
- .hold(0.20, 0.48, rightArm=(-30, 10, 10), rightItem=(-30, 0, 0), leftArm=(-60, -30, 0), body=(-4, 0, 0),
+ .hold(0.20, 0.48, rightArm=(-30, 10, 10), rightItem=(-30, 0, 0), leftArm=(-66, 36, 0), body=(-4, 0, 0),
        head=(-10, 0, 0))
- .key(0.72, root_pos=(0, 1.4, 0), rightArm=(-178, 6, 8), rightItem=(150, 0, 0), leftArm=(-70, -36, 0),
+ .key(0.72, root_pos=(0, 1.4, 0), rightArm=(-178, 6, 8), rightItem=(150, 0, 0), leftArm=(16, 0, -56),
       body=(-16, 10, 0), head=(-36, 0, 0), rightLeg=(6, 0, 0), leftLeg=(-8, 0, 0))
- .key(1.04, root_pos=(0, 1.6, 0), rightArm=(-180, 6, 8), rightItem=(152, 0, 0), leftArm=(-72, -36, 0),
+ .key(1.04, root_pos=(0, 1.6, 0), rightArm=(-180, 6, 8), rightItem=(152, 0, 0), leftArm=(18, 0, -60),
       body=(-18, 10, 0), head=(-38, 0, 0), rightLeg=(6, 0, 0), leftLeg=(-8, 0, 0)))
 
 MOVES = {

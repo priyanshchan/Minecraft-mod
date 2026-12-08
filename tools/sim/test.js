@@ -54,6 +54,8 @@ const mob = (typeId, hp = 20, fam = []) => ({ typeId, isValid: true, location: {
 const kill = (player, m) => world.afterEvents.entityDie.fire({ deadEntity: m, damageSource: { damagingEntity: player } });
 
 world.afterEvents.worldLoad.fire({});
+// v11.5: arts and finishers land as their weapon motion's blow does; here they land at once, so the checks can see them
+(await import("./motions.js")).timing.sync = false;
 const a = mkPlayer("alice"), b = mkPlayer("bob");
 world.afterEvents.playerSpawn.fire({ player: a, initialSpawn: true });
 advance(60);
@@ -1119,7 +1121,7 @@ players.splice(0, players.length, ...everyone, zoe);
   const target = foe(0, 2), beside = foe(1, 2.5), behind = foe(0, -3); k.dimension.mobs = [target, beside, behind]; k.fx = [];
   blow(target); assert.ok(k.bar.includes("Combo"), k.bar); blow(target); blow(target);
   assert.ok(k.bar.includes("Crescent Cut"), k.bar); assert.ok(beside.health.currentValue < 200, "the cut reaches the foe beside"); assert.equal(behind.health.currentValue, 200, "but not the one behind");
-  assert.ok(k.fx.some((f) => f.effect === "overlord:slash"), "blows leave crescents"); assert.ok(k.anims.includes("animation.overlord.weapon_slash"));
+  assert.ok(k.fx.some((f) => f.effect === "overlord:slash"), "blows leave crescents"); assert.ok(k.anims.includes("animation.overlord.motion.blade_crescent"), "the finisher's own motion (v11.5)");
   // the chain breaks if the blows are too far apart
   blow(target); advance(40); blow(target); advance(40); const before = beside.health.currentValue; blow(target); assert.equal(beside.health.currentValue, before, "no finisher after a broken chain");
   // other kinds: a heavy weapon's Earthbreaker lifts, a fist's Rising Dragon throws, a polearm runs through a line
@@ -1136,7 +1138,7 @@ players.splice(0, players.length, ...everyone, zoe);
   for (let i = 0; i < 12; i++) { advance(40); blow(tough, 10); }
   assert.equal(arms.gauges.get("kai"), 120); assert.ok(k.msgs.length >= 0);
   k.isSneaking = true; world.afterEvents.itemUse.fire({ source: k, itemStack: { typeId: "overlord:razor_edge" } }); k.isSneaking = false;
-  assert.ok(arms.isAwake(k)); assert.equal(arms.gauges.get("kai"), 0); assert.ok(k.anims.includes("animation.overlord.weapon_awaken"));
+  assert.ok(arms.isAwake(k)); assert.equal(arms.gauges.get("kai"), 0); assert.ok(k.anims.includes("animation.overlord.motion.blade_awaken"), "the blade's awakening motion (v11.5)");
   advance(40); const hp1 = tough.health.currentValue; blow(tough, 10); assert.ok(hp1 - tough.health.currentValue >= 3.5 - 1e-9, `awake blows burn deeper: ${hp1} -> ${tough.health.currentValue} awake=${arms.isAwake(k)}`);
   advance(12 * 20); assert.ok(!arms.isAwake(k), "and it wears off");
   // the new arts: Fourfold Slash cuts the foe before you four times, then recharges
@@ -1588,7 +1590,7 @@ players.splice(0, players.length, ...everyone, zoe);
   const brute = foe(0, 1); brute.typeId = "overlord:war_troll"; t.dimension.mobs = [brute]; advance(200);
   t.isSneaking = true; arms.step(t, system.currentTick); t.isSneaking = false; arms.step(t, system.currentTick + 2);
   t.health.currentValue = 12; world.afterEvents.entityHurt.fire({ hurtEntity: t, damage: 8, damageSource: { damagingEntity: brute, cause: "entityAttack" } });
-  assert.equal(t.health.currentValue, 20, "parried"); assert.equal(brute.health.currentValue, 300 - 12); assert.ok(brute.afflicted.includes("slowness") && t.anims.includes("animation.overlord.weapon_parry"));
+  assert.equal(t.health.currentValue, 20, "parried"); assert.equal(brute.health.currentValue, 300 - 12); assert.ok(brute.afflicted.includes("slowness") && t.anims.some((n) => n.startsWith("animation.overlord.motion.") && n.endsWith("_parry")), "a parry motion (v11.5)");
   // too late: no parry
   advance(5 * 20); t.isSneaking = true; arms.step(t, system.currentTick); t.isSneaking = false; advance(20);
   t.health.currentValue = 12; world.afterEvents.entityHurt.fire({ hurtEntity: t, damage: 8, damageSource: { damagingEntity: brute, cause: "entityAttack" } }); assert.equal(t.health.currentValue, 12, "the window had passed");
@@ -2653,6 +2655,14 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   assert.equal(party.weaponMotion(comrade, /** @type {any} */ ({ kind: "strike" }), 0), true);
   assert.deepEqual(played.map(([n]) => n.replace(motions.PREFIX, "")), data.KIND_MOVES.blade.combo);
   assert.equal(party.weaponMotion(comrade, /** @type {any} */ ({ kind: "strike" }), 1), false, "archers draw their bows as before");
+  // in the game an art lands as its motion's blow does: Ragnarok's End of Days, a second after it is begun
+  motions.timing.sync = true; pm.level = 100; hand = "overlord:ragnarok_blade";
+  const doomed = mob("minecraft:zombie", 200, ["monster"]); Object.assign(doomed, { id: "doomed", location: { x: 0, y: 64, z: 4 }, tags: new Set(), hasTag: () => false,
+    addEffect() {}, getEffect: () => undefined, setOnFire() {}, applyKnockback() {}, applyImpulse() {} }); M.dimension.mobs = [doomed];
+  const art = motions.motionFor("ragnarok_blade", "greatsword", "art"); const beat = motions.impactTicks(art); assert.ok(beat >= 10, `${art}: ${beat}`);
+  assert.equal(arms.useWeaponArt(M, hand), true); assert.equal(doomed.health.currentValue, 200, "not before the blow lands");
+  advance(beat - 1); assert.equal(doomed.health.currentValue, 200); advance(2); assert.equal(doomed.health.currentValue, 0, "erased as the cleave lands");
+  motions.timing.sync = false;
   hand = undefined; M.dimension.mobs = []; players.splice(players.indexOf(M), 1);
 }
 
