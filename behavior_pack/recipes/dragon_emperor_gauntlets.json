@@ -1,0 +1,36 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "overlord:dragon_emperor_gauntlets"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      " W ",
+      "WGW",
+      "IWI"
+    ],
+    "key": {
+      "W": {
+        "item": "overlord:world_fragment"
+      },
+      "G": {
+        "item": "overlord:iron_gauntlets"
+      },
+      "I": {
+        "item": "overlord:divine_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "overlord:world_fragment"
+      }
+    ],
+    "result": {
+      "item": "overlord:dragon_emperor_gauntlets",
+      "count": 1
+    }
+  }
+}

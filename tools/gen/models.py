@@ -3660,3 +3660,8 @@ from monsters import MODELS as _BEASTS  # noqa: E402
 
 _people = {fn.__name__: fn for fn in _PEOPLE + _BEASTS}
 ALL = [_people.get(fn.__name__, fn) for fn in ALL]
+
+# v11.4: the Demon God of the Withered Crown and his heralds, each modelled in a module of its own (boss_*.py).
+from boss_models import MODELS as _NEW_BOSSES  # noqa: E402
+
+ALL += _NEW_BOSSES

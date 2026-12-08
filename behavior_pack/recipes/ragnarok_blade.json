@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "overlord:ragnarok_blade"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "CWC",
+      " B ",
+      " I "
+    ],
+    "key": {
+      "C": {
+        "item": "overlord:yggdrasil_core"
+      },
+      "W": {
+        "item": "overlord:world_fragment"
+      },
+      "B": {
+        "item": "overlord:world_breaker"
+      },
+      "I": {
+        "item": "overlord:divine_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "overlord:yggdrasil_core"
+      }
+    ],
+    "result": {
+      "item": "overlord:ragnarok_blade",
+      "count": 1
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "overlord:polaris_staff"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      " W ",
+      "WSW",
+      "IWI"
+    ],
+    "key": {
+      "W": {
+        "item": "overlord:world_fragment"
+      },
+      "S": {
+        "item": "overlord:holy_staff"
+      },
+      "I": {
+        "item": "overlord:divine_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "overlord:world_fragment"
+      }
+    ],
+    "result": {
+      "item": "overlord:polaris_staff",
+      "count": 1
+    }
+  }
+}

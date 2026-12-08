@@ -1,0 +1,37 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "overlord:forty_one_chestplate"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "overlord:regalia_chestplate"
+      },
+      {
+        "item": "overlord:yggdrasil_core"
+      },
+      {
+        "item": "overlord:world_fragment"
+      },
+      {
+        "item": "overlord:world_fragment"
+      },
+      {
+        "item": "overlord:divine_ingot"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "overlord:divine_ingot"
+      }
+    ],
+    "result": {
+      "item": "overlord:forty_one_chestplate",
+      "count": 1
+    }
+  }
+}

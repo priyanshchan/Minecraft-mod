@@ -127,6 +127,11 @@ def main():
         layer1, layer2 = make()
         save_png(RP / f"textures/models/armor/{content.NS}_{name}_1.png", icons.hd_armor(layer1, 1))
         save_png(RP / f"textures/models/armor/{content.NS}_{name}_2.png", icons.hd_armor(layer2, 2))
+    import legend  # noqa: E402  v11.4: the legendary sets
+    for module in legend.armour_sets():
+        layer1, layer2 = icons.legend_layers(module)
+        save_png(RP / f"textures/models/armor/{content.NS}_{module.SET_KEY}_1.png", icons.hd_armor(layer1, 1))
+        save_png(RP / f"textures/models/armor/{content.NS}_{module.SET_KEY}_2.png", icons.hd_armor(layer2, 2))
 
     # v7.7: the weapons in 3D - a model, a texture (with glowing parts) and an attachable each.
     for old in list((RP / "attachables").glob("weapon_*.json")) + list((RP / "models/entity").glob("weapon_*.geo.json")):

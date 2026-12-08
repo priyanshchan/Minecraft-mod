@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "overlord:world_tree_staff"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "CEC",
+      " H ",
+      " I "
+    ],
+    "key": {
+      "C": {
+        "item": "overlord:yggdrasil_core"
+      },
+      "E": {
+        "item": "overlord:eight_elements_staff"
+      },
+      "H": {
+        "item": "overlord:heartwood_staff"
+      },
+      "I": {
+        "item": "overlord:divine_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "overlord:yggdrasil_core"
+      }
+    ],
+    "result": {
+      "item": "overlord:world_tree_staff",
+      "count": 1
+    }
+  }
+}
