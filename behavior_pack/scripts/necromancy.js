@@ -445,4 +445,4 @@ function openRename(player, index) {
     .catch(() => {});
 }
 
-registerMenu((player) => `Undead Army (${armyOf(player).length}/${capacity(player)})\n§8Raise and command the dead`, openArmy);
+registerMenu((player) => `Undead Army (${armyOf(player).length}/${capacity(player)})\n§8Raise and command the dead`, openArmy, false, { key: "army", group: "allies", order: 30, icon: "textures/items/overlord/book_of_the_dead" });

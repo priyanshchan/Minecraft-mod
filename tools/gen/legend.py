@@ -9,7 +9,8 @@ from __future__ import annotations
 import importlib
 
 WEAPON_MODULES = ("legend_weapons_god", "legend_weapons_god2", "legend_weapons_god3", "legend_weapons_god4", "legend_weapons_god5",
-                  "legend_weapons_unknown", "legend_weapons_unknown2", "legend_weapons_unknown3")
+                  "legend_weapons_unknown", "legend_weapons_unknown2", "legend_weapons_unknown3",
+                  "weapons_common2", "weapons_legendary")  # v11.8: common and legendary arms, modelled the same way
 ARMOUR_MODULES = ("legend_armour_dragon_emperor", "legend_armour_frost_sovereign",
                   "legend_armour_world_end", "legend_armour_forty_one")
 

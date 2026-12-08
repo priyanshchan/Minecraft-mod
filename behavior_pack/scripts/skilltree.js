@@ -3,7 +3,7 @@
 // for kills, reading a Codex). The nodes themselves and the arithmetic live in skills.js.
 import { world, system, EntityDamageCause, ItemStack } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { applyPassives, creditedPlayer, giveItem, grantXp, healPlayer, healthShare, isElite, killXp, lastBlow, notify, openMenu, profileOf, registerMenu, restoreMana, touch } from "./rpg.js";
+import { applyPassives, backToPlate, creditedPlayer, giveItem, grantXp, healPlayer, healthShare, isElite, killXp, lastBlow, notify, profileOf, registerMenu, restoreMana, touch } from "./rpg.js";
 import { countItem, takeItem } from "./spells.js";
 import * as skills from "./skills.js";
 import * as fx from "./vfx.js";
@@ -496,7 +496,7 @@ export function openSkills(player) {
     else if (choice === n) openSummary(player);
     else if (choice === n + 1) openUnlearn(player);
     else if (choice === n + 2) openGuide(player);
-    else openMenu(player);
+    else backToPlate(player);
   });
 }
 
@@ -651,8 +651,15 @@ function openGuide(player) {
 registerMenu(
   (player) => {
     const free = skills.available(profileOf(player));
-    return `Skill Tree${free > 0 ? ` §a(${free} SP)` : ""}`;
+    return `Skill Tree${free > 0 ? ` §2(${free} SP)` : ""}\n§8Paths of lasting skills`;
   },
   openSkills,
-  true
+  false,
+  {
+    key: "skills", group: "hero", order: 30, icon: "textures/items/overlord/codex_of_skills",
+    alert: (player) => {
+      const free = skills.available(profileOf(player));
+      return free > 0 ? `§2${free} skill point${free === 1 ? "" : "s"} to spend` : "";
+    },
+  }
 );

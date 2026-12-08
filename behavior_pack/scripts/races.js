@@ -500,6 +500,11 @@ export function breathe(player) {
 // ---------------------------------------------------------------- hooks
 
 hooks.melee.push(meleeBonus);
+// v11.9: the race on the Adventurer's Plate
+hooks.card.push((_player, p) => {
+  const race = raceOf(p);
+  return race === "none" ? "" : `${RACES[race].color}${RACES[race].name}§7 race level ${p.raceLv}`;
+});
 hooks.xpFactor.push(xpFactor);
 hooks.xp.push(feedRace);
 
@@ -636,8 +641,8 @@ function confirmRace(player, key) {
 registerMenu((player) => {
   const p = profileOf(player);
   const race = raceOf(p);
-  return race === "none" ? "Race\n§8Choose a race of Yggdrasil" : `Race: ${RACES[race].color}${rankName(p)}\n§8${RACES[race].name}, race level ${p.raceLv}`;
-}, openRaces);
+  return race === "none" ? "Race\n§8Choose a race of Yggdrasil" : `Race: ${rankName(p)}\n§8${RACES[race].name}, race level ${p.raceLv}`;
+}, openRaces, false, { key: "race", group: "hero", order: 40, icon: "textures/items/overlord/soul_fragment", alert: (player) => (raceOf(profileOf(player)) === "none" ? "§3Choose your race" : "") });
 
 /** Sets a race's level outright (the creative tome). @param {Player} player @param {number} level */
 export function setRaceLevel(player, level) {

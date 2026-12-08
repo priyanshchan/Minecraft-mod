@@ -5,7 +5,7 @@
 import { world, system } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import * as skills from "./skills.js";
-import { ADVANCE_LEVEL, creditedPlayer, giveItem, grantXp, notify, profileOf, questEvent, registerMenu, touch } from "./rpg.js";
+import { ADVANCE_LEVEL, creditedPlayer, giveItem, grantXp, hooks, notify, profileOf, questEvent, registerMenu, touch } from "./rpg.js";
 import { partyOf } from "./party.js";
 import { STORY_TITLES } from "./campaign.js";
 import { RACES } from "./races.js";
@@ -226,6 +226,12 @@ export function wearTitle(player, key) {
   return true;
 }
 
+// v11.9: the worn title on the Adventurer's Plate
+hooks.card.push((_player, p) => {
+  const title = TITLES.find((t) => t.key === p.title && p.titles.includes(t.key));
+  return title ? `§e[${title.name}]` : "";
+});
+
 // ------------------------------------------------------------------- events
 
 world.afterEvents.entityDie.subscribe((event) => {
@@ -259,7 +265,7 @@ world.afterEvents.playerLeave.subscribe((event) => announced.delete(event.player
 // -------------------------------------------------------------------- menus
 
 registerMenu(
-  (player) => (dailyOf(player).done ? "Daily bounty (done)" : "Daily bounty"),
+  (player) => (dailyOf(player).done ? "Daily bounty (done)\n§8A new one tomorrow" : "Daily bounty\n§8One a day, for everyone"),
   (player) => {
     const bounty = bountyOf(world.getDay());
     const record = dailyOf(player);
@@ -274,11 +280,13 @@ registerMenu(
       )
       .button("Close");
     form.show(player).catch(() => {});
-  }
+  },
+  false,
+  { key: "bounty", group: "guild", order: 20, icon: "textures/items/overlord/hanzo_contract", alert: (player) => (dailyOf(player).done ? "" : "§6Today's bounty is posted") }
 );
 
 registerMenu(
-  (player) => `Titles (${profileOf(player).titles.length}/${TITLES.length})`,
+  (player) => `Titles (${profileOf(player).titles.length}/${TITLES.length})\n§8Wear one before your name`,
   (player) => {
     const p = profileOf(player);
     const form = new ActionFormData()
@@ -299,5 +307,7 @@ registerMenu(
         else notify(player, `§eYou now bear the title ${title.name}`);
       })
       .catch(() => {});
-  }
+  },
+  false,
+  { key: "titles", group: "hero", order: 50, icon: "textures/items/overlord/pleiades_emblem" }
 );

@@ -1254,6 +1254,19 @@
           "shoot": "mob.ghast.fireball"
         }
       },
+      "overlord:garmr": {
+        "volume": 1.0,
+        "pitch": [
+          0.6,
+          0.75
+        ],
+        "events": {
+          "ambient": "mob.wither.ambient",
+          "hurt": "mob.husk.hurt",
+          "death": "mob.husk.death",
+          "step": "mob.zombie.step"
+        }
+      },
       "overlord:familiar_dragonling": {
         "volume": 1.0,
         "pitch": [

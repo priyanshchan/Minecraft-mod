@@ -1586,7 +1586,7 @@ export function travel(player, to) {
 }
 
 registerMenu(
-  (player) => `Travel (${waypoints(player).length})`,
+  (player) => `Travel (${waypoints(player).length})\n§8Back to camps you have found`,
   (player) => {
     const places = waypoints(player);
     const lead = rumour(player);
@@ -1611,5 +1611,7 @@ registerMenu(
         if (place) notify(player, travel(player, place));
       })
       .catch(() => {});
-  }
+  },
+  false,
+  { key: "travel", group: "guild", order: 50, icon: "textures/items/overlord/charons_guidance" }
 );

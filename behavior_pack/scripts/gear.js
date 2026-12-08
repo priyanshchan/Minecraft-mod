@@ -541,6 +541,6 @@ function openSalvage(player) {
     .catch(() => {});
 }
 
-registerMenu(() => "Workbench: refine, gems, salvage", openWorkbench);
+registerMenu(() => "Workbench\n§8Refine, gems, salvage", openWorkbench, false, { key: "workbench", group: "craft", order: 20, icon: "textures/items/overlord/refining_stone" });
 
 setLoreWriter(loreOf); // reinforcing and runes keep the quality and gem lines

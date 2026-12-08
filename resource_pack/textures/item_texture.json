@@ -8,6 +8,9 @@
     "overlord_adamantite_ingot": {
       "textures": "textures/items/overlord/adamantite_ingot"
     },
+    "overlord_adventurer_longsword": {
+      "textures": "textures/items/overlord/adventurer_longsword"
+    },
     "overlord_adventurer_plate": {
       "textures": "textures/items/overlord/adventurer_plate"
     },
@@ -317,6 +320,9 @@
     "overlord_egg_gargantua": {
       "textures": "textures/items/overlord/egg_gargantua"
     },
+    "overlord_egg_garmr": {
+      "textures": "textures/items/overlord/egg_garmr"
+    },
     "overlord_egg_gazef": {
       "textures": "textures/items/overlord/egg_gazef"
     },
@@ -530,6 +536,9 @@
     "overlord_frost_sovereign_leggings": {
       "textures": "textures/items/overlord/frost_sovereign_leggings"
     },
+    "overlord_garmr_ember_heart": {
+      "textures": "textures/items/overlord/garmr_ember_heart"
+    },
     "overlord_gem_jade": {
       "textures": "textures/items/overlord/gem_jade"
     },
@@ -619,6 +628,9 @@
     },
     "overlord_kilineyram": {
       "textures": "textures/items/overlord/kilineyram"
+    },
+    "overlord_kingdom_spear": {
+      "textures": "textures/items/overlord/kingdom_spear"
     },
     "overlord_longinus": {
       "textures": "textures/items/overlord/longinus"
@@ -826,6 +838,9 @@
     },
     "overlord_seraphim_judgement": {
       "textures": "textures/items/overlord/seraphim_judgement"
+    },
+    "overlord_seven_flames_staff": {
+      "textures": "textures/items/overlord/seven_flames_staff"
     },
     "overlord_shadow_contract": {
       "textures": "textures/items/overlord/shadow_contract"
@@ -1048,6 +1063,9 @@
     },
     "overlord_wyrm_whistle": {
       "textures": "textures/items/overlord/wyrm_whistle"
+    },
+    "overlord_wyrmsbane": {
+      "textures": "textures/items/overlord/wyrmsbane"
     },
     "overlord_yggdrasil_core": {
       "textures": "textures/items/overlord/yggdrasil_core"

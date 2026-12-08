@@ -664,6 +664,16 @@ def main():
                     check(times == sorted(times) and times[-1] <= anim["animation_length"] + 1e-6,
                           f"{anim_id}: keyframes of {bone} are out of order or past the end")
 
+    # ------------------------------------------------ button icons the scripts show (v11.9)
+    scripts = "\n".join(f.read_text(encoding="utf-8") for f in sorted((BP / "scripts").glob("*.js")))
+    named = set(re.findall(r'"textures/items/overlord/([a-z0-9_]+)"', scripts)) | set(re.findall(r'\btex\("([a-z0-9_]+)"\)', scripts))
+    for name in sorted(named):
+        check(png(f"textures/items/overlord/{name}").is_file(), f"scripts: button icon textures/items/overlord/{name}.png is missing")
+    for f in sorted((RP / "textures/ui").rglob("*.png")):
+        tex = str(f.relative_to(RP).with_suffix("")).replace("\\", "/")
+        if check(tex in scripts or tex.rsplit("_", 1)[0] + "_${" in scripts, f"{rel(f)}: no script shows this UI texture"):
+            used_textures.add(tex)
+
     # ---------------------------------------------------------- orphan textures
     for f in sorted((RP / "textures").rglob("*.png")):
         tex = str(f.relative_to(RP).with_suffix("")).replace("\\", "/")
