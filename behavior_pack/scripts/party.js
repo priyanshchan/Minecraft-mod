@@ -10,6 +10,7 @@
 // v11: eight vocations and thirty-two looks, men and women (classes.js); a path at level 30 and a mastery at 60,
 // with a new art every ten levels to 100 (arts.js); companions defend their master unbidden, choose their arts by
 // need, and can be talked to, gifted, ordered and high-fived by using them.
+import * as motions from "./motions.js";
 import { world, system, EntityDamageCause, EquipmentSlot } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { creditedPlayer, giveItem, healPlayer, isElite, killXp, MAX_LEVEL, notify, profileOf, registerMenu, standingOf, TIPS, touch, xpForNext } from "./rpg.js";
@@ -139,6 +140,32 @@ export const POSES = {
   ballad: "animation.overlord.party_strum", dissonance: "animation.overlord.party_strum", haste: "animation.overlord.party_strum",
   dirge: "animation.overlord.party_strum", crescendo: "animation.overlord.party_strum", requiem: "animation.overlord.party_strum",
 };
+/**
+ * v11.5: the weapon each vocation fights with, so its blows move as a player's do with that kind of weapon
+ * (motions.js) - fighters cut like swordsmen, rogues stab, monks punch, healers swing their maces and
+ * necromancers reap. Archers, mages and bards keep their own poses.
+ */
+export const VOC_WEAPON = ["blade", "", "", "heavy", "dagger", "", "fist", "polearm"];
+/** Companion id -> its next combo step. */
+const swingStep = new Map();
+
+/**
+ * Plays a weapon motion for a companion's melee art, if its vocation fights with a weapon. Returns whether it did.
+ * @param {Entity} entity @param {classes.Art} art @param {number} vocation
+ */
+export function weaponMotion(entity, art, vocation) {
+  const kind = VOC_WEAPON[vocation];
+  if (!kind || art.kind === "legacy") return false;
+  const what = art.kind === "combo" ? art.parts?.[0]?.kind : art.kind;
+  if (what === "strike" || what === "chain") {
+    const step = swingStep.get(entity.id) ?? 0;
+    swingStep.set(entity.id, (step + 1) % 2);
+    return motions.cue(entity, "", kind, "combo", step) !== undefined;
+  }
+  if (what === "cleave" || what === "multi") return motions.cue(entity, "", kind, "finisher") !== undefined;
+  if (what === "dash" || what === "blink") return motions.cue(entity, "", kind, "art") !== undefined;
+  return false;
+}
 /** The element of each vocation's attacks, for the flash at the hand. */
 const VOC_ELEMENT = classes.VOCATIONS.map((v) => v.element);
 /** Foe id -> tick until which it is staggered and open to the party's blows. */
@@ -1531,10 +1558,12 @@ export const ATTACKS = [
  */
 function perform(player, entity, member, art, vocation, now) {
   const pose = art.kind === "legacy" ? POSES[art.key] : arts.poseOf(art, vocation);
-  try {
-    if (pose) entity.playAnimation(pose, { blendOutTime: 0.2 });
-  } catch {
-    // poses are cosmetic
+  if (!weaponMotion(entity, art, vocation)) {
+    try {
+      if (pose) entity.playAnimation(pose, { blendOutTime: 0.2, controller: motions.CONTROLLER });
+    } catch {
+      // poses are cosmetic
+    }
   }
   if (art.kind !== "legacy" && art.at >= 60 && system.currentTick >= (shoutReady.get(entity.id) ?? 0)) {
     shoutReady.set(entity.id, system.currentTick + 20 * TICKS); // the great arts are called out by name
