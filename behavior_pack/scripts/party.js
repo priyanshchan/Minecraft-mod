@@ -2743,4 +2743,4 @@ function openHire(player) {
   });
 }
 
-registerMenu((player) => `Party (${partyOf(player).length}/${MAX_PARTY})`, openParty);
+registerMenu((player) => `Party (${partyOf(player).length}/${MAX_PARTY})\n§8Retainer and mercenaries`, openParty, false, { key: "party", group: "allies", order: 10, icon: "textures/items/overlord/command_banner" });

@@ -1961,7 +1961,7 @@ export function openArsenal(player) {
     .catch(() => {});
 }
 
-registerMenu(() => "Arsenal: weapon and armour arts", openArsenal);
+registerMenu(() => "Arsenal\n§8Weapon and armour arts", openArsenal, false, { key: "arsenal", group: "hero", order: 60, icon: "textures/items/overlord/dark_warrior_greatsword" });
 
 /** Reset a player's state when they leave. */
 world.afterEvents.playerLeave.subscribe((event) => {

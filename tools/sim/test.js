@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { world, system, players, advance, ItemStack } from "@minecraft/server";
-import { script, shown } from "@minecraft/server-ui";
+import { script, shown, modalScript, modalShown } from "@minecraft/server-ui";
 import * as rpg from "./rpg.js";
 import * as raid from "./raid.js";
 import * as spells from "./spells.js";
@@ -74,21 +74,23 @@ assert.equal(world.scoreboard.objectives.get("overlord_level").scores.get("alice
 rpg.grantXp(a, 1e9); assert.equal(pa.level, rpg.MAX_LEVEL); assert.equal(pa.points, 99 * 3);
 rpg.grantXp(a, 500); assert.equal(pa.level, 100); assert.equal(pa.xp, 0);
 
-// menu: spend 2 STR, 5 VIT, choose warrior, take the first quest
-script.push(0, 0, 0, 0, 4);                 // menu -> stats -> STR, STR -> back (reopens menu, cancelled)
+// menu: spend 3 STR, 5 VIT, choose warrior, take the first quest (v11.9: buttons are found by their text)
+const tap = (text) => (form) => form.buttons.findIndex((b) => b.includes(text));
+script.push(tap("Character"), tap("Stat points"), tap("Strength"), tap("Strength"), tap("Strength"), tap("Back")); // Back returns to Character, then cancelled
 rpg.openMenu(a); await new Promise((r) => setTimeout(r, 20));
 assert.equal(pa.str, 3); assert.equal(pa.points, 99 * 3 - 3);
-script.push(0, 1, 1, 1, 1, 1, 4); rpg.openMenu(a); await new Promise((r) => setTimeout(r, 20));
+assert.equal(shown.at(-1).title, "§6Character", "Back from a page returns to its section");
+script.push(tap("stat points to spend"), ...Array(5).fill(tap("Vitality")), tap("Back")); rpg.openMenu(a); await new Promise((r) => setTimeout(r, 20)); // the home page's Next steps
 assert.equal(pa.vit, 5);
-script.push(1, 0); rpg.openMenu(a); await new Promise((r) => setTimeout(r, 20));
+script.push(tap("Character"), tap("Class:"), tap("Warrior"), tap("Become a Warrior")); rpg.openMenu(a); await new Promise((r) => setTimeout(r, 20));
 assert.equal(pa.cls, "warrior");
 assert.equal(a.effects.get("health_boost").amplifier, 2, "vit 5 + Sword Saint (warrior past level 40) = 3 tiers");
 assert.equal(rpg.className(pa), "Sword Saint"); assert.ok(a.bar.includes("Sword Saint") || true);
-script.push(2, 0); rpg.openMenu(a); await new Promise((r) => setTimeout(r, 20));
+script.push(tap("Guild Hall"), tap("Guild requests"), tap("Restless Dead"), tap("Take this request")); rpg.openMenu(a); await new Promise((r) => setTimeout(r, 20));
 assert.deepEqual(pa.quest, { quest: "zombies", progress: 0 });
 // a locked quest cannot be taken at Copper rank
-pb.quest = null; script.push(2, 18, 19); rpg.openMenu(b); await new Promise((r) => setTimeout(r, 20));
-assert.equal(pb.quest, null, "Ainz quest locked for Copper");
+pb.quest = null; script.push(tap("Guild Hall"), tap("Guild requests"), tap("§8Needs ")); rpg.openMenu(b); await new Promise((r) => setTimeout(r, 20));
+assert.equal(pb.quest, null, "Ainz quest locked for Copper"); assert.equal(script.length, 0, "every tap found its button");
 
 // quest progress and completion
 for (let i = 0; i < 10; i++) kill(a, mob("minecraft:zombie"));
@@ -996,8 +998,8 @@ players.splice(0, players.length, ...everyone, zoe);
   const s = mkPlayer("sora"); const ps = rpg.profileOf(s); s.dimension.mobs = [];
   world.afterEvents.playerSpawn.fire({ player: s, initialSpawn: true }); advance(80);
   ps.level = 60; ps.mana = rpg.maxMana(ps);
-  // the menu: the skill tree is the first extra entry of the plate, then a path, then a node, then learn
-  script.push(6, 0, 0, 0); rpg.openMenu(s); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+  // the menu: the skill tree in the plate's Character section, then a path, then a node, then learn
+  script.push(tap("Character"), tap("Skill Tree"), 0, 0, 0); rpg.openMenu(s); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
   assert.equal(skills.rank(ps, "weapon_mastery"), 1, "learned through the menu");
   const page = shown.findLast((f) => f.title === "Weapon Mastery"); assert.ok(page && page.body.includes("+3% melee damage"), page?.body);
   assert.ok(shown.some((f) => f.title === "Skill Tree" && f.body.includes("Path of the Blade")));
@@ -3032,6 +3034,86 @@ const saved = a.props.get("overlord:rpg"); assert.ok(saved);
 world.afterEvents.playerLeave.fire({ playerId: "alice" });
 const again = rpg.profileOf(a);
 assert.notStrictEqual(again, pa); assert.equal(again.level, 100); assert.equal(again.cls, "warrior"); assert.equal(again.str, 0); assert.equal(again.done, 1);
+// ---- v11.9: the Adventurer's Plate reworked - home page, sections, sliders, class pages, quest board, bestiary, pins, search, showing the plate ----
+{
+  const fs = await import("node:fs");
+  const pl = mkPlayer("plato"); const pp = rpg.profileOf(pl); const fr = mkPlayer("frieda");
+  pl.dimension = { ...pl.dimension, getPlayers: () => [pl, fr] };
+  const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0)); };
+  const tap = (text) => (form) => form.buttons.findIndex((b) => b.includes(text));
+  const from = shown.length;
+  pp.level = 20; pp.points = 12; pp.done = 1; pp.mana = 40;
+  // the home page: the plate itself, then what to do next and the sections
+  script.length = 0; rpg.openMenu(pl); await flush();
+  let home = shown.at(-1);
+  assert.ok(home.title.includes("Adventurer's Plate") && home.body.includes("plato") && home.body.includes("Copper Plate") && home.body.includes("1 more to Iron"), home.body);
+  assert.ok(home.body.includes("§aXP ") && home.body.includes("§bMP ") && home.body.includes("|||"), "bars for XP and mana");
+  assert.deepEqual(home.parts.filter((x) => x.kind === "header").map((x) => x.text), ["Next steps", "Sections"]);
+  assert.ok(home.buttons[0].includes("12 stat points to spend"), home.buttons[0]);
+  assert.ok(home.buttons.some((b) => b.includes("Choose a class")) && home.buttons.filter((b) => b.includes("\n§8Open ")).length === 4, "four next steps at most");
+  assert.ok(home.buttons.some((b) => b.includes("Guild Hall") && b.includes("to do")), "a section counts what it has to do");
+  for (const g of ["Character", "Guild Hall", "Adventures", "Companions", "Forge & Workshop", "Realm"]) assert.ok(home.buttons.some((b) => b.includes(g)), g);
+  assert.ok(home.icons.some((i) => i === "textures/ui/overlord/plate_copper"), "the plate of the player's rank");
+  // sliders: several points at once, previewed before they are spent
+  modalScript.push([2, 1, 0, 0]); script.push(tap("stat points to spend"), tap("Spend several"), tap("Spend them")); rpg.openMenu(pl); await flush();
+  assert.equal(pp.str, 2); assert.equal(pp.vit, 1); assert.equal(pp.points, 9);
+  const preview = shown.findLast((f) => f.title === "§dYour choice"); assert.ok(preview.body.includes("Strength§r 0 §7>§r 2") && preview.body.includes("After:"), preview.body);
+  const sliders = modalShown.at(-1); assert.equal(sliders.controls.length, 4); assert.equal(sliders.controls[0].max, 12, "no more than the points in hand");
+  modalScript.push([9, 9, 0, 0]); script.push(tap("Stat points"), tap("Spend several")); rpg.openMenu(pl); await flush();
+  assert.equal(pp.points, 9, "asking for more than you have spends nothing"); assert.ok(pl.bar.includes("That is 18 points"), pl.bar);
+  // the class's suggestion
+  pp.cls = "caster"; const plan = rpg.suggestStats({ ...pp, str: 0, vit: 0, int: 0, agi: 0, points: 10 });
+  assert.equal(plan.str, 0); assert.equal(plan.str + plan.vit + plan.int + plan.agi, 10); assert.ok(plan.int >= 6, JSON.stringify(plan));
+  script.push(tap("Character"), tap("Stat points"), tap("Suggested for a Magic Caster"), tap("Spend them")); rpg.openMenu(pl); await flush();
+  assert.equal(pp.points, 0); assert.ok(pp.int >= 5, `int ${pp.int}`);
+  // a page per class, and a button to take it
+  script.push(tap("Character"), tap("Class:"), tap("Assassin")); rpg.openMenu(pl); await flush();
+  const cls = shown.at(-1); assert.equal(cls.title, "§6Assassin"); assert.ok(cls.body.includes("Master Assassin") && cls.body.includes("Shadow Step"), cls.body);
+  script.push(tap("Character"), tap("Class:"), tap("Assassin"), tap("Become an Assassin")); rpg.openMenu(pl); await flush();
+  assert.equal(pp.cls, "assassin");
+  // the quest board: a page per request, and a warning before giving one up for another
+  script.push(tap("Guild Hall"), tap("Guild requests"), tap("Restless Dead"), tap("Take this request")); rpg.openMenu(pl); await flush();
+  assert.deepEqual(pp.quest, { quest: "zombies", progress: 0 });
+  pp.quest.progress = 4;
+  script.push(tap("Guild Hall"), tap("Guild requests"), tap("Bone Collectors")); rpg.openMenu(pl); await flush();
+  assert.ok(shown.at(-1).body.includes('gives up "Restless Dead" (4/10)'), shown.at(-1).body);
+  const board = shown.findLast((f) => f.title === "§eGuild Requests"); assert.ok(board.body.includes("Restless Dead") && board.buttons[0].startsWith("§eCurrent:"), board.buttons[0]);
+  assert.ok(board.icons.includes("textures/items/overlord/egg_old_guarder") && board.icons.includes("textures/items/rotten_flesh"), "foes' icons");
+  // a promotion shows the new plate
+  pp.quest = { quest: "zombies", progress: 9 }; kill(pl, mob("minecraft:zombie"));
+  assert.equal(pp.done, 2); assert.equal(pl.title, "§7Iron Plate", "the new plate on screen"); assert.ok(fr.msgs.some((m) => m.includes("plato has been promoted")));
+  // the bestiary, a page at a time, and a page per foe
+  for (const [i, kind] of ["goblin", "ogre", "bandit", "quagoa", "bafolk", "beastman", "hellhound", "ghoul", "wraith", "elder_lich", "death_knight", "soul_eater"].entries()) pp.kills[`overlord:${kind}`] = 20 - i;
+  script.push(tap("Guild Hall"), tap("Bestiary"), tap("Next page")); rpg.openMenu(pl); await flush();
+  const beasts = shown.at(-1); assert.ok(beasts.body.includes("Page 2 of 2"), beasts.body); assert.ok(beasts.buttons.some((b) => b.includes("Previous page")));
+  script.push(tap("Guild Hall"), tap("Bestiary"), tap("Goblin")); rpg.openMenu(pl); await flush();
+  assert.ok(shown.at(-1).body.includes("What veterans know") && shown.at(-1).body.includes("Next rank at 40"), shown.at(-1).body);
+  // pins: at most four, shown on the home page
+  script.push(tap("Settings"), tap("Pinned pages")); modalScript.push((form) => form.controls.map((_c, i) => i < 5)); rpg.openMenu(pl); await flush();
+  assert.equal(pp.plate.pins.length, 4); assert.ok(pl.bar.includes("Only 4 pages"), pl.bar);
+  script.length = 0; rpg.openMenu(pl); await flush(); home = shown.at(-1);
+  assert.ok(home.parts.some((x) => x.kind === "header" && x.text === "Pinned")); assert.ok(home.buttons.some((b) => b.startsWith("Stat points")), "a pinned page");
+  // search: one match opens the page at once
+  script.push(tap("Find a page")); modalScript.push(["titles"]); rpg.openMenu(pl); await flush();
+  assert.equal(shown.at(-1).title, "Titles");
+  // showing the plate to the players nearby, not twice in a row
+  assert.equal(rpg.showPlate(pl), 1); assert.ok(fr.msgs.some((m) => m.includes("plato shows you their plate") && m.includes("Iron Plate")));
+  assert.equal(rpg.showPlate(pl), 0, "once every ten seconds");
+  script.push(tap("Your plate")); rpg.openMenu(pl); await flush();
+  const card = shown.at(-1); assert.equal(card.title, "§7Iron Plate"); assert.ok(card.body.includes("[Iron]") && card.body.includes("Foes slain") && card.body.includes("Next: "), card.body);
+  // the help, a topic at a time
+  script.push(tap("Settings"), tap("How it works"), 0, tap("Next:")); rpg.openMenu(pl); await flush();
+  assert.equal(shown.at(-1).title, "Classes");
+  // sounds can be turned off
+  script.push(tap("Settings"), tap("Plate sounds")); rpg.openMenu(pl); await flush(); assert.equal(pp.plate.sound, false);
+  // every icon the plate showed is a texture of the pack (or of the game itself)
+  const ROOT = process.env.OVERLORD_ROOT;
+  if (ROOT) for (const form of shown.slice(from)) for (const icon of form.icons ?? []) {
+    if (icon && icon.startsWith("textures/") && icon.includes("/overlord/")) assert.ok(fs.existsSync(`${ROOT}/resource_pack/${icon}.png`), icon);
+  }
+  script.length = 0; modalScript.length = 0;
+}
+
 // corrupt save does not break the player
 a.props.set("overlord:rpg", "{not json"); world.afterEvents.playerLeave.fire({ playerId: "alice" });
 assert.equal(rpg.profileOf(a).level, 1);

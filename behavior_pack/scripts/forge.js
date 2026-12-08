@@ -148,7 +148,7 @@ export function inscribe(player, rune) {
 }
 
 registerMenu(
-  () => "Forge: reinforce and runes",
+  () => "Forge\n§8Reinforce and runes",
   (player) => {
     const held = player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex);
     const workable = held !== undefined && WEAPONS.has(held.typeId);
@@ -183,5 +183,7 @@ registerMenu(
         else if (response.selection <= owned.length) notify(player, inscribe(player, owned[response.selection - 1]));
       })
       .catch(() => {});
-  }
+  },
+  false,
+  { key: "forge", group: "craft", order: 10, icon: "textures/items/overlord/runic_hammer" }
 );

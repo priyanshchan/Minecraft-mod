@@ -590,4 +590,4 @@ registerMenu((player) => {
   const f = familiarsOf(player);
   const out = f.active ? f.owned[f.active] : undefined;
   return `Familiars (${Object.keys(f.owned).length}/${KINDS.length})\n§8${out ? `${out.name} is out` : "Bind and call your companions"}`;
-}, openFamiliars);
+}, openFamiliars, false, { key: "familiars", group: "allies", order: 20, icon: "textures/items/overlord/familiar_bell" });

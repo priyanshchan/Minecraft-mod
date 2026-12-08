@@ -488,7 +488,7 @@ system.runInterval(() => {
 }, 60 * TICKS);
 
 registerMenu(
-  () => "Reputation",
+  () => "Reputation\n§8Where you stand with each faction",
   (player) => {
     const p = profileOf(player);
     const form = new ActionFormData()
@@ -499,7 +499,9 @@ registerMenu(
       )
       .button("Close");
     form.show(player).catch(() => {});
-  }
+  },
+  false,
+  { key: "reputation", group: "guild", order: 40, icon: "textures/items/overlord/warrior_captains_sigil" }
 );
 
 world.afterEvents.playerLeave.subscribe((event) => {

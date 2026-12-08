@@ -12,7 +12,7 @@
 // for the whole world, so two rulers can never hold the same camp.
 import { world, system } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
-import { giveItem, grantXp, notify, profileOf, registerMenu, touch } from "./rpg.js";
+import { giveItem, grantXp, hooks, notify, profileOf, registerMenu, touch } from "./rpg.js";
 import { countItem, takeItem } from "./spells.js";
 import { Builder, campAt, claim, claimOf, defendersLeft, isHostile, regionKey, stockChests, unclaim } from "./structures.js";
 import { crowned } from "./campaign.js";
@@ -902,7 +902,13 @@ function openKingdomHelp(player) {
 registerMenu((player) => {
   const realm = realmOf(player);
   return realm ? `Kingdom\n§5${realm.name}` : crowned(player) ? "Kingdom\n§5Found your kingdom" : "Kingdom\n§8Finish the campaign";
-}, openKingdom);
+}, openKingdom, false, { key: "kingdom", group: "realm", order: 10, icon: "textures/items/overlord/royal_seal" });
+
+// v11.9: the realm on the Adventurer's Plate
+hooks.card.push((player) => {
+  const realm = realmOf(player);
+  return realm ? `§5Ruler of ${realm.name}` : "";
+});
 
 world.afterEvents.itemUse.subscribe((event) => {
   try {
