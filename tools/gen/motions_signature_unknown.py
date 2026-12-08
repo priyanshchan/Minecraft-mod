@@ -55,15 +55,15 @@ def motion(*a, **k):
 # finisher, Cleaving Arc: the blade carried round to the right, then a whole-body spin with the arms flung out,
 # the blade level through every foe around, ending low and braced
 (motion("sig_ragnarok_finisher", 0.92, impact=0.46, fp=0.35, note="Cleaving Arc: a whole-body spin, blade level")
- .key(0.16, root_pos=(0, -1.6, 0), root=(0, 40, 0), rightArm=(-80, 76, 30), rightItem=(100, 0, -20),
+ .key(0.16, root_pos=(0, -1.6, 0), root=(0, 40, 0), rightArm=(-80, 76, 30), rightItem=(112, 0, -20),
       leftArm=(-60, 50, 0), body=(10, 40, 0), head=(0, -30, 0), rightLeg=(-14, 0, 0), leftLeg=(14, 0, 0))
- .key(0.30, root_pos=(0, -1.4, 0), root=(0, -90, 0), rightArm=(-90, 60, 20), rightItem=(104, 0, 0),
+ .key(0.30, root_pos=(0, -1.4, 0), root=(0, -90, 0), rightArm=(-90, 60, 20), rightItem=(122, 0, 0),
       leftArm=(-40, 20, -30), body=(8, -10, 0), head=(0, 0, 0), rightLeg=(-16, 0, 0), leftLeg=(16, 0, 0))
- .key(0.46, root_pos=(0, -1.8, -1), root=(0, -250, 0), rightArm=(-92, 40, 12), rightItem=(104, 0, 0),
+ .key(0.46, root_pos=(0, -1.8, -1), root=(0, -250, 0), rightArm=(-92, 40, 12), rightItem=(122, 0, 0),
       leftArm=(-30, 10, -40), body=(8, -20, 0), head=(0, 6, 0), rightLeg=(-18, 0, 0), leftLeg=(18, 0, 0))
- .key(0.60, root_pos=(0, -2.2, -1), root=(0, -340, 0), rightArm=(-86, -40, 0), rightItem=(104, 0, 10),
+ .key(0.60, root_pos=(0, -2.2, -1), root=(0, -340, 0), rightArm=(-86, -40, 0), rightItem=(120, 0, 10),
       leftArm=(-24, 0, -40), body=(10, -30, 0), head=(0, 14, 0), rightLeg=(-22, 0, 0), leftLeg=(20, 0, 0))
- .key(0.74, root_pos=(0, -1.8, -1), root=(0, -360, 0), rightArm=(-78, -56, -4), rightItem=(104, 0, 12),
+ .key(0.74, root_pos=(0, -1.8, -1), root=(0, -360, 0), rightArm=(-78, -56, -4), rightItem=(118, 0, 12),
       leftArm=(-20, 0, -36), body=(10, -34, 0), head=(0, 16, 0), rightLeg=(-20, 0, 0), leftLeg=(18, 0, 0))
  .key(0.92, root=(0, -360, 0)))
 

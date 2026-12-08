@@ -66,7 +66,7 @@ def motion(*a, **k):
 (motion("pl_awaken", 1.0, impact=0.6, fp=0.3, note="awakening: the shaft planted, then raised to the sky")
  .hold(0.2, 0.38, rightArm=(-40, 10, 0), rightItem=(-30, 0, 0), leftArm=(-44, 34, 0), head=(18, 0, 0),
        body=(6, 0, 0))
- .hold(0.6, 0.84, rightArm=(-172, 8, 8), rightItem=(44, 0, 0), leftArm=(-160, 14, -4), head=(-24, 0, 0),
+ .hold(0.6, 0.84, rightArm=(-172, 8, 8), rightItem=(130, 0, 0), leftArm=(-160, 14, -4), head=(-24, 0, 0),
        body=(-6, 0, 0)))
 
 # parry: the shaft snapped up crosswise in both hands to take the blow, then a short counter-thrust
