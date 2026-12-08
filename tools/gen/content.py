@@ -4130,7 +4130,6 @@ def render_controllers_json():
 
 # creatures drawn with another one's model and skin
 MODEL_ALIASES = {"soul_steed": "soul_eater", "hell_steed": "hellhound", **{f"guardian_{k}": k for k in GUARDIAN_COMPANIONS}, **FAMILIAR_LOOKS}
-MODEL_ALIASES["vorghast"] = "evil_lord_wrath"  # v11.4: until the Demon God's own model is finished, he wears an Evil Lord's form
 
 
 def _people():
