@@ -173,7 +173,7 @@ def tentacle(bone, start, v0, segs, bends, w0=3, taper=0.5, tip=True, mouth=Fals
     """A tapering tentacle: `segs` lengths, each segment's direction turned by `bends` (a vector added to the heading
     after it), widths falling from w0 to 1, suckered, the last glowing (and, with `mouth`, a tiny toothed maw)."""
     pt = np.array(start, float)
-    v = np.array(v, float)
+    v = np.array(v0, float)
     v /= np.linalg.norm(v)
     n = len(segs)
     out = []
