@@ -275,8 +275,8 @@ def armour(f):
     # the wing-crest at the back: two small wings of blood-red plates swept up and out from the shoulder blades
     zb = f.back + 0.55
     for sx in (-1, 1):
-        root = (sx * 1.2, 21.5, zb)
-        for k, (ln, rz) in enumerate(((7, 40), (6, 60), (4, 82))):
+        root = (sx * 1.8, 21.5, zb)
+        for k, (ln, rz) in enumerate(((7, 52), (6, 72), (4, 94))):
             c = f.body.cube((root[0] - 0.5, root[1], zb - 0.5), (1, ln, 1), inflate=-0.05 - 0.05 * k,
                             rotation=(-34, 0, sx * -rz), pivot=root)
             toon_metal(c, CRIMSON if k != 1 else CRIMSON_D)
