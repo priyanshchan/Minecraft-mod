@@ -868,109 +868,115 @@ WEAPONS = {"frostfang": frostfang, "starlit_rapier": starlit_rapier, "venomclaw_
 
 
 # ------------------------------------------------------------------ icons
+def _art(s, rows, pal, ox=0, oy=0):
+    """Stamps rows of characters ('.' leaves the pixel) onto a sprite."""
+    for j, line in enumerate(rows):
+        for i, ch in enumerate(line):
+            if ch != ".":
+                s.px(ox + i, oy + j, pal[ch])
+    return s
+
+
 def frostfang_icon():
+    """A curved fang of bone-white fading to glacial blue, frost cracks glowing in it and frost spikes on its back;
+    a silver wolf's-head guard with pale eyes, a fur-wrapped grip and a pommel of blue ice."""
     s = Sprite()
-    # the curved fang, rasterised from a centre line bending back to the point
-    pts = []
-    for k in range(41):
-        t = k / 40
-        x = 6.6 + 8.0 * t - 0.4 * t * t
-        y = 9.0 - 8.0 * t - 1.6 * t * t * 0 - 2.0 * t * t * (-1)
-        pts.append((x, y, t))
-    for py in range(16):
-        for px in range(16):
-            cx, cy = px + 0.5, py + 0.5
-            best = min(pts, key=lambda q: (q[0] - cx) ** 2 + (q[1] - cy) ** 2)
-            d = math.hypot(best[0] - cx, best[1] - cy)
-            t = best[2]
-            hw = 1.65 * (1 - t) ** 0.8 + 0.3
-            if d > hw or (t >= 0.999 and d > 0.5):
-                continue
-            side = (cx - best[0]) + (cy - best[1])  # > 0 on the lower right (the back)
-            if d > hw - 0.7 and side > 0:
-                col = BONE_D if t < 0.5 else ICE_D
-            elif d > hw - 0.7:
-                col = mix(ICE_L, "#ffffff", 0.3) if t > 0.2 else BONE_L
-            else:
-                col = mix(BONE_L, ICE, min(1.0, t * 1.2)) if side < 0 else mix(BONE, ICE_D, min(1.0, t * 1.0))
-            s.px(px, py, col)
-    for x, y, col in ((8, 8, CRK_W), (9, 7, CRK), (9, 6, CRK_W), (10, 5, CRK), (11, 4, CRK_W), (12, 3, CRK)):
-        s.px(x, y, col)  # the frost cracks
-    s.px(12, 6, ICE_L).px(11, 7, ICE_L)  # frost spikes on the back
-    # the wolf-head guard
-    s.stamp([
-        ".sS...",
-        "sSSSsS",
-        "SeSsSe",
-        "dsSSsd",
-        ".dsSd.",
-    ], {"s": SILV, "S": SILV_L, "d": SILV_D, "e": EYE_W}, 3, 8)
-    # fur grip and an ice pommel
-    for i in range(3):
-        x, y = 3 - i, 12 + i
-        s.px(x, y, FUR_L if i != 1 else FUR_D).px(x + 1, y - 1, FUR_D if i != 1 else FUR)
-    s.px(1, 14, ICE_L).px(0, 14, ICE).px(0, 15, ICE_D).px(1, 15, ICE).px(2, 15, ICE_D)
-    s.px(14, 8, CRK_W)  # a snow-mote
+    pal = {"W": BONE_L, "w": BONE, "b": BONE_D, "I": ICE_L, "i": ICE, "d": ICE_D, "C": CRK_W, "c": CRK,
+           "S": SILV_L, "s": SILV, "t": SILV_D, "e": EYE_W, "F": FUR_L, "f": FUR, "g": FUR_D,
+           "P": ICE_L, "p": ICE, "q": ICE_D}
+    _art(s, [
+        "................",
+        "..............d.",
+        ".............Id.",
+        "............ICd.",
+        "...........IiCd.",
+        "..........IcCid.",
+        ".........IWCcbd.",
+        "........IwCwbb..",
+        ".......wWwwb....",
+    ], pal)
+    _art(s, [
+        "sSSSSs",
+        "SetteS",
+        "tsSSst",
+        ".tsst.",
+    ], pal, 5, 9)
+    _art(s, [
+        "Ff",
+        ".g",
+    ], pal, 3, 13)
+    _art(s, [
+        "Pp",
+        "pq",
+    ], pal, 1, 14)
+    s.px(12, 7, ICE).px(14, 5, ICE_L).px(15, 3, CRK_W)  # frost spikes and a mote
     return s.outline(0.32).img
 
 
 def starlit_rapier_icon():
+    """A slender midnight-blue blade with a violet edge and stars along it, a swept gilt hilt (quillon, curling ring
+    and knuckle bow) and a violet star gem at the pommel."""
     s = Sprite()
-    # the blade: two pixels wide, midnight blue with a violet edge, stars along it
-    for i in range(12):
-        x, y = 5 + i, 10 - i
-        if i >= 10:
-            s.px(x, y, MID_L)
-            continue
-        s.px(x, y, VIO if i % 3 else VIO_L)  # the lit edge, upper left
-        s.px(x + 1, y, MID_L if i % 2 else MID)
-        s.px(x, y + 1, MID_D)
-    for x, y, col in ((8, 6, STAR_W), (11, 4, STAR_B), (13, 2, STAR_W), (9, 8, VIO_L), (12, 1, STAR_G), (14, 4, STAR_B)):
-        s.px(x, y, col)
-    # the swept hilt: quillon, scroll, knuckle bow and the grip
-    s.stamp([
-        "..gG..",
-        ".g..G.",
-        "..gG..",
-    ], {"g": GILT, "G": GILT_L}, 3, 9)
-    for i in range(8):
-        x = 2 + (i * 5) // 8
-        s.px(2 + i // 3, 9 + i // 1 - 1 if i < 5 else 12 + (i - 5) // 3, GILT_D)
-    for i, (x, y) in enumerate(((3, 12), (4, 11), (5, 10))):
-        pass
-    s.px(4, 12, LEAT).px(3, 13, LEAT_D).px(4, 11, LEAT_D).px(5, 11, LEAT)  # the grip
-    s.px(6, 9, GILT_L).px(7, 8, GILT).px(5, 10, GILT).px(4, 10, GILT_D).px(6, 10, GILT_D)  # the quillon bar
-    s.px(2, 11, GILT).px(2, 12, GILT_D).px(2, 13, GILT).px(3, 14, GILT_D)  # the knuckle bow
-    s.px(2, 8, GILT).px(3, 8, GILT_L)  # a scroll
-    # the star gem in the pommel
+    for i in range(10):
+        x, y = 6 + i, 9 - i
+        s.px(x, y, MID_L if i % 2 else MID)
+        s.px(x - 1, y, VIO if i % 3 else VIO_L)  # the lit edge, upper left
+    for i, col in ((2, STAR_W), (5, STAR_B), (8, STAR_G)):
+        s.px(6 + i, 9 - i, col)
+    s.px(15, 0, VIO_L)
+    for x, y in ((11, 6), (9, 3), (13, 5), (12, 2)):
+        s.px(x, y, STAR_B if (x + y) % 2 else VIO_L)  # stars in the air round the blade
+    # the grip, wound with gilt wire
+    for i, (x, y) in enumerate(((5, 10), (4, 11), (3, 12), (2, 13))):
+        s.px(x, y, LEAT).px(x - 1, y, LEAT_D if i % 2 else GILT_D)
+    # the quillon, with bead ends, a curling ring above it and the knuckle bow below
+    for (x, y, c) in ((3, 6, GILT_L), (4, 7, GILT), (5, 8, GILT_L), (6, 9, GILT), (7, 10, GILT), (8, 11, GILT_L),
+                      (9, 12, GILT)):
+        s.px(x, y, c)
+    for (x, y, c) in ((2, 5, GILT), (3, 4, GILT_L), (4, 5, GILT_D)):
+        s.px(x, y, c)  # the curling ring
+    for (x, y) in ((9, 13), (8, 14), (6, 15), (4, 15)):
+        s.px(x, y, GILT_D)  # the knuckle bow
+    s.px(3, 14, GILT_D)
+    # the star gem
     s.px(1, 14, GEM_L).px(0, 14, GEM).px(2, 14, GEM).px(1, 13, GEM).px(1, 15, GEM)
     return s.outline(0.3).img
 
 
 def venomclaw_icon():
+    """A black-green scaled gauntlet with a spiked cuff, a glowing venom vial on the back of the hand and three bone
+    claws curling out from the knuckles, tipped with acid green."""
     s = Sprite()
-    # the gauntlet: scaled cuff low left, the fist, three curved claws and glowing venom
-    s.stamp([
-        "..BB.B..",
-        ".ccccccc",
-        "cSSSsSSS",
-        "cSsSSsSS",
-        "dsSSsSSd",
-        "dSsSSsSd",
-        ".dddDDd.",
-    ], {"B": BN, "c": PLATE_L, "S": SC_L, "s": SC, "d": SC_D, "D": SC_DD}, 0, 7)
-    s.px(1, 8, BN_L).px(2, 7, BN_L).px(4, 7, BN)
-    s.px(2, 10, AC_L).px(2, 11, AC).px(1, 10, AC)  # the venom vial on the back of the hand
-    # claws curling up and out from the knuckles
-    for k, (x0, y0) in enumerate(((7, 9), (7, 7), (7, 5))):
-        pts = [(x0 + 1, y0 - 1), (x0 + 2, y0 - 2), (x0 + 3, y0 - 2 - (k == 0))]
-        s.px(x0, y0, BN)
-        for i, (x, y) in enumerate(pts):
-            s.px(x, y, BN_L if i == 0 else BN)
-    s.px(10, 5, BN).px(11, 4, AC_L)
-    s.px(10, 7, BN).px(11, 6, AC_L).px(12, 6, AC)
-    s.px(10, 3, BN).px(11, 2, AC_L).px(12, 1, AC_W)
-    s.px(13, 4, AC).px(14, 2, AC_L).px(13, 7, AC_D)  # venom drops
+    pal = {"c": PLATE_L, "p": PLATE, "S": SC_L, "s": SC, "d": SC_D, "D": SC_DD, "B": BN, "L": BN_L, "b": BN_D,
+           "A": AC, "a": AC_L, "W": AC_W, "v": AC_D}
+    # the cuff, lower left, ringed with bone spikes
+    _art(s, [
+        "B.B.....",
+        "cpcpc...",
+        "pSsSsp..",
+        "pdSsdp..",
+        "cpcpcp..",
+        "B.B.B...",
+    ], pal, 0, 9)
+    # the hand: a block of scale, a bone ridge of knuckles along its front
+    _art(s, [
+        "..sSSsSs..",
+        ".sSsdSsSd.",
+        "sSdsSsdsSL",
+        "dsSdsdSsdB",
+        "sdsSdsSdsL",
+        ".dDsDdsDd.",
+    ], pal, 3, 6)
+    s.px(3, 8, AC_L).px(3, 9, AC).px(4, 9, AC_D)  # the venom vial on the back of the hand
+    s.px(2, 8, AC_D)
+    # three claws curling out and up from the knuckles, the tips alight
+    for path in (((13, 6), (13, 5), (14, 4), (14, 3), (15, 2)),
+                 ((13, 8), (14, 7), (15, 6), (15, 5)),
+                 ((13, 10), (14, 9), (15, 8), (15, 7))):
+        n = len(path)
+        for i, (x, y) in enumerate(path):
+            s.px(x, y, BN_L if i == 0 else BN if i < n - 2 else AC_L if i == n - 2 else AC_W)
+    s.px(15, 1, AC).px(12, 3, AC_L).px(15, 10, AC_D)  # drops of venom
     return s.outline(0.32).img
 
 

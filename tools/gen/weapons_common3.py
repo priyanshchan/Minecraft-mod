@@ -710,9 +710,9 @@ def mace_icon():
         "...L...",
         "..LSD..",
         ".LSSSMD",
-        "LSkSkMD",
-        "LSkLkMD",
-        ".SkSkMD",
+        "LSLkSMD",
+        "LSSkSMD",
+        ".SSkSMD",
         ".DMMMD.",
         "..ikki.",
     ]

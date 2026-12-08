@@ -20,6 +20,9 @@
     "overlord_angel_mace": {
       "textures": "textures/items/overlord/angel_mace"
     },
+    "overlord_apprentice_staff": {
+      "textures": "textures/items/overlord/apprentice_staff"
+    },
     "overlord_ascension_tome": {
       "textures": "textures/items/overlord/ascension_tome"
     },
@@ -83,6 +86,9 @@
     "overlord_brain_katana": {
       "textures": "textures/items/overlord/brain_katana"
     },
+    "overlord_brawler_knuckles": {
+      "textures": "textures/items/overlord/brawler_knuckles"
+    },
     "overlord_carne_charm": {
       "textures": "textures/items/overlord/carne_charm"
     },
@@ -143,6 +149,9 @@
     "overlord_data_crystal": {
       "textures": "textures/items/overlord/data_crystal"
     },
+    "overlord_dawnhammer": {
+      "textures": "textures/items/overlord/dawnhammer"
+    },
     "overlord_death_knight_sword": {
       "textures": "textures/items/overlord/death_knight_sword"
     },
@@ -199,6 +208,9 @@
     },
     "overlord_dryad_blossom": {
       "textures": "textures/items/overlord/dryad_blossom"
+    },
+    "overlord_ebon_crescent": {
+      "textures": "textures/items/overlord/ebon_crescent"
     },
     "overlord_echidna_lash": {
       "textures": "textures/items/overlord/echidna_lash"
@@ -503,6 +515,9 @@
     "overlord_fluder_staff": {
       "textures": "textures/items/overlord/fluder_staff"
     },
+    "overlord_footman_mace": {
+      "textures": "textures/items/overlord/footman_mace"
+    },
     "overlord_forty_one_boots": {
       "textures": "textures/items/overlord/forty_one_boots"
     },
@@ -535,6 +550,9 @@
     },
     "overlord_frost_sovereign_leggings": {
       "textures": "textures/items/overlord/frost_sovereign_leggings"
+    },
+    "overlord_frostfang": {
+      "textures": "textures/items/overlord/frostfang"
     },
     "overlord_garmr_ember_heart": {
       "textures": "textures/items/overlord/garmr_ember_heart"
@@ -611,6 +629,9 @@
     "overlord_holy_staff": {
       "textures": "textures/items/overlord/holy_staff"
     },
+    "overlord_hunters_knife": {
+      "textures": "textures/items/overlord/hunters_knife"
+    },
     "overlord_infernal_boots": {
       "textures": "textures/items/overlord/infernal_boots"
     },
@@ -673,6 +694,9 @@
     },
     "overlord_medal_of_valor": {
       "textures": "textures/items/overlord/medal_of_valor"
+    },
+    "overlord_mercenary_greatsword": {
+      "textures": "textures/items/overlord/mercenary_greatsword"
     },
     "overlord_nazarick_barding": {
       "textures": "textures/items/overlord/nazarick_barding"
@@ -950,6 +974,9 @@
     "overlord_staff_of_ainz_ooal_gown": {
       "textures": "textures/items/overlord/staff_of_ainz_ooal_gown"
     },
+    "overlord_starlit_rapier": {
+      "textures": "textures/items/overlord/starlit_rapier"
+    },
     "overlord_stiletto": {
       "textures": "textures/items/overlord/stiletto"
     },
@@ -1003,6 +1030,9 @@
     },
     "overlord_vampire_fang": {
       "textures": "textures/items/overlord/vampire_fang"
+    },
+    "overlord_venomclaw_gauntlets": {
+      "textures": "textures/items/overlord/venomclaw_gauntlets"
     },
     "overlord_vestment_boots": {
       "textures": "textures/items/overlord/vestment_boots"
