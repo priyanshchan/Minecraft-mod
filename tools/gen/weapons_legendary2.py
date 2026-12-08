@@ -135,15 +135,22 @@ def seg(w, p, q, t, color, glow=False, inflate=0.0, extra=0.2, noise=3):
     return c
 
 
-def segp(w, p, q, t, fn, glow=False, inflate=0.0, extra=0.2):
-    """A segment painted by fn(face, u, x, y, P): u runs 0..1 from p to q, P is the texel's point in the frame."""
+def segp(w, p, q, t, fn, glow=False, inflate=0.0, extra=0.2, r0=None, r1=None):
+    """A segment painted by fn(face, u, x, y, P): u runs 0..1 from p to q, P is the texel's point in the frame.
+    With r0, r1 the box is cut down to a taper: radius r0 at p, r1 at q (texels outside are left clear)."""
     c = seg(w, p, q, t, "#808080", glow=glow, inflate=inflate, extra=extra, noise=0)
     p0, p1 = np.array(p, float), np.array(q, float)
     d = p1 - p0
     L2 = float(d @ d)
+    dn = d / math.sqrt(L2)
 
     def g(name, P, q_, x, y):
-        u = max(0.0, min(1.0, float((np.array(P) - p0) @ d) / L2))
+        v = np.array(P) - p0
+        u = max(0.0, min(1.0, float(v @ d) / L2))
+        if r0 is not None:
+            off = float(np.linalg.norm(v - (v @ dn) * dn))
+            if off > r0 + (r1 - r0) * u + 0.02 or float(v @ d) / L2 > 1.0 + 0.02 and r1 < 0.2:
+                return CLEAR
         return fn(name, u, x, y, P)
     paintw(w, c, g)
     return c
@@ -302,84 +309,67 @@ def frostfang():
                     lambda name, u, xx, yy, P: ramp([(0, FUR_L), (1, FUR_D)], u) if name != "top" else FUR_L,
                     inflate=-0.3, extra=0.1)
 
-    # ---- the wolf's head, in profile along the blade: skull behind, the jaws open round the root of the fang
-    skull = w.box(-1.5, 0.5, -2.5, 3, 2, 5, SILV, inflate=0.0)
-    EYES = [(3, 2), (4, 2), (5, 3), (6, 3)]  # on the +Z half of the face, the eye slanting down towards the muzzle
+    # ---- the wolf's head: a silver mask on both flats of the guard, forehead towards the grip and jaws round the
+    # root of the blade. Eyes glow pale blue; ears lie flat at the lower corners.
+    skull = w.box(-1.5, 0.4, -2.5, 3, 3, 5, SILV, inflate=0.0)
+    # face texels: 20 wide (z -2.5..2.5), 12 tall (y 3.4 .. 0.4)
 
     def sk(name, p, q, x, y):
         f = getattr(skull, name)
         if name == "top":
-            return SILV_L if 3 < x < f.w - 4 else SILV
+            return SILV_L
         if name == "bottom":
             return SILV_DD
         if name in ("front", "back"):
-            return SILV_D if y < 4 else SILV_DD
-        # the two flat faces: seen from either side the head's z runs the same way along the blade
-        zz = p[2]
-        u = (zz + 2.5) / 5.0  # 0 at the -Z side, 1 at the +Z side
-        k = (u - 0.5)
-        ex, ey = (int((0.78 - 0.0) * 19) if False else 0), 0
-        # the eye sits at z about +1.0..+1.7 and low on the face
-        if 0.62 < u < 0.82 and 1 <= y <= 3:
-            if (u < 0.72 and y in (2, 3)) or (u >= 0.72 and y in (1, 2)):
-                return ("glow", EYE_W if y == 2 else EYE)
-        if 0.58 < u < 0.86 and 0 <= y <= 4:
+            return SILV_D if y < 6 else SILV_DD
+        z, yy = p[2], p[1]
+        az = abs(z)
+        # the eyes: slanting, the inner end lower
+        ec, ey = 1.35, 2.15 - 0.0
+        dz = az - ec
+        eye_y = ey + 0.55 * dz * -1  # outer end higher
+        if abs(dz) < 0.58 and abs(yy - (2.0 - 0.45 * dz)) < 0.2:
+            return ("glow", EYE_W if abs(dz) < 0.2 else EYE)
+        if abs(dz) < 0.85 and abs(yy - (2.0 - 0.45 * dz)) < 0.45:
             return SILV_DD  # the dark socket
-        if y == 0:
+        # a heavy brow slanting down to the nose
+        if abs(az - 1.3) < 0.95 and abs(yy - (2.75 - 0.5 * (az - 1.3))) < 0.2:
             return SILV_L
-        if y == f.h - 1:
-            return SILV_D
-        col = SILV if (int(u * 19) + y) % 5 else SILV_D  # engraved fur lines
-        if y > 3 and (int(u * 19) * 2 + y) % 6 == 0:
-            col = SILV_D
-        return shade(col, 1.0 + 0.16 * (hsh(int(u * 19), y, 1) - 0.5))
+        # the muzzle: a bright ridge down the middle with a dark nose at the top... which meets the blade
+        if az < 0.48:
+            if yy < 0.9:
+                return SILV_DD if yy < 0.65 else SILV_D  # the nose
+            return SILV_L if az < 0.2 else SILV
+        # cheek fur: short engraved lines sweeping outwards
+        if az > 1.9 and yy < 2.6:
+            return SILV_D if (int((yy + az * 1.3) * 4)) % 4 == 0 else SILV
+        if yy > 3.1:
+            return SILV_L
+        col = SILV if int((yy + az * 0.8) * 4) % 5 else SILV_D
+        return shade(col, 1.0 + 0.1 * (hsh(x, y, 2) - 0.5))
     paintw(w, skull, sk)
-    # the brow: a ridge over the eye
-    brow = w.box(-1.2, 2.2, 0.6, 2, 1, 2, SILV, inflate=-0.1, rotation=(-24, 0, 0), pivot=(0, 2.5, 1.0))
-    flat(w, brow, SILV, 3, top=SILV_L, bottom=SILV_DD, seed=7)
-    brow.left.hline(0, SILV_L)
-    brow.right.hline(0, SILV_L)
     for s in (-1, 1):
-        # the jaws: the upper (+Z) and lower (-Z) jaw each side of the blade, a fang at each tip
-        jaw = w.box(-1, 2.5, 1.5 if s > 0 else -2.5, 2, 2, 1, SILV, inflate=0.0)
-
-        def jawp(name, p, q, x, y, jaw=jaw):
-            f = getattr(jaw, name)
-            if name == "top":
-                return SILV_L
-            if name == "bottom":
-                return SILV_DD
-            if name in SIDES_X:
-                col = SILV_L if y == 0 else SILV if y < f.h - 3 else SILV_D
-                if y >= f.h - 2 and x in (1, 2):
-                    col = BONE_L  # the teeth
-                return col
-            return SILV_D if x else SILV
-        paintw(w, jaw, jawp)
-        fz = 2.0 * s
-        fang = w.box(-0.5, 4.3, fz - 0.5, 1, 2, 1, BONE_L, inflate=-0.12, rotation=(s * 12, 0, 0), pivot=(0, 4.3, fz))
-        flat(w, fang, BONE_L, 3, top="#ffffff", bottom=BONE_D, seed=3)
-    for s in (-1, 1):  # a lower fang pointing in at the blade
-        under = w.box(-0.5, 3.0, 1.0 * s - 0.5, 1, 2, 1, BONE_L, inflate=-0.3, rotation=(-s * 30, 0, 0),
-                      pivot=(0, 3.2, 1.0 * s))
-        flat(w, under, BONE_L, 2, top="#ffffff", seed=4)
-    # the ears: a pair of pointed silver ears laid back from the top of the skull (the +Z side)
-    for x in (-1.0, 1.0):
-        e1 = segp(w, (x, 1.6, 2.1), (x, 0.9, 3.3), 1,
-                  lambda name, u, xx, yy, P: SILV_L if name == "top" else SILV_DD if name == "bottom" else
-                  (SILV if u < 0.8 else SILV_L), inflate=-0.1, extra=0.3)
-        e2 = segp(w, (x, 1.0, 3.2), (x, 0.0, 3.9), 1,
-                  lambda name, u, xx, yy, P: SILV_L if name == "top" else SILV_D if u > 0.6 else SILV, inflate=-0.3,
-                  extra=0.2)
-    # a collar of silver where the head meets the fur
-    col = w.box(-1, -0.4, -1.5, 2, 1, 3, SILV, inflate=0.35)
+        # the jaws: upper and lower, each side of the blade, a fang at each tip
+        jaw = w.box(-1, 3.4, 1.5 if s > 0 else -2.5, 2, 1, 1, SILV, inflate=0.0)
+        flat(w, jaw, SILV, 3, top=SILV_L, bottom=SILV_DD, seed=5)
+        for f in (jaw.left, jaw.right):
+            f.hline(0, SILV_L)
+        jw2 = w.box(-1, 4.4, 1.7 if s > 0 else -2.3, 2, 1, 1, SILV, inflate=-0.12)
+        flat(w, jw2, SILV, 3, top=SILV_L, bottom=SILV_DD, seed=6)
+        # a long fang curving in over the blade
+        fz = 1.5 * s
+        segp(w, (0, 3.9, fz * 1.25), (0, 5.6, fz * 0.95), 1,
+             lambda name, u, x, y, P: BONE_L if name != "bottom" else BONE_D, inflate=-0.1, extra=0.2, r0=0.42, r1=0.05)
+        # an ear laid flat at the lower corner of the mask, a pointed wedge swept out and down
+        for x in (-1.0, 1.0):
+            segp(w, (x, 1.3, s * 2.2), (x, -0.5, s * 3.7), 2,
+                 lambda name, u, xx, yy, P: SILV_L if name == "top" else SILV_DD if name == "bottom" else
+                 (SILV_D if (name in ("front", "back")) else (SILV_DD if 0.15 < u < 0.7 and abs(P[0]) > 0.3 else SILV)),
+                 inflate=-0.4, extra=0.3, r0=0.95, r1=0.08)
+    # a collar of silver where the head meets the fur, and a gem-less brow band on top of the head
+    col = w.box(-1, -0.45, -1.5, 2, 1, 3, SILV, inflate=0.4)
     flat(w, col, SILV, 3, top=SILV_L, bottom=SILV_DD, seed=2)
     shine(col, SILV_L, SILV_D)
-    # fur ruff behind the jaw: a few tufts swept back round the neck
-    for z, dz in ((-2.0, -0.35), (-0.7, -0.1), (0.7, 0.1), (2.0, 0.35)):
-        segp(w, (0.0, 0.7, z * 0.9), (0.0, -0.9, z * 0.9 + dz), 1,
-             lambda name, u, x, y, P: ramp([(0, FUR_L), (1, FUR_D)], u) if name != "top" else FUR_L,
-             inflate=-0.1, extra=0.2)
 
     # ---- the fang itself: slabs a unit high stepping up a curved outline, wide at the root and narrowing to the point
     INF = -0.15

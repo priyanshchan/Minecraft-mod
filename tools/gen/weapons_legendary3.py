@@ -284,6 +284,17 @@ def dawnhammer():
                 f.hline(0, GOLD)
                 f.vline(f.w - 1 if f is fe.left else 0, GOLD_L) if s > 0 else f.vline(0 if f is fe.left else f.w - 1, GOLD_L)
             fe.top.fill(GOLD)
+        for i, (droop, ln) in enumerate(((20, 3), (2, 3), (-18, 2))):  # short coverts over the long feathers
+            y0 = 12.0 - i * 0.5
+            zc = 1.2 + 0.6 * i
+            if s > 0:
+                cv = w.box(-0.5 + 0.04, y0 - 0.5, zc, 1, 1, ln, STONE_L, inflate=0.0, rotation=(droop, 0, 0), pivot=(0, y0, zc))
+            else:
+                cv = w.box(-0.5 + 0.04, y0 - 0.5, -zc - ln, 1, 1, ln, STONE_L, inflate=0.0, rotation=(-droop, 0, 0), pivot=(0, y0, -zc))
+            for f in cv.faces:
+                f.fill(STONE_L)
+                f.noise(4, 3)
+                f.hline(0, GOLD_L)
 
     # ---- the socket under the head: stone with gold lips
     sock = w.box(-2, 11.9, -2, 4, 1, 4, STONE, inflate=0.1)
@@ -304,23 +315,29 @@ def dawnhammer():
         f.hline(f.h // 2, STONE_D)
         f.vline(f.w // 3, STONE_D, 0, f.h // 2)
         f.vline(2 * f.w // 3, STONE_D, f.h // 2, f.h)
-        cx, cy = (f.w - 1) / 2, (f.h - 1) / 2
-        for ty in range(f.h):
-            for tx in range(f.w):
-                r = math.hypot(tx - cx, ty - cy)
-                a = math.atan2(ty - cy, tx - cx)
-                if 5.0 <= r < 6.2:
-                    f.px(tx, ty, GOLD_D if r > 5.7 else GOLD)
-                elif r < 5.0:
-                    ray = abs(math.sin(a * 6)) > 0.8 and r > 2.6
-                    f.px(tx, ty, GOLD_L if ray else mix(STONE, GOLD_L, 0.15 + 0.1 * (r < 2.6)) if r < 2.6 else STONE_D)
-                if r < 2.0:
-                    f.px(tx, ty, GOLD_L if r > 1.0 else SUN_W)
         # chipped corners
         f.px(0, 0, STONE_DD)
         f.px(f.w - 1, f.h - 1, STONE_DD)
     body.front.fill(STONE_D)
     body.back.fill(STONE_D)
+    # a raised sun medallion on each flank: two square discs, one turned half a step, a glowing heart
+    for sx in (-1, 1):
+        for k, rot in enumerate((None, (45, 0, 0))):
+            md = w.box(3.0 if sx > 0 else -4.0, HY + 1.5, -1.5, 1, 3, 3, GOLD, inflate=0.0 if k == 0 else -0.12 - 0.02 * k,
+                       rotation=rot, pivot=(sx * 3.5, HY + 3.0, 0) if rot else None)
+            gold_paint(md, rnd)
+            f = md.left if sx > 0 else md.right
+            for ty in range(f.h):
+                for tx in range(f.w):
+                    r = math.hypot(tx - 5.5, ty - 5.5)
+                    if k == 0:
+                        col = GOLD_L if r < 2.2 else GOLD if r < 4.0 else "#8a5e10" if r < 4.6 else GOLD_D if r < 5.6 else GOLD_L
+                        if r < 2.2:
+                            w.glow_px(md, f, tx, ty, SUN_W if r < 1.3 else SUN_Y)
+                            continue
+                    else:
+                        col = GOLD_L if r < 2.2 else GOLD
+                    f.px(tx, ty, noisy(rnd, col, 4))
     # gold bars along the four long edges, and the gold end plates carrying the suns
     for ez in (-1, 1):
         plate = w.box(-3, HY, ez * 4 + (0 if ez > 0 else -1), 6, 6, 1, GOLD, inflate=0.2)
@@ -346,22 +363,36 @@ def dawnhammer():
         for f in (boss.left, boss.right, boss.top, boss.bottom):
             f.fill(GOLD_L)
     # a stone crest along the top, with three amber stones; and a short golden spike swept back from the rear
-    crest = w.box(-1, HY + 6, -3, 2, 1, 6, STONE, inflate=0.05)
+    cornice = w.box(-3.5, HY + 5.5, -4, 7, 1, 8, STONE, inflate=0.0)
+    stone_paint(cornice, rnd, seams=False, vein=False)
+    for f in cornice.sides:
+        f.hline(0, STONE_L)
+        f.hline(1, STONE)
+        f.hline(f.h - 1, GOLD)
+        f.hline(f.h - 2, GOLD_D)
+    for f in (cornice.top,):
+        f.border(GOLD_D)
+    crest = w.box(-1, HY + 6.5, -3, 2, 1, 6, STONE, inflate=0.05)
     stone_paint(crest, rnd, seams=False)
     for f in (crest.left, crest.right):
         f.hline(0, GOLD)
     for z in (-2.0, 0.0, 2.0):
-        g = w.box(-0.5, HY + 6.4, z - 0.5, 1, 1, 1, RED_GEM, glow=True, inflate=-0.12)
+        g = w.box(-0.5, HY + 6.9, z - 0.5, 1, 1, 1, RED_GEM, glow=True, inflate=-0.12)
         g.fill(SUN_Y)
         g.top.fill(SUN_W)
-    sp0 = w.box(-1, HY + 5.0, 3.3, 2, 2, 2, GOLD, inflate=0.0)
+    sp0 = w.box(-1, HY + 5.5, 3.3, 2, 2, 2, GOLD, inflate=0.0)
     gold_paint(sp0, rnd)
-    sp1 = w.box(-0.5, HY + 6.0, 3.6, 1, 3, 1, GOLD_L, inflate=0.2, rotation=(-32, 0, 0), pivot=(0, HY + 6.0, 4.1))
+    sp1 = w.box(-0.5, HY + 6.5, 3.6, 1, 3, 1, GOLD_L, inflate=0.2, rotation=(-32, 0, 0), pivot=(0, HY + 6.5, 4.1))
     gold_paint(sp1, rnd)
-    sp2 = w.box(-0.5, HY + 8.5, 5.4, 1, 2, 1, GOLD_L, inflate=-0.05, rotation=(-32, 0, 0), pivot=(0, HY + 8.5, 5.9))
+    sp2 = w.box(-0.5, HY + 9.0, 5.4, 1, 2, 1, GOLD_L, inflate=-0.05, rotation=(-32, 0, 0), pivot=(0, HY + 9.0, 5.9))
     for f in sp2.faces:
         f.fill(GOLD_L)
         f.noise(4, 5)
+    # motes of sunlight drifting above the head
+    for (x, y, z, col) in ((0.2, HY + 8.2, -2.4, SUN_Y), (-0.9, HY + 9.6, -0.6, SUN_W), (0.8, HY + 10.8, -3.1, SUN_Y),
+                           (-0.3, HY + 11.9, -1.4, SUN_W), (1.0, HY + 7.6, 0.8, SUN_O)):
+        m = w.box(x - 0.5, y - 0.5, z - 0.5, 1, 1, 1, col, glow=True, inflate=-0.3, rotation=(30, 45, 0), pivot=(x, y, z))
+        m.fill(col)
     w.tip = (0.0, HY + 3.0, -5.0)
     return w
 

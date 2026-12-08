@@ -31,7 +31,7 @@ BRASS, BRASS_L, BRASS_D, BRASS_DD = "#ae8230", "#dcb955", "#74521b", "#4a3210"
 ANTLER, ANTLER_L, ANTLER_D, ANTLER_DD = "#d6cab0", "#ece3cc", "#a8977a", "#6f5f45"
 WHITE_L = "#fffdf6"
 CORD, CORD_D = "#7b5a34", "#4f3820"
-WRAP, WRAP_L, WRAP_D = "#8d6a42", "#b08a5c", "#5a3f22"  # the pale worn leather of a hand-wrap
+WRAP, WRAP_L, WRAP_D = "#7d5a38", "#9c7648", "#4a3219"  # the pale worn leather of a hand-wrap
 
 
 # ------------------------------------------------------------------ helpers
@@ -544,9 +544,134 @@ def footmans_mace():
 
 
 # ------------------------------------------------------------------ the brawler's knuckles
+def paint_bandage(c, seed, base=(WRAP, WRAP_L, WRAP_D), diag=1):
+    """A hand-wrap: strips of worn leather wound round on a slant, a dark seam and a pale worn edge on each turn."""
+    col0, col1, colD = base
+    rnd = random.Random(seed)
+    for k, f in enumerate(c.sides):
+        W, H = f.w, f.h
+        for ty in range(H):
+            for tx in range(W):
+                p = (tx * diag + ty + k * 2) % 6
+                col = colD if p == 0 else mix(col0, colD, 0.45) if p == 1 else col0 if p < 4 else col1 if p == 4 else mix(col0, col1, 0.5)
+                f.px(tx, ty, shade(col, 1.0 + rnd.uniform(-0.03, 0.03)))
+        for _ in range(max(1, W * H // 40)):  # fraying and dirt
+            f.px(rnd.randrange(W), rnd.randrange(H), mix(col0, "#2a1a0c", 0.45) if rnd.random() < 0.5 else col1)
+        f.hline(0, shade(col1, 0.95))
+        f.hline(H - 1, colD)
+    c.top.fill(col1)
+    c.bottom.fill(colD)
+    c.top.noise(5, seed)
+
+
+def paint_plate(c, seed, rivets=True):
+    """A small iron plate: a lit edge, a dark one, hammered grain and a rivet at each end."""
+    paint_iron(c, seed)
+    f = c.front  # the face turned away from the hand
+    f.fill(IRON)
+    f.noise(7, seed)
+    f.hline(0, IRON_L)
+    f.hline(f.h - 1, IRON_D)
+    f.vline(0, IRON_L)
+    f.vline(f.w - 1, IRON_D)
+    if rivets:
+        for x in (2, f.w - 3):
+            f.px(x, f.h // 2, STEEL_L)
+            f.px(x, f.h // 2 + 1, IRON_DD)
+    rnd = random.Random(seed)
+    for _ in range(3):
+        f.px(rnd.randrange(1, f.w - 1), rnd.randrange(1, f.h - 1), IRON_L if rnd.random() < 0.5 else IRON_DD)
+
+
+def paint_stud(c, seed):
+    """A round iron stud, bright where it has hit things."""
+    paint_ball(c, seed, spot=False)
+    f = c.front
+    f.fill(IRON_L)
+    f.hline(f.h - 1, IRON)
+    f.vline(f.w - 1, IRON)
+    f.px(0, 0, STEEL_L)
+    f.px(1, 0, STEEL_M)
+    f.px(0, 1, STEEL_M)
+
+
+def paint_buckle(c):
+    """The buckle on the front of the strap: an iron frame round a window of leather, with its tongue across."""
+    f = c.front
+    W, H = f.w, f.h
+    for ty in range(H):
+        for tx in range(W):
+            edge = tx < 2 or tx >= W - 2 or ty < 2 or ty >= H - 2
+            f.px(tx, ty, shade(IRON_L if edge else LEATHER_D, 1.0))
+    f.hline(0, STEEL_M)
+    f.vline(0, STEEL_M)
+    f.hline(H - 1, IRON_D)
+    f.vline(W - 1, IRON_D)
+    f.hline(H // 2, STEEL, 2, W - 2)  # the tongue
+    f.px(W - 3, H // 2 - 1, STEEL)
+    f.px(W - 3, H // 2 + 1, STEEL)
+    for ff in (c.right, c.left, c.back, c.top, c.bottom):
+        ff.fill(IRON)
+        ff.noise(5, 8)
+    c.top.fill(IRON_L)
+    c.bottom.fill(IRON_D)
+
+
 def brawler_knuckles():
     w = Weapon("brawler_knuckles", "fist", res=4)
-    # the frame of weapons3d.gauntlets: the arm runs x -2..2, z -2..2, y -1.5..10.5; the knuckles lie at its far end on -z
+    # the frame of weapons3d.gauntlets: the arm runs x -2..2, z -2..2, y -1.5..10.5, its end at the bottom; the knuckles
+    # lie across that end on -z and the back of the hand faces -z too
+
+    # ---- the hand-wrap: strips of worn leather wound round the hand in slightly uneven turns
+    for i in range(4):
+        y = -2.3 + i
+        b = w.box(-2, y, -2, 4, 1, 4, WRAP, inflate=0.35 if i % 2 == 0 else 0.46)
+        paint_bandage(b, 501 + i, diag=1 if i % 2 else -1)
+    # a loose strip crossing the palm side, wound on a slant
+    cross = w.box(-0.5, -1.7, 2.1, 1, 4, 1, WRAP, inflate=-0.35, rotation=(0, 0, 28), pivot=(0, 0.3, 2.3))
+    paint_bandage(cross, 510, diag=1)
+
+    # ---- the knuckle bar: iron across the end of the hand on -z, with a cheek wrapping each side, four studs on it
+    bar = w.box(-2.5, -2.6, -3.0, 5, 1, 1, IRON, inflate=-0.05)
+    paint_plate(bar, 520, rivets=False)
+    for sgn, name in ((-1, "l"), (1, "r")):
+        cheek = w.box(sgn * 2.25 - 0.5, -2.6, -2.1, 1, 1, 2, IRON, inflate=-0.05)
+        paint_iron(cheek, 523 + sgn)
+    for i, x in enumerate((-1.5, -0.5, 0.5, 1.5)):
+        st = w.box(x - 0.5, -2.6, -3.7, 1, 1, 1, IRON, inflate=-0.05)
+        paint_stud(st, 530 + i)
+
+    # ---- small iron plates on the back of the hand, laid like shingles up the wrap
+    for i, y in enumerate((-1.3, -0.25, 0.8)):
+        pl = w.box(-1.5, y, -2.95, 3, 1, 1, IRON, inflate=-0.05, rotation=(-9, 0, 0), pivot=(0, y + 1, -2.4))
+        paint_plate(pl, 540 + i)
+
+    # ---- the wrist: a wide cuff of dark leather turns with a flared rim, a strap and its buckle
+    for i, (y, infl) in enumerate(((1.9, 0.5), (2.9, 0.62), (3.9, 0.5))):
+        cb = w.box(-2, y, -2, 4, 1, 4, LEATHER, inflate=infl)
+        paint_bandage(cb, 550 + i, base=(LEATHER, LEATHER_L, LEATHER_D), diag=1 if i % 2 else -1)
+    rim = w.box(-2, 4.9, -2, 4, 1, 4, LEATHER, inflate=0.42)
+    paint_bandage(rim, 560, base=(LEATHER_L, "#9a6a3a", LEATHER), diag=-1)
+    strap = w.box(-2, 3.05, -2, 4, 1, 4, LEATHER_L, inflate=0.72)
+    paint_bandage(strap, 562, base=(LEATHER_L, "#9a6a3a", LEATHER), diag=1)
+    for f in strap.sides:
+        f.hline(0, LEATHER_D)
+        f.hline(f.h - 1, LEATHER_D)
+    bk = w.box(-1.5, 2.9, -3.0, 3, 2, 1, IRON, inflate=-0.08)
+    paint_buckle(bk)
+    tail = w.box(0.3, 3.15, -2.95, 2, 1, 1, LEATHER, inflate=-0.22)
+    paint_cord(tail, 565, LEATHER_L, LEATHER_D)
+    end = w.box(1.8, 3.15, -3.0, 1, 1, 1, LEATHER, inflate=-0.25, rotation=(0, 40, 0), pivot=(2.3, 3.65, -2.6))
+    paint_cord(end, 566, LEATHER_L, LEATHER_D)
+    for x in (-1.8, 1.8):  # rivets holding the strap
+        rv = w.box(x - 0.5, 2.35, -2.0 - 0.45, 1, 1, 1, BRASS, inflate=-0.35)
+        paint_rivet(rv)
+    # ---- the knot where the hand-wrap is tied off on the outer side, with its two loose ends
+    knot = w.box(-2.9, 1.0, -0.5, 1, 1, 1, WRAP, inflate=-0.1)
+    paint_bandage(knot, 570)
+    for z, ln, rz in ((-0.6, 3, 14), (0.5, 2, -10)):
+        t = w.box(-2.95, 0.2 - ln + 1, z - 0.5, 1, ln, 1, WRAP, inflate=-0.3, rotation=(0, 0, rz), pivot=(-2.4, 1.2, z))
+        paint_bandage(t, 571 + ln)
     w.tip = (0.0, -3.0, -3.0)
     return w
 

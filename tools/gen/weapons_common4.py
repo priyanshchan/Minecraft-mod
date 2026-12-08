@@ -419,7 +419,7 @@ def paint_fuller(face, seed, mirror):
 
 
 def greatsword_blade(w):
-    Y0, RIC, BODY, FUL, TIP = 5.0, 3, 13, 9, 7
+    Y0, RIC, BODY, FUL, TIP = 3.5, 3, 13, 10, 9
     yb = Y0 + RIC                 # where the broad blade begins
     ytop = yb + BODY + TIP
 
@@ -432,18 +432,18 @@ def greatsword_blade(w):
 
     # ---- parrying lugs where the ricasso meets the edge: a short iron hook each side, swept down to the guard
     for sgn in (-1, 1):
-        pts = [(1.2, yb - 0.5), (3.0, yb - 1.0), (3.9, yb - 2.1)]
+        pts = [(1.2, yb - 0.5), (2.9, yb - 1.0), (3.7, yb - 2.1)]
         for i in range(2):
             lug = strip(w, (0, pts[i][1], sgn * pts[i][0]), (0, pts[i + 1][1], sgn * pts[i + 1][0]), 1, (0.02, -0.12)[i])
             paint_iron(lug, 310 + 2 * i + (sgn > 0))
 
     # ---- the body: two broad flanks and a recessed fuller between them, a plain rib above the fuller
-    left = w.box(-0.5, yb, -2.5, 1, BODY, 2, STEEL, inflate=-0.05)
-    right = w.box(-0.5, yb, 0.5, 1, BODY, 2, STEEL, inflate=-0.05)
+    left = w.box(-0.5, yb, -2.25, 1, BODY, 2, STEEL, inflate=-0.15)
+    right = w.box(-0.5, yb, 0.25, 1, BODY, 2, STEEL, inflate=-0.15)
     fuller = w.box(-0.5, yb, -1, 1, FUL, 2, STEEL, inflate=-0.3)
-    rib = w.box(-0.5, yb + FUL, -0.5, 1, BODY - FUL, 1, STEEL, inflate=0.05)
-    nicks = {"left": (26, 7), "right": (38, 5)}  # texel rows from the top of each flank
-    dull = {"left": ((4, 18), (30, 44)), "right": ((8, 22), (28, 40))}
+    rib = w.box(-0.5, yb + FUL, -0.5, 1, BODY - FUL, 1, STEEL, inflate=-0.05)
+    nicks = {"left": (30, 7), "right": (46, 5)}  # texel rows from the top of each flank
+    dull = {"left": ((4, 20), (36, 54)), "right": ((10, 26), (34, 50))}
     # a face's texel 0 sits at +z on the -x face (right) and at -z on the +x face (left)
     paint_flat(left.left, True, 351, [nicks["left"][0]], dull["left"])
     paint_flat(left.right, False, 352, [nicks["left"][0]], dull["left"])
@@ -476,7 +476,7 @@ def greatsword_blade(w):
 
     # ---- the point: one plate cut to a taper, a diamond rib up it, bevel strips down both edges
     ty0 = yb + BODY
-    tip = w.box(-0.5, ty0, -2.5, 1, TIP, 5, STEEL, inflate=-0.05)
+    tip = w.box(-0.5, ty0, -2.0, 1, TIP, 4, STEEL, inflate=0.05)
     clear(tip, [tip.front, tip.back, tip.top, tip.bottom])
     for i, f in enumerate((tip.right, tip.left)):
         W, H = f.w, f.h
@@ -498,22 +498,22 @@ def greatsword_blade(w):
                 else:
                     col = shade(col, 0.9)
                 f.px(tx, ty, shade(col, 1.0 + rnd.uniform(-0.03, 0.03)))
-    trib = w.box(-0.5, ty0 + 0.2, -0.5, 1, TIP - 2, 1, STEEL, inflate=-0.2, rotation=(0, 45, 0), pivot=(0, ty0 + 2.8, 0))
+    trib = w.box(-0.5, ty0 + 0.2, -0.5, 1, TIP - 3, 1, STEEL, inflate=-0.2, rotation=(0, 45, 0), pivot=(0, ty0 + 0.2 + (TIP - 3) / 2, 0))
     for f in trib.sides:
         f.fill(STEEL_M)
         f.vline(0, STEEL_L)
         f.vline(f.w - 1, STEEL_D)
     trib.top.fill(STEEL_L)
     for sgn in (-1, 1):
-        e = strip(w, (0, ty0 + 0.05, sgn * 2.36), (0, ytop - 0.3, 0.0), 1, -0.34)
+        e = strip(w, (0, ty0 + 0.05, sgn * 2.0), (0, ytop - 0.3, 0.0), 1, -0.34)
         for f in e.sides:
             for x, col in enumerate((STEEL_D, STEEL, STEEL_M, STEEL)):
                 f.vline(x, col)
         e.top.fill(STEEL_M)
         e.bottom.fill(STEEL)
     # a couple of white glints near the point, a nick above the lugs (painted, not lit)
-    tip.right.px(tip.right.w // 2 - 3, tip.right.h - 9, WHITE_L)
-    tip.right.px(tip.right.w // 2 - 3, tip.right.h - 8, WHITE_L)
+    tip.right.px(tip.right.w // 2 - 2, tip.right.h - 12, WHITE_L)
+    tip.right.px(tip.right.w // 2 - 2, tip.right.h - 11, WHITE_L)
     w.tip = (0.0, ytop, 0.0)
 
 
@@ -521,15 +521,14 @@ def mercenary_greatsword():
     w = Fine("mercenary_greatsword", "greatsword")
 
     # ---- the pear-shaped iron pommel: a button, a heavy bulb, a narrowing shoulder, a neck ring
-    post(w, -9.0, 1, paint_pommel, 400, s=-0.3, a=2)
-    post(w, -8.4, 2, paint_pommel, 401, s=0.0, a=3)
-    post(w, -6.4, 1, paint_pommel, 405, s=0.3, a=2)
-    ring(w, -5.0, paint_iron, 409, -0.08)
+    post(w, -7.0, 1, paint_pommel, 400, s=-0.3, a=2)
+    post(w, -6.4, 2, paint_pommel, 401, s=0.0, a=3)
+    post(w, -4.4, 1, paint_pommel, 405, s=0.3, a=2)
 
-    # ---- the long two-hand grip: an eight-sided post wound with leather, an iron ferrule at the guard end
-    post(w, -4.0, 7, paint_leather, 411, s=0.0)
-    ring(w, 2.1, paint_iron, 415, -0.08)
-    for y in (-2.2, -0.2):  # two raised turns of thong
+    # ---- the grip: an eight-sided post wound with leather, an iron ferrule at the guard end
+    post(w, -3.5, 5, paint_leather, 411, s=0.0)
+    ring(w, 0.6, paint_iron, 415, -0.08)
+    for y in (-2.4, -0.9):  # two raised turns of thong
         t = ring(w, y, paint_leather, 416, -0.14)
         for f in t.sides:
             f.fill(LEATHER_D)
@@ -538,20 +537,20 @@ def mercenary_greatsword():
         t.top.fill(LEATHER)
 
     # ---- the cross-guard: a wide straight bar of dark iron with a stout hub and squared, swelling ends
-    hub = w.box(-1, 3.0, -2, 2, 1, 4, IRON, inflate=0.08)
+    hub = w.box(-1, 1.5, -2, 2, 1, 4, IRON, inflate=0.08)
     paint_iron(hub, 421)
     for sgn in (-1, 1):
         zin = 1.9 if sgn > 0 else -4.9
-        arm = w.box(-0.5, 3.0, zin, 1, 1, 3, IRON, inflate=0.1)
+        arm = w.box(-0.5, 1.5, zin, 1, 1, 3, IRON, inflate=0.1)
         paint_iron(arm, 422 + sgn)
-        cap = w.box(-0.5, 3.0, 4.6 * sgn - 0.5, 1, 1, 1, IRON, inflate=0.3)
+        cap = w.box(-0.5, 1.5, 4.6 * sgn - 0.5, 1, 1, 1, IRON, inflate=0.3)
         paint_iron(cap, 425 + sgn)
         for f in hub.sides:
             f.px(1 if sgn > 0 else f.w - 2, 2, IRON_L)  # rivets
-    collar = w.box(-1, 4.0, -2, 2, 1, 4, IRON, inflate=-0.12)  # the block the blade is set into
+    collar = w.box(-1, 2.5, -2, 2, 1, 4, IRON, inflate=-0.12)  # the block the blade is set into
     paint_iron(collar, 428)
     for x in (-1.05, 1.05):  # rivet heads through the hub
-        rv = w.box(x - 0.5, 3.1, -0.5, 1, 1, 1, IRON_L, inflate=-0.35)
+        rv = w.box(x - 0.5, 1.6, -0.5, 1, 1, 1, IRON_L, inflate=-0.35)
         for f in rv.faces:
             f.fill(IRON_L)
             f.px(0, 0, STEEL_L)
