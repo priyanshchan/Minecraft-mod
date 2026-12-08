@@ -77,13 +77,14 @@ def motion(*a, **k):
       root_pos=(0, -0.8, -2), leftLeg=(-14, 0, 0)))
 
 # draw: swung down off the shoulder, spun once at the side and dropped to a low, level guard
-(motion("pl_draw", 0.7, impact=0.5, fp=0.45, note="off the shoulder, a spin at the side, down to guard")
- .key(0, rightItem=(-360, 0, 0))  # a full turn back from rest (the same pose), so the spin ends at rest
- .key(0.14, rightArm=(-140, 20, 16), rightItem=(-400, 0, 0), head=(-6, 0, 0))
- .key(0.28, rightArm=(-80, 30, 14), rightItem=(-220, 0, 0))
- .key(0.40, rightArm=(-70, 20, 10), rightItem=(-100, 0, 0), leftArm=(-40, 20, 0))
- .key(0.50, root_pos=(0, -1.0, 0), rightArm=(-60, 4, 0), rightItem=(96, 0, 0), leftArm=(-66, 30, 0),
-      body=(6, 0, 0), rightLeg=(8, 0, 0), leftLeg=(-12, 0, 0)))
+# (the wheel turns backward into the guard and forward again as it settles: a twirl must unwind before the motion
+# ends, since the first-person view plays it scaled down and a net full turn would not come back to rest there)
+(motion("pl_draw", 0.72, impact=0.46, fp=0.45, note="off the shoulder, wheeled back at the side, down to guard")
+ .key(0.12, rightArm=(-140, 20, 16), rightItem=(-60, 0, 0), head=(-6, 0, 0))
+ .key(0.24, rightArm=(-90, 30, 14), rightItem=(-160, 0, 0), body=(0, 10, 0))
+ .key(0.36, rightArm=(-70, 20, 10), rightItem=(-240, 0, 0), leftArm=(-40, 20, 0), body=(0, 6, 0))
+ .hold(0.46, 0.56, root_pos=(0, -1.0, 0), rightArm=(-62, 4, 0), rightItem=(-262, 0, 0), leftArm=(-66, 30, 0),
+       body=(6, 0, 0), rightLeg=(8, 0, 0), leftLeg=(-12, 0, 0)))
 
 # ============================================================================================== staff
 # 1st blow: a short two-handed jab with the staff's head, the off hand pushing the shaft
@@ -95,10 +96,9 @@ def motion(*a, **k):
       body=(6, -8, 0), head=(0, 6, 0), leftLeg=(-12, 0, 0), rightLeg=(6, 0, 0)))
 
 # 2nd blow: the staff twirled once at the right side and brought round in a strike across, the off hand flung out
-(motion("st_twirl_strike", 0.56, impact=0.3, note="a twirl at the side into a strike across, off hand flung out")
- .key(0, rightItem=(-360, 0, 0))  # a full turn back from rest (the same pose), so the twirl ends at rest
- .key(0.08, rightArm=(-70, 40, 16), rightItem=(-300, 0, 0), leftArm=(-20, 0, -20), body=(0, 22, 0), head=(0, -14, 0))
- .key(0.18, rightArm=(-90, 50, 20), rightItem=(-140, 0, 0), leftArm=(-24, 0, -30), body=(0, 30, 0),
+(motion("st_twirl_strike", 0.56, impact=0.3, fp=0.4, note="a twirl at the side into a strike across, off hand flung out")
+ .key(0.08, rightArm=(-70, 40, 16), rightItem=(-120, 0, 0), leftArm=(-20, 0, -20), body=(0, 22, 0), head=(0, -14, 0))
+ .key(0.18, rightArm=(-90, 50, 20), rightItem=(-270, 0, 0), leftArm=(-24, 0, -30), body=(0, 30, 0),
       head=(0, -18, 0))
  .key(0.30, rightArm=(-96, -56, 0), rightItem=(90, 0, 20), leftArm=(-70, 0, -60), body=(4, -34, 0),
       head=(0, 18, 0), leftLeg=(-12, 0, 0), rightLeg=(8, 0, 0))
@@ -144,10 +144,9 @@ def motion(*a, **k):
 
 # draw: the staff twirled once before the body and planted upright at the side, the off hand raised
 (motion("st_draw", 0.72, impact=0.48, fp=0.45, note="a twirl before the body into a planted stance")
- .key(0, rightItem=(-360, 0, 0))  # a full turn back from rest (the same pose), so the twirl ends at rest
- .key(0.14, rightArm=(-80, 10, 6), rightItem=(-300, 0, 0), leftArm=(-20, 0, -10))
- .key(0.28, rightArm=(-90, 4, 6), rightItem=(-160, 0, 0), leftArm=(-30, 0, -14))
- .key(0.40, rightArm=(-70, 10, 8), rightItem=(-30, 0, 0), leftArm=(-40, 0, -20))
+ .key(0.12, rightArm=(-80, 10, 6), rightItem=(-120, 0, 0), leftArm=(-20, 0, -10))
+ .key(0.24, rightArm=(-90, 4, 6), rightItem=(-240, 0, 0), leftArm=(-30, 0, -14))
+ .key(0.38, rightArm=(-60, 10, 8), rightItem=(-70, 0, 0), leftArm=(-40, 0, -20))
  .key(0.48, root_pos=(0, -0.6, 0), rightArm=(-36, 10, 6), rightItem=(-30, 0, 0), leftArm=(-60, 0, -24),
       head=(4, 0, 0))
  .key(0.60, root_pos=(0, -0.3, 0), rightArm=(-34, 10, 6), rightItem=(-26, 0, 0), leftArm=(-50, 0, -22)))
