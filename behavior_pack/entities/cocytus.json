@@ -23,8 +23,8 @@
         "height": 2.1
       },
       "minecraft:health": {
-        "value": 360,
-        "max": 360
+        "value": 1500,
+        "max": 1500
       },
       "minecraft:movement": {
         "value": 0.28
@@ -34,7 +34,7 @@
         "max": 40
       },
       "minecraft:experience_reward": {
-        "on_death": "query.last_hit_by_player ? 150 : 0"
+        "on_death": "query.last_hit_by_player ? 900 : 0"
       },
       "minecraft:nameable": {},
       "minecraft:movement.basic": {},
@@ -86,7 +86,7 @@
       },
       "minecraft:persistent": {},
       "minecraft:attack": {
-        "damage": 13,
+        "damage": 20,
         "effect_name": "slowness",
         "effect_duration": 5
       },

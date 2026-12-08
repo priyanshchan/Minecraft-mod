@@ -23,8 +23,8 @@
         "height": 2.0
       },
       "minecraft:health": {
-        "value": 300,
-        "max": 300
+        "value": 1200,
+        "max": 1200
       },
       "minecraft:movement": {
         "value": 0.32
@@ -34,7 +34,7 @@
         "max": 40
       },
       "minecraft:experience_reward": {
-        "on_death": "query.last_hit_by_player ? 150 : 0"
+        "on_death": "query.last_hit_by_player ? 900 : 0"
       },
       "minecraft:nameable": {},
       "minecraft:movement.basic": {},
@@ -83,7 +83,7 @@
       },
       "minecraft:persistent": {},
       "minecraft:attack": {
-        "damage": 12
+        "damage": 17
       },
       "minecraft:behavior.melee_box_attack": {
         "priority": 3,
