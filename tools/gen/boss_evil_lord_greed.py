@@ -384,8 +384,9 @@ def arms(rig):
         hollow(cuff)
         up = bone.cube((x0, y0 + 8.5, z0), (w, 4, d), 0.4)
         gold(up, GOLDD, 22 + sx, True)
-        elbow = bone.cube((x0 - 0.2, y0 + 7.2, z0 - 0.2), (w + 0.4, 1.4, d + 0.4), 0.45)
-        plain_gold(elbow, GOLDL) if False else None
+        elbow = bone.cube((x0, y0 + 7.2, z0), (w, 1, d), 0.55)
+        plain_gold(elbow, GOLDL)
+        hollow(elbow)
         spike, _ = beam(bone, (cx, y0 + 8.0, z0 + d), (0, 0.15, 1.0), 3, 1, 1, 0.1)
         plain_gold(spike, GOLDL)
         # the pauldron: three coin-scaled plates stepping out from the shoulder, jewelled and spiked
@@ -406,8 +407,6 @@ def arms(rig):
             r = bone.cube((x0, yy, z0), (w, 1, d), 0.7)
             iron(r, k)
             hollow(r)
-            with paint(r.front) as p:
-                pass
         for k in range(2):
             r = bone.cube((x0, y0 + 9.5 + k * 1.6, z0), (w, 1, d), 0.7)
             iron(r, k + 2)
@@ -492,7 +491,6 @@ def tail(rig):
     for i, (v, ln, w, d) in enumerate(dirs):
         c, pt = beam(b, tuple(pt), v, ln, w, d, 0.0)
         gold(c, (GOLDD, GOLDC)[i % 2], 50 + i, i < 2)
-        ring = b.cube((pt[0] - w / 2, pt[1] - 0.5, pt[2] - d / 2), (w, 1, d), 0.2)
     # the spade
     spade = b.cube((pt[0] - 1.5, pt[1] - 0.2, pt[2] - 1.0), (3, 3, 1), -0.1, (-30, 0, 45), (pt[0], pt[1], pt[2]))
     gold(spade, GOLDC, 54, False)
