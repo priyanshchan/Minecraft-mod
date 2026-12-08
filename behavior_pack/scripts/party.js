@@ -11,6 +11,7 @@
 // with a new art every ten levels to 100 (arts.js); companions defend their master unbidden, choose their arts by
 // need, and can be talked to, gifted, ordered and high-fived by using them.
 import * as motions from "./motions.js";
+import * as impacts from "./impacts.js";
 import { world, system, EntityDamageCause, EquipmentSlot } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { creditedPlayer, giveItem, healPlayer, isElite, killXp, MAX_LEVEL, notify, profileOf, registerMenu, standingOf, TIPS, touch, xpForNext } from "./rpg.js";
@@ -1022,6 +1023,11 @@ function hit(t, target, amount, cause = "entityAttack") {
     // A foe the party has staggered is open: every blow on it lands harder.
     const open = isStaggered(target);
     target.applyDamage(amount * t.power * (open ? OPENING : 1) * arts.markOf(target), { cause: EntityDamageCause[cause], damagingEntity: t.entity });
+    if (cause === "entityAttack") {
+      // v11.7: a companion's blow lands as a player's does, with its weapon's impact (a fighter cuts, a monk punches)
+      const voc = vocOf(t.member);
+      impacts.impact(t.entity, target, VOC_WEAPON[voc] || "fist", VOC_ELEMENT[voc] ?? "none", { power: 0.85 });
+    }
     if (open && system.currentTick >= (openingCalled.get(t.player.id) ?? 0)) {
       openingCalled.set(t.player.id, system.currentTick + 12 * TICKS);
       fx.spark(t.d, above(target, 1.6), "holy", 1.2);
