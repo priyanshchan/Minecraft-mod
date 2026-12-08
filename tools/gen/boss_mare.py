@@ -306,9 +306,9 @@ def yggdrasil(f):
     """Shadow of Yggdrasil: a tall staff of dark twisted wood bound in gold, a gnarled root foot, and at its head a
     crown of branches that twist up round a great glowing green gem, with leaves and hanging vines."""
     h = Hand(f, f.weapon, f.hx - 0.5)
-    x = h.x
+    x = h.x - 1.8  # held at her side, clear of her head
     ax, az = x + 0.5, -3.0  # the staff's axis
-    top = 28
+    top = 30
     shaft = h.cube((x, -1, -3.5), (1, top + 1, 1), inflate=0.2)
     toon(shaft, WOOD_DK, top=0.0, bottom=0.0)
     for face in sides(shaft):
