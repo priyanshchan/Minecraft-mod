@@ -264,12 +264,12 @@ world.afterEvents.entitySpawn.subscribe((event) => {
 const WORLD_BOSS_LEVEL = 25;
 const WORLD_BOSS_CHANCE = 0.3; // per in-game day
 /** Bosses that may appear, for players below level 50, from level 50 and from level 75. */
-const WORLD_BOSSES = [
+export const WORLD_BOSSES = [
   [id("gargantua"), id("dominion_authority"), id("evil_lord_wrath"), id("skeletal_dragon"), id("behemoth")],
-  [id("frost_dragon"), id("evil_lord_wrath"), id("zesshi"), id("dark_young"), id("jaldabaoth"), id("decem")],
+  [id("frost_dragon"), id("evil_lord_wrath"), id("zesshi"), id("dark_young"), id("jaldabaoth"), id("decem"), id("kharzul"), id("nyxara")],
   // The strongest adventurers draw out the Floor Guardians themselves.
   [id("cocytus"), id("shalltear"), id("albedo"), id("demiurge"), id("sebas"), id("dark_young"), id("jaldabaoth"),
-    id("platinum_dragon_lord")],
+    id("platinum_dragon_lord"), id("kharzul"), id("nyxara")],
 ];
 export const WORLD_BOSS_KEY = id("world_bosses");
 let bossDay = -1;

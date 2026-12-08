@@ -9,6 +9,10 @@
 // - Ascension of the Supreme Being (unknown tier): for 45 seconds the caster becomes the Overlord - untouchable,
 //   every spell free, ready at once and cast at its utmost (spells.js asks `ascended`), and an aura of death that
 //   drinks the life of every foe within 10 blocks each second.
+// - Grand Catastrophe (unknown tier, v11.4): the last magic of the World Disaster. Seven rifts tear open round the
+//   place the caster points at and draw every foe within 24 blocks in; seven calamities fall on them, one of each
+//   element, each leaving its mark; then the catastrophe collapses - lesser foes are destroyed and bosses lose half
+//   their life.
 // - Eclipse (god-tier): a black sun swallows the light over the place the caster points at; for twelve seconds it
 //   burns every foe within 30 blocks and drags them in, then collapses on them.
 // - Tempest of the Nine Worlds (god-tier): a storm out to 36 blocks; lightning falls on the caster's foes every half
@@ -268,6 +272,93 @@ export function supremeAscension(caster, power) {
     notify(caster, "§7Your ascension fades");
   }, ASCENSION * TICKS + 2);
   notify(caster, `§5For ${ASCENSION} seconds your spells are free, ready at once and at their utmost`);
+  return true;
+}
+
+// ------------------------------------------------------------------------ Grand Catastrophe (v11.4)
+
+const CATASTROPHE_RADIUS = 24;
+/** The seven calamities, in the order they fall. */
+const CALAMITIES = ["fire", "ice", "lightning", "acid", "holy", "dark", "arcane"];
+const CALAMITY_EVERY = 12; // ticks
+const CALAMITY_HARM = 40;
+const CATASTROPHE_AT = 30 + CALAMITIES.length * CALAMITY_EVERY + 10; // ticks until the collapse
+
+/** What each calamity leaves on a foe it strikes. @param {Entity} foe @param {string} element */
+function scar(foe, element) {
+  if (element === "fire") {
+    try {
+      foe.setOnFire(4, true);
+    } catch {
+      // fireproof
+    }
+  } else if (element === "ice") effect(foe, "slowness", 4, 4);
+  else if (element === "lightning") effect(foe, "slowness", 1, 6);
+  else if (element === "acid") effect(foe, "poison", 6, 2);
+  else if (element === "dark") effect(foe, "wither", 6, 1);
+  else if (element === "arcane") effect(foe, "weakness", 8, 2);
+}
+
+/**
+ * Grand Catastrophe.
+ * @param {Player} caster @param {number} power
+ */
+export function grandCatastrophe(caster, power) {
+  const d = caster.dimension;
+  const target = aimed(caster);
+  invocation(caster, "fire");
+  invocation(caster, "arcane");
+  proclaim(caster, "§c§lGrand Catastrophe", "§6The last magic of the World Disaster", "Unknown tier");
+  cinematic(caster, target, Math.ceil(CATASTROPHE_AT / TICKS) + 4, 22, 16);
+  effect(caster, "resistance", 10, 3);
+  for (const p of playersNear(d, target, 64)) fx.wash(p, { red: 0.4, green: 0.1, blue: 0.05 }, 1.2);
+  sound(d, "mob.wither.spawn", target, 0.5, 6);
+  // The rifts: a pillar of each element round the place, and every foe within is drawn in and bound.
+  CALAMITIES.forEach((element, i) => {
+    const a = (i * Math.PI * 2) / CALAMITIES.length;
+    fx.pillar(d, { x: target.x + Math.cos(a) * 14, y: target.y, z: target.z + Math.sin(a) * 14 }, element, 26, 2);
+  });
+  fx.ring(d, target, "fire", CATASTROPHE_RADIUS);
+  fx.circle(d, up(target, 24), "arcane", 10);
+  for (const foe of foesNear(caster, target, CATASTROPHE_RADIUS)) {
+    effect(foe, "slowness", CATASTROPHE_AT / TICKS + 1, 3);
+    shove(foe, target.x - foe.location.x, target.z - foe.location.z, 1.2, 0.2);
+  }
+  // The seven calamities.
+  CALAMITIES.forEach((element, i) => {
+    system.runTimeout(() => {
+      if (!caster.isValid) return;
+      for (const foe of foesNear(caster, target, CATASTROPHE_RADIUS)) {
+        smite(caster, foe, CALAMITY_HARM * power * (element === "holy" && holyBane(foe) ? 2 : 1));
+        scar(foe, element);
+        fx.pillar(d, foe.location, element, 10, 1.4);
+      }
+      fx.nova(d, up(target, 0.5), element, CATASTROPHE_RADIUS * 0.6);
+      fx.ring(d, target, element, CATASTROPHE_RADIUS);
+      fx.fall(d, up(target, 0.5), element, 8, 3);
+      fx.shake(d, target, 48, 0.4 + i * 0.1, 0.5);
+      sound(d, element === "lightning" ? "ambient.weather.lightning.impact" : element === "ice" ? "random.glass" : "random.explode", target, 0.6 + i * 0.08, 6);
+    }, 30 + i * CALAMITY_EVERY);
+  });
+  // The collapse.
+  system.runTimeout(() => {
+    if (!caster.isValid) return;
+    let destroyed = 0;
+    for (const foe of foesNear(caster, target, CATASTROPHE_RADIUS)) {
+      const max = foe.getComponent("minecraft:health")?.effectiveMax ?? 20;
+      smite(caster, foe, max * 0.5 + 150 * power);
+      if (!foe.isValid || (foe.getComponent("minecraft:health")?.currentValue ?? 0) <= 0) destroyed += 1;
+      fx.skull(d, up(foe.location, 2), 1.1);
+    }
+    fx.dome(d, target, "fire");
+    fx.dome(d, target, "arcane");
+    for (let r = 4; r <= CATASTROPHE_RADIUS + 8; r += 4) system.runTimeout(() => fx.ring(d, target, r % 8 ? "fire" : "arcane", r), r / 2);
+    fx.shake(d, target, 72, 2, 1.4);
+    for (const p of playersNear(d, target, 64)) fx.wash(p, { red: 1, green: 0.75, blue: 0.5 }, 1);
+    sound(d, "random.explode", target, 0.3, 8);
+    sound(d, "mob.enderdragon.growl", target, 0.4, 6);
+    notify(caster, `§cGrand Catastrophe§7: ${destroyed} destroyed`);
+  }, CATASTROPHE_AT);
   return true;
 }
 

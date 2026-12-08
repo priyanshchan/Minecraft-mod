@@ -1,0 +1,39 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "overlord:genesis_hammer"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "CWC",
+      " M ",
+      " I "
+    ],
+    "key": {
+      "C": {
+        "item": "overlord:yggdrasil_core"
+      },
+      "W": {
+        "item": "overlord:world_fragment"
+      },
+      "M": {
+        "item": "overlord:giants_maul"
+      },
+      "I": {
+        "item": "overlord:divine_ingot"
+      }
+    },
+    "unlock": [
+      {
+        "item": "overlord:yggdrasil_core"
+      }
+    ],
+    "result": {
+      "item": "overlord:genesis_hammer",
+      "count": 1
+    }
+  }
+}

@@ -24,6 +24,25 @@
       "entries": [
         {
           "type": "item",
+          "name": "overlord:yggdrasil_core",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "set_count",
+              "count": {
+                "min": 1,
+                "max": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
           "name": "overlord:staff_of_ainz_ooal_gown",
           "weight": 1,
           "functions": [

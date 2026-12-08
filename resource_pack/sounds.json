@@ -1213,6 +1213,47 @@
           "step": "mob.zombie.step"
         }
       },
+      "overlord:kharzul": {
+        "volume": 1.0,
+        "pitch": [
+          0.5,
+          0.6
+        ],
+        "events": {
+          "ambient": "mob.zombie.say",
+          "hurt": "mob.husk.hurt",
+          "death": "mob.husk.death",
+          "step": "mob.irongolem.walk"
+        }
+      },
+      "overlord:nyxara": {
+        "volume": 1.0,
+        "pitch": [
+          0.7,
+          0.9
+        ],
+        "events": {
+          "ambient": "mob.stray.ambient",
+          "hurt": "mob.stray.hurt",
+          "death": "mob.stray.death",
+          "step": "mob.stray.step",
+          "shoot": "mob.blaze.shoot"
+        }
+      },
+      "overlord:vorghast": {
+        "volume": 1.0,
+        "pitch": [
+          0.4,
+          0.5
+        ],
+        "events": {
+          "ambient": "mob.ravager.ambient",
+          "hurt": "mob.irongolem.hit",
+          "death": "mob.wither.death",
+          "step": "mob.irongolem.walk",
+          "shoot": "mob.ghast.fireball"
+        }
+      },
       "overlord:familiar_dragonling": {
         "volume": 1.0,
         "pitch": [
