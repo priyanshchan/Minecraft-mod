@@ -246,9 +246,8 @@ def head(bone, P, seed=0):
     # the fire in the mouth: a glowing tongue of flame between the jaws
     fire = bone.cube((px - 1.5, py - 1.6, pz - 9.6), (3, 2, 5), -0.15)
     flame(fire, EMBER, EMBER_L)
-    for f in (fire.front, fire.top):
-        with paint(f) as p:
-            p.rect(p.w * 0.3, 0, p.w * 0.7, p.h, "#fff2c8")
+    with paint(fire.front) as p:  # the throat: dark at the edges, white-hot deep inside
+        p.fill(EMBER_D).rect(0.5, 0, p.w - 0.5, p.h - 0.5, EMBER).rect(1.0, 0.5, p.w - 1.0, p.h - 1.0, EMBER_L)
     # the lower jaw, hung open
     jrot, jpiv = (24, 0, 0), (px, py - 0.4, pz - 5.2)
     jaw = bone.cube((px - 1.9, py - 1.4, pz - 9.8), (4, 1, 5), 0.0, jrot, jpiv)
@@ -306,7 +305,7 @@ def head(bone, P, seed=0):
             c, _ = upseg(bone, (x, y, z), 2, 4 + (k % 2), 1, (-42 - k * 6, 0, sx * 16), 0.0)
             tongue(c, seed * 17 + k * 3 + sx)
     # the collar: a band of black iron round the neck, spiked, with a broken chain hung from it
-    col = bone.cube((px - 3, py - 2.6, pz - 0.6), (6, 7, 2), 0.35, (-18, 0, 0), (px, py, pz))
+    col = bone.cube((px - 3, py - 2.3, pz - 0.2), (6, 6, 1), 0.4, (-18, 0, 0), (px, py, pz))
     iron(col, trim=True, rivets=False)
     for f in (col.front, col.back):
         with paint(f) as p:  # the neck fills the ring: paint its inside dark
@@ -320,11 +319,11 @@ def head(bone, P, seed=0):
     # the spikes, radiating out from the collar's rim (turned with the collar)
     for ang in (-90, -45, 0, 45, 90):
         a = math.radians(ang)
-        cr = np.array([math.sin(a) * 3.2, math.cos(a) * 3.6 + 0.9, 0.4])
+        cr = np.array([math.sin(a) * 3.2, math.cos(a) * 3.2 + 0.7, 0.3])
         rc = _rot(-18, 0, 0) @ cr
         spike(bone, (px + rc[0], py + rc[1], pz + rc[2]), 2 if ang % 90 else 3, (-18 - 12, 0, -ang))
     # the broken chain hanging under the collar
-    t = _rot(-18, 0, 0) @ np.array([0.9, -3.0, 0.4])
+    t = _rot(-18, 0, 0) @ np.array([0.9, -2.6, 0.3])
     point = np.array((px + t[0], py + t[1], pz + t[2]))
     for i in range(4):
         c, point = downseg(bone, point, 1, 2, 1, (8 if i % 2 else -8, 90 * (i % 2), 4), -0.05)
@@ -345,13 +344,13 @@ def torso(m, body):
             for k in range(4):
                 p.line([(1.5 + k * 1.6, 5.0), (2.3 + k * 1.6, p.h - 1.2)], HIDE_L, max(1, _r() // 2))
     round_off(body, chest, 1.0)
-    waist = body.cube((-4, 8, -1.5), (8, 8, 6), 0.0)
+    waist = body.cube((-4, 9.5, -1.5), (8, 7, 6), 0.0)
     hide(waist, 12, 2)
     round_off(body, waist, 1.0)
-    haunch = body.cube((-4.5, 7.5, 3), (9, 8.5, 6), 0.0)
+    haunch = body.cube((-4.5, 8, 3), (9, 8, 6), 0.0)
     hide(haunch, 13, 2)
     round_off(body, haunch, 1.0)
-    belly = body.cube((-3, 6.5, -6), (6, 2, 9), 0.0)  # the deep keel of the chest running back under the belly
+    belly = body.cube((-3, 6.5, -7), (6, 2, 7), 0.0)  # the deep keel of the chest running back under the belly
     hide(belly, 14, 0)
     # the shoulders: humped muscle over the front legs
     for sx in (-1, 1):
@@ -442,7 +441,7 @@ def tail_on(bone):
             tongue(c2, 60 + i)
     # the burning tip: a blaze of flame tongues
     tip = tuple(point)
-    for k, (w, l, d, rot) in enumerate(((3, 5, 3, (-20, 0, 0)), (2, 4, 2, (-45, 0, 25)), (2, 4, 2, (-45, 0, -25)), (1, 3, 1, (-70, 0, 0)), (1, 3, 1, (5, 0, 0)))):
+    for k, (w, l, d, rot) in enumerate(((2, 5, 2, (-20, 0, 0)), (2, 4, 1, (-40, 0, 30)), (2, 4, 1, (-40, 0, -30)), (1, 3, 1, (-70, 0, 8)), (1, 3, 1, (8, 0, -10)), (1, 3, 1, (-25, 25, 45)), (1, 3, 1, (-25, -25, -45)))):
         c, _ = upseg(bone, tip, w, l, d, rot, -0.05 if k else 0.1)
         for f in c.faces:
             with paint(f) as p:
@@ -457,7 +456,7 @@ def tail_on(bone):
                     p.rect(p.w * 0.35, p.h * 0.45, p.w * 0.65, p.h, "#fff2c8")
                 elif f is c.top:
                     p.clear()
-    core = bone.cube((tip[0] - 1, tip[1] - 1, tip[2] - 1), (2, 2, 2), 0.1)
+    core = bone.cube((tip[0] - 0.5, tip[1] - 0.5, tip[2] - 0.5), (1, 1, 1), 0.35)
     flame(core, EMBER, "#fff2c8")
 
 
