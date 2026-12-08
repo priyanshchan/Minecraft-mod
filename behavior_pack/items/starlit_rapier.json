@@ -1,0 +1,35 @@
+{
+  "format_version": "1.21.50",
+  "minecraft:item": {
+    "description": {
+      "identifier": "overlord:starlit_rapier",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": {
+        "textures": {
+          "default": "overlord_starlit_rapier"
+        }
+      },
+      "minecraft:display_name": {
+        "value": "item.overlord.starlit_rapier.name"
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:damage": 14,
+      "minecraft:can_destroy_in_creative": false,
+      "minecraft:enchantable": {
+        "slot": "sword",
+        "value": 15
+      },
+      "minecraft:rarity": "epic",
+      "minecraft:glint": true,
+      "minecraft:cooldown": {
+        "category": "overlord_starfall_flurry",
+        "duration": 14.0
+      }
+    }
+  }
+}

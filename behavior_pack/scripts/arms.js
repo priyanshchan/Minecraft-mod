@@ -63,6 +63,17 @@ export const WEAPONS = {
   kingdom_spear: { kind: "polearm", element: "none", trait: "-", art: "-" },
   wyrmsbane: { kind: "greatsword", element: "lightning", trait: "dragons, beasts and demons take half again as much, and one blow in four calls down a thunderbolt", art: "Dragonfall: a leaping two-handed cleave that brings lightning down along a 10-block line before you, hurling foes back" },
   seven_flames_staff: { kind: "staff", element: "fire", trait: "+20% spell power while held, and every blow sets the foe ablaze", art: "Seven Flames: seven pillars of fire rise round you one after another, each burning every foe within 3 blocks of it" },
+  // v11.9: five more common arms, and five legendary ones (level 50) forged on Garmr's Ember Heart from them
+  hunters_knife: { kind: "dagger", element: "none", trait: "-", art: "-" },
+  footman_mace: { kind: "heavy", element: "none", trait: "-", art: "-" },
+  brawler_knuckles: { kind: "fist", element: "none", trait: "-", art: "-" },
+  apprentice_staff: { kind: "staff", element: "none", trait: "-", art: "-" },
+  mercenary_greatsword: { kind: "greatsword", element: "none", trait: "-", art: "-" },
+  frostfang: { kind: "dagger", element: "ice", trait: "every blow chills the foe, and one blow in three leaves a frost wound that bites again a second later", art: "Winter Pack: three wolves of frost leap at up to three foes within 10 blocks, each bite freezing its foe in place" },
+  starlit_rapier: { kind: "blade", element: "arcane", trait: "one blow in three is a mirror thrust that strikes again for half and gives back mana", art: "Starfall Flurry: you lunge at the foe you look at and strike it six times in a flurry of starlight, each thrust giving back mana" },
+  venomclaw_gauntlets: { kind: "fist", element: "acid", trait: "every blow poisons the foe, and one blow in four sprays venom on the foes round it", art: "Venom Rush: eight swift jabs at the foe before you, the last bursting in a cloud of venom that poisons every foe within 4 blocks" },
+  dawnhammer: { kind: "heavy", element: "holy", trait: "undead and demons take a quarter more and catch fire, and one blow in five heals you", art: "Sunrise: you slam the ground and the dawn breaks, burning every foe within 7 blocks (undead and demons twice as hard) and hurling them back while you and your allies are healed" },
+  ebon_crescent: { kind: "polearm", element: "dark", trait: "every blow withers the foe and heals you for a tenth of the blow", art: "Reaping Crescent: one great sweep all round you cuts and withers every foe within 5 blocks, and each one you reap heals you" },
   // v10: Neia's bow, the gift of the Sorcerer King
   shooting_star_bow: { kind: "staff", element: "holy", trait: "a fifth of blows loose a star at another foe", art: "Shooting Star: a volley of five stars, each falling on a foe within 24 blocks" },
   // v9.7: the divine arms - super-tier (level 70) and god-tier (level 80); see DIVINE below
@@ -122,6 +133,11 @@ export const NEW_ARTS = {
   gungnir: ["overlord_never_missing", 30],
   wyrmsbane: ["overlord_dragonfall", 16],
   seven_flames_staff: ["overlord_seven_flames", 18],
+  frostfang: ["overlord_winter_pack", 14],
+  starlit_rapier: ["overlord_starfall_flurry", 14],
+  venomclaw_gauntlets: ["overlord_venom_rush", 12],
+  dawnhammer: ["overlord_sunrise", 18],
+  ebon_crescent: ["overlord_reaping_crescent", 16],
   polaris_staff: ["overlord_seven_stars", 22],
   raiju_fang: ["overlord_thunder_pounce", 14],
   tsukuyomi_blade: ["overlord_void_moon", 18],
@@ -497,6 +513,58 @@ export function divineTrait(player, victim, damage, key) {
     }
   } else if (key === "seven_flames_staff") {
     victim.setOnFire(4, true);
+  } else if (key === "frostfang") {
+    victim.addEffect("slowness", 2 * TICKS, { amplifier: 1 });
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 3);
+    if (n % 3 === 0) {
+      system.runTimeout(() => {
+        try {
+          if (!victim.isValid) return;
+          strike(player, victim, damage / 3); // the frost wound bites again
+          fx.implode(d, above(victim, 1), "ice", 0.9);
+        } catch {
+          // the foe or the wielder left
+        }
+      }, TICKS);
+    }
+  } else if (key === "starlit_rapier") {
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 3);
+    if (n % 3 === 0) {
+      strike(player, victim, damage / 2); // the mirror thrust
+      restoreMana(player, 3);
+      fx.flash(d, above(victim, 1), "arcane", 0.9);
+      sound(player, "random.orb", 1.6);
+    }
+  } else if (key === "venomclaw_gauntlets") {
+    victim.addEffect("poison", 3 * TICKS, { amplifier: 0 });
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 4);
+    if (n % 4 === 0) {
+      for (const foe of foesNear(player, victim.location, 3)) {
+        if (foe.id === victim.id) continue;
+        strike(player, foe, damage / 3); // the venom sprays
+        foe.addEffect("poison", 3 * TICKS, { amplifier: 0 });
+      }
+      fx.nova(d, above(victim, 0.6), "acid", 3);
+      sound(player, "mob.spider.say", 1.4);
+    }
+  } else if (key === "dawnhammer") {
+    if (isUnholy(victim)) {
+      strike(player, victim, damage / 4);
+      victim.setOnFire(3, true);
+    }
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 5);
+    if (n % 5 === 0) {
+      heal(player, 4);
+      fx.rise(d, player.location, "holy", 0.8);
+      sound(player, "beacon.activate", 1.8);
+    }
+  } else if (key === "ebon_crescent") {
+    victim.addEffect("wither", 2 * TICKS, { amplifier: 0 });
+    heal(player, damage / 10);
   } else if (key === "polaris_staff") {
     const n = (divineBlows.get(player.id) ?? 0) + 1;
     divineBlows.set(player.id, n % 4);
@@ -1116,6 +1184,117 @@ function performArt(player, key) {
       }, i * 4);
     }
     fx.circle(d, player.location, "fire", 4);
+  } else if (key === "frostfang") {
+    const prey = foesNear(player, player.location, 10).slice(0, 3);
+    if (prey.length === 0) {
+      cooldowns.delete(`${player.id}|${art[0]}`);
+      notify(player, "§7No foe in reach");
+      return true;
+    }
+    prey.forEach((foe, i) => {
+      system.runTimeout(() => {
+        try {
+          if (!foe.isValid) return;
+          strike(player, foe, 20);
+          foe.addEffect("slowness", 3 * TICKS, { amplifier: 5 });
+          fx.beam(d, fx.towards(player, foe.location), above(foe, 0.8), "ice", 0.9); // the wolf's leap
+          fx.implode(d, above(foe, 0.8), "ice", 1.1);
+          sound(player, "random.glass", 1.3);
+        } catch {
+          // the foe or the wielder left
+        }
+      }, i * 5);
+    });
+    fx.ring(d, player.location, "ice", 4);
+    sound(player, "mob.stray.ambient", 0.7);
+  } else if (key === "starlit_rapier") {
+    const foe = aimed(player, 10);
+    if (!foe) {
+      cooldowns.delete(`${player.id}|${art[0]}`);
+      notify(player, "§7Look at a foe within 10 blocks");
+      return true;
+    }
+    try {
+      const to = { x: foe.location.x - player.location.x, z: foe.location.z - player.location.z };
+      const far = Math.hypot(to.x, to.z);
+      if (far > 2) player.applyKnockback({ x: (to.x / far) * Math.min(3, far * 0.35), z: (to.z / far) * Math.min(3, far * 0.35) }, 0.1);
+    } catch {
+      // cannot be moved
+    }
+    for (let i = 0; i < 6; i++) {
+      system.runTimeout(() => {
+        try {
+          if (!foe.isValid) return;
+          strike(player, foe, 7);
+          restoreMana(player, 2);
+          fx.flash(d, above(foe, 0.6 + (i % 3) * 0.3), "arcane", 0.8);
+          sound(player, "random.orb", 1.2 + i * 0.1);
+        } catch {
+          // the foe or the wielder left
+        }
+      }, 4 + i * 3);
+    }
+    fx.beam(d, fx.handOf(player), above(foe, 1), "arcane", 1.2);
+  } else if (key === "venomclaw_gauntlets") {
+    const foe = foesAhead(player, 4, 0.6)[0];
+    if (!foe) {
+      cooldowns.delete(`${player.id}|${art[0]}`);
+      notify(player, "§7No foe before you");
+      return true;
+    }
+    for (let i = 0; i < 8; i++) {
+      system.runTimeout(() => {
+        try {
+          if (!foe.isValid) return;
+          strike(player, foe, 5);
+          fx.slash(d, above(foe, 0.6 + (i % 4) * 0.2), "acid", 0.9);
+          if (i < 7) return;
+          for (const other of foesNear(player, foe.location, 4)) {
+            strike(player, other, 12); // the venom bursts
+            other.addEffect("poison", 6 * TICKS, { amplifier: 1 });
+          }
+          fx.nova(d, above(foe, 0.8), "acid", 4);
+          sound(player, "random.fizz", 0.8);
+        } catch {
+          // the foe or the wielder left
+        }
+      }, i * 2);
+    }
+    sound(player, "mob.spider.say", 1.2);
+  } else if (key === "dawnhammer") {
+    for (const foe of foesNear(player, player.location, 7)) {
+      strike(player, foe, isUnholy(foe) ? 52 : 26);
+      try {
+        const away = { x: foe.location.x - player.location.x, z: foe.location.z - player.location.z };
+        const far = Math.max(0.5, Math.hypot(away.x, away.z));
+        foe.applyKnockback({ x: (away.x / far) * 1.4, z: (away.z / far) * 1.4 }, 0.4);
+      } catch {
+        // too heavy to move
+      }
+      fx.rise(d, foe.location, "holy", 1);
+    }
+    try {
+      for (const ally of player.dimension.getPlayers({ location: player.location, maxDistance: 7 })) {
+        heal(ally, 6);
+        fx.rise(d, ally.location, "holy", 0.8);
+      }
+    } catch {
+      // alone
+    }
+    fx.nova(d, player.location, "holy", 7);
+    fx.shake(d, player.location, 8, 0.35, 0.35);
+    sound(player, "beacon.activate", 1.0);
+  } else if (key === "ebon_crescent") {
+    const reaped = foesNear(player, player.location, 5);
+    for (const foe of reaped) {
+      strike(player, foe, 20);
+      foe.addEffect("wither", 4 * TICKS, { amplifier: 1 });
+      fx.slash(d, above(foe, 0.9), "dark", 1.3);
+    }
+    heal(player, reaped.length * 2);
+    fx.circle(d, player.location, "dark", 5);
+    fx.ring(d, player.location, "dark", 5);
+    sound(player, "mob.wither.shoot", 1.1);
   } else if (key === "polaris_staff") {
     const foes = foesNear(player, player.location, 16);
     for (let i = 0; i < 7; i++) {
@@ -1833,6 +2012,7 @@ export const DIVINE = {
   polaris_staff: 80, raiju_fang: 80,
   genesis_hammer: 100, forty_one: 100, gungnir: 100,
   wyrmsbane: 50, seven_flames_staff: 50, // v11.8: legendary arms
+  frostfang: 50, starlit_rapier: 50, venomclaw_gauntlets: 50, dawnhammer: 50, ebon_crescent: 50, // v11.9
 };
 
 /** "Unknown tier", "God-tier", "Super-tier", "Legendary" or "" for a weapon or set key. @param {string} key */

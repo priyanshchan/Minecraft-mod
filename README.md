@@ -1336,6 +1336,47 @@ below that their arts, on-hit powers and set bonuses do nothing (the Arsenal pag
   Regeneration, Fire Resistance, no poison or wither, +25% spell power, **Last Stand** (once every five minutes,
   near-death restores all your health), and the Presence of the Supreme Being art.
 
+### Ten more arms: five common, five legendary (v11.9)
+
+The five common arms are crafted early. They are plain steel, wood and leather, with no art.
+
+| Weapon | Kind | Damage | Recipe (crafting table) |
+|---|---|---|---|
+| **Hunter's Knife** | dagger | 5 | iron ingot over a bone |
+| **Footman's Flanged Mace** | heavy | 7 | a cross of four iron ingots on a stick |
+| **Brawler's Iron Knuckles** | fist | 5 | three iron ingots over two leather |
+| **Apprentice's Oak Staff** | staff | 4 | two sticks on the diagonal, an amethyst shard on top |
+| **Mercenary's Greatsword** | greatsword | 8 | two iron ingots over iron, stick, iron |
+
+The five legendary arms are each forged from one of the common ones on **Garmr's Ember Heart**. Like the other
+legendary arms, they ask for level 50: below it they are only metal, with no trait and no art.
+
+- **Frostfang, the Winter Wolf's Dagger** (ice, damage 12):
+  - Recipe: Hunter's Knife, two Frost Dragon Scales and the Ember Heart.
+  - Trait: every blow chills the foe, and one blow in three leaves a frost wound that bites again a second later.
+  - **Winter Pack:** three wolves of frost leap at up to three foes within 10 blocks; each bite freezes its foe in
+    place.
+- **Starlit Rapier** (arcane, damage 14):
+  - Recipe: Adventurer's Longsword, two amethyst shards, a Data Crystal and the Ember Heart.
+  - Trait: one blow in three is a mirror thrust that strikes again for half and gives back mana.
+  - **Starfall Flurry:** you lunge at the foe you look at and strike it six times in starlight; each thrust gives
+    back mana.
+- **Venomclaw Gauntlets** (acid, damage 13):
+  - Recipe: Brawler's Iron Knuckles, two Ghoul Fangs, a fermented spider eye and the Ember Heart.
+  - Trait: every blow poisons, and one blow in four sprays venom on the foes round the target.
+  - **Venom Rush:** eight swift jabs at the foe before you, the last bursting in venom that poisons every foe within
+    4 blocks.
+- **Dawnhammer, Maul of the Sun Temple** (holy, damage 17):
+  - Recipe: Footman's Flanged Mace, two Angel Feathers, a block of gold and the Ember Heart.
+  - Trait: undead and demons take a quarter more and catch fire, and one blow in five heals you.
+  - **Sunrise:** you slam the ground and the dawn breaks. Every foe within 7 blocks is burned (undead and demons
+    twice as hard) and hurled back, and you and your allies are healed.
+- **Ebon Crescent, the Gravewarden's Scythe** (dark, damage 15):
+  - Recipe: Kingdom Soldier's Spear, three Soul Fragments and the Ember Heart.
+  - Trait: every blow withers the foe and heals you for a tenth of the blow.
+  - **Reaping Crescent:** one great sweep all round you cuts and withers every foe within 5 blocks; each one you reap
+    heals you.
+
 ### The Adventurer's Plate, reworked (v11.8)
 
 The plate now opens on a **home page** instead of a long list of buttons:

@@ -2745,6 +2745,63 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   hand = undefined; W.dimension.mobs = []; players.splice(players.indexOf(W), 1);
 }
 
+// ---- v11.9: five more common arms, and five legendary ones ----
+{
+  const arms = await import("./arms.js");
+  const motions = await import("./motions.js");
+  const commons = { hunters_knife: "dagger", footman_mace: "heavy", brawler_knuckles: "fist", apprentice_staff: "staff", mercenary_greatsword: "greatsword" };
+  const legends = { frostfang: "dagger", starlit_rapier: "blade", venomclaw_gauntlets: "fist", dawnhammer: "heavy", ebon_crescent: "polearm" };
+  for (const [key, kind] of Object.entries(commons)) {
+    assert.equal(arms.WEAPONS[key].kind, kind, key); assert.equal(arms.rankName(key), "", key); assert.equal(arms.NEW_ARTS[key], undefined, key);
+  }
+  for (const [key, kind] of Object.entries(legends)) {
+    assert.equal(arms.WEAPONS[key].kind, kind, key); assert.equal(arms.rankName(key), "Legendary", key); assert.equal(arms.DIVINE[key], 50, key); assert.ok(arms.NEW_ARTS[key], key);
+  }
+  for (const key of [...Object.keys(commons), ...Object.keys(legends)]) assert.ok(motions.motionFor(key, arms.WEAPONS[key].kind, "combo", 0), `${key} moves as its kind does`);
+  const L = mkPlayer("legend-bearer"); const pl = rpg.profileOf(L); L.dimension.mobs = []; pl.level = 50;
+  let hand = "overlord:frostfang";
+  L.getComponent = ((base) => (c) => (c === "minecraft:equippable" ? { getEquipment: (slot) => (slot === "Mainhand" && hand ? { typeId: hand } : undefined) } : base(c)))(L.getComponent);
+  L.applyKnockback = () => {}; L.startItemCooldown = () => {}; L.isSneaking = false;
+  const anyDistance = L.dimension.getEntities; // the stub ignores distance; these arts are all about it
+  L.dimension.getEntities = (q) => anyDistance(q).filter((m) => !q.location || q.maxDistance === undefined || Math.hypot(m.location.x - q.location.x, m.location.z - q.location.z) <= q.maxDistance);
+  const foe = (x, z, hp = 300, fam = ["monster"]) => { const m = mob("minecraft:zombie", hp, fam); const fx = new Map(); Object.assign(m, { id: `l${Math.random()}`, location: { x, y: 64, z }, tags: new Set(), burning: 0, thrown: 0, fx,
+    hasTag: (tt) => m.tags.has(tt), addEffect(e, dur, o = {}) { fx.set(e, { duration: dur, amplifier: o.amplifier ?? 0 }); }, getEffect: (e) => fx.get(e), setOnFire(n) { m.burning = n; },
+    applyKnockback() { m.thrown += 1; }, applyImpulse() {}, playAnimation() {} }); return m; };
+  const hp = (m) => m.health.currentValue;
+  // Frostfang: blows chill, and one in three leaves a wound that bites again a second later
+  let wolfPrey = foe(0, 2); L.dimension.mobs = [wolfPrey];
+  for (let i = 0; i < 3; i++) arms.divineTrait(L, wolfPrey, 12, "frostfang");
+  assert.ok(wolfPrey.getEffect("slowness"), "chilled"); assert.equal(hp(wolfPrey), 300); advance(21); assert.equal(hp(wolfPrey), 300 - 4, "the frost wound bites");
+  // Winter Pack: three wolves of frost for three foes within 10 blocks, one after another
+  const pack = [foe(3, 0), foe(-3, 0), foe(0, 5), foe(0, 9.5)]; L.dimension.mobs = pack; arms.useWeaponArt(L, hand); advance(12);
+  assert.equal(pack.filter((m) => hp(m) === 300 - 20).length, 3, "three wolves, three bites"); assert.equal(pack.filter((m) => m.getEffect("slowness")?.amplifier === 5).length, 3, "each frozen in place");
+  L.dimension.mobs = []; advance(14 * 20 + 5); assert.equal(arms.useWeaponArt(L, hand), true); assert.ok(L.bar.includes("No foe"), "no foe, no cooldown"); 
+  // Starlit Rapier: a mirror thrust every third blow, and a flurry of six at the foe you look at
+  hand = "overlord:starlit_rapier"; const duellist = foe(0, 6); L.dimension.mobs = [duellist]; pl.mana = 0;
+  for (let i = 0; i < 3; i++) arms.divineTrait(L, duellist, 14, "starlit_rapier"); assert.equal(hp(duellist), 300 - 7); assert.equal(pl.mana, 3, "the mirror thrust gives back mana");
+  L.aimed = [duellist]; arms.useWeaponArt(L, hand); advance(4 + 6 * 3 + 2); assert.equal(hp(duellist), 300 - 7 - 6 * 7, "six thrusts of starlight"); assert.ok(pl.mana >= 3 + 12, "each thrust gives back mana");
+  L.aimed = [];
+  // Venomclaw Gauntlets: poisoned blows, venom sprayed on every fourth, and eight jabs ending in a venom burst
+  hand = "overlord:venomclaw_gauntlets"; const jabbed = foe(0, 2), beside = foe(1.5, 2); L.dimension.mobs = [jabbed, beside];
+  for (let i = 0; i < 4; i++) arms.divineTrait(L, jabbed, 12, "venomclaw_gauntlets");
+  assert.ok(jabbed.getEffect("poison")); assert.equal(hp(beside), 300 - 4, "the venom sprays on the foe beside"); assert.equal(hp(jabbed), 300);
+  arms.useWeaponArt(L, hand); advance(8 * 2 + 2); assert.equal(hp(jabbed), 300 - 8 * 5 - 12, "eight jabs and the burst"); assert.equal(hp(beside), 300 - 4 - 12); assert.equal(beside.getEffect("poison").amplifier, 1);
+  // Dawnhammer: undead burn under it, every fifth blow heals, and Sunrise smites twice as hard on the unholy
+  hand = "overlord:dawnhammer"; const ghoul = foe(0, 3, 300, ["monster", "undead"]), bandit = foe(0, -3); L.dimension.mobs = [ghoul, bandit]; L.health.currentValue = 10;
+  for (let i = 0; i < 5; i++) arms.divineTrait(L, ghoul, 16, "dawnhammer"); assert.equal(hp(ghoul), 300 - 5 * 4); assert.equal(ghoul.burning, 3); assert.ok(L.health.currentValue > 10, "the fifth blow heals");
+  const before = L.health.currentValue; arms.useWeaponArt(L, hand);
+  assert.equal(hp(ghoul), 300 - 20 - 52); assert.equal(hp(bandit), 300 - 26); assert.ok(ghoul.thrown >= 1 && bandit.thrown >= 1, "hurled back"); assert.ok(L.health.currentValue > before, "the dawn heals the bearer");
+  // Ebon Crescent: withering blows that heal, and a reaping sweep all round
+  hand = "overlord:ebon_crescent"; L.health.currentValue = 10; const reaped = [foe(2, 0), foe(-2, 2), foe(0, -4)], far = foe(0, 8); L.dimension.mobs = [...reaped, far];
+  arms.divineTrait(L, reaped[0], 20, "ebon_crescent"); assert.ok(reaped[0].getEffect("wither")); assert.ok(L.health.currentValue > 10, "a tenth of the blow heals");
+  const hurt = L.health.currentValue; arms.useWeaponArt(L, hand);
+  assert.deepEqual(reaped.map(hp), [280, 280, 280]); assert.equal(hp(far), 300, "beyond the sweep"); assert.ok(L.health.currentValue > hurt);
+  // below level 50 they are only metal
+  pl.level = 49; hand = "overlord:dawnhammer"; advance(20 * 20); const spared = foe(0, 3); L.dimension.mobs = [spared];
+  assert.equal(arms.useWeaponArt(L, hand), true); assert.ok(L.bar.includes("level 50"), L.bar); assert.equal(hp(spared), 300);
+  L.health.currentValue = 20; hand = undefined; L.dimension.mobs = []; L.dimension.getEntities = anyDistance; players.splice(players.indexOf(L), 1);
+}
+
 // ---- v10: one or more new things for everything ----
 {
   const arms = await import("./arms.js");
