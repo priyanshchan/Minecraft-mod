@@ -7,10 +7,10 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/entity/overlord/evil_lord_wrath"
+        "default": "textures/entity/overlord/vorghast"
       },
       "geometry": {
-        "default": "geometry.overlord.evil_lord_wrath"
+        "default": "geometry.overlord.vorghast"
       },
       "scripts": {
         "animate": [

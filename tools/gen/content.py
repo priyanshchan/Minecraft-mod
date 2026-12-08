@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 NS = "overlord"
-VERSION = [11, 5, 0]
+VERSION = [11, 6, 0]
 MIN_ENGINE = [1, 21, 90]
 # The experimental Hardcore Survival build (branch experimental-hardcore) has pack ids of its own, so it installs
 # beside the main add-on instead of replacing it. Use one or the other in a world, never both.
@@ -4179,7 +4179,6 @@ def render_controllers_json():
 
 # creatures drawn with another one's model and skin
 MODEL_ALIASES = {"soul_steed": "soul_eater", "hell_steed": "hellhound", **{f"guardian_{k}": k for k in GUARDIAN_COMPANIONS}, **FAMILIAR_LOOKS}
-MODEL_ALIASES["vorghast"] = "evil_lord_wrath"  # v11.4: until the Demon God's own model is finished, he wears an Evil Lord's form
 
 
 def _people():

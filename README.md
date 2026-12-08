@@ -1335,6 +1335,49 @@ below that their arts, on-hit powers and set bonuses do nothing (the Arsenal pag
   Regeneration, Fire Resistance, no poison or wither, +25% spell power, **Last Stand** (once every five minutes,
   near-death restores all your health), and the Presence of the Supreme Being art.
 
+### Weapon motions: every weapon moves its own way (v11.5)
+
+A universal animation system for weapons. Every weapon of the add-on now has its own **motions**: smooth, keyframed
+animations of the whole body, with the wrist turning so a blade leads with its edge. A motion plays for every moment
+of a fight:
+
+| Moment | When it plays |
+| --- | --- |
+| **Combo** | the 1st and 2nd blows of a chain, each different |
+| **Finisher** | the 3rd blow, the weapon kind's finisher |
+| **Art** | using the weapon's art |
+| **Awaken** | awakening the weapon |
+| **Parry** | a Perfect Parry |
+| **Draw** | taking the weapon in hand |
+
+Each kind of weapon fights in its own style:
+- **Blades:** a fencer's quick diagonal cuts, a wide Crescent Cut and a crouched draw-cut.
+- **Greatswords:** two-handed chops and sweeps driven by the hips, and a full spinning Cleaving Arc.
+- **Heavy weapons:** heaving backhands, overhead slams, and a leaping Earthbreaker.
+- **Daggers:** low stabs and backhands, a four-cut Thousand Cuts flurry and an assassin's pounce.
+- **Fists:** a left jab, a right cross and the Rising Dragon uppercut.
+- **Polearms:** stepping thrusts, low sweeps, a deep lunging Piercing Thrust and a figure-eight twirl.
+- **Staves:** a battle-mage's jabs and twirls, with the off hand tracing spells.
+- **Whips:** wide arcs that crack after the arm stops, and a whirling Chain Lash.
+
+The legendary arms have **signature motions** for their arts, and several for their awakening too:
+- **Unknown tier:** Ragnarok's End of Days, Yggdrasil's Roots of All Worlds, the Genesis Hammer's leaping Genesis
+  and Gungnir's Never-Missing Throw.
+- **God-tier:** Thanatos's reaping spin, the Dragon Emperor's two-fisted roar, Tsukuyomi's crescent draw-cut,
+  Echidna's whirled lash, the Seraphim's mace raised to the sky and brought down, Polaris pointed at the stars, the
+  Raiju Fang's lunge, Longinus's single still thrust, the World Breaker's rising cut and Nidhogg's devouring spin.
+
+How it plays:
+- **Smooth hand-offs:** every motion, and every casting pose, plays on one animation controller, so each new move
+  takes over smoothly from the last.
+- **Companions:** the party's fighters, rogues, monks, healers and necromancers swing their weapons with the same
+  motions.
+- **First person:** each motion plays at reduced strength so the weapon stays in view. Whole-body spins, crouches and
+  lunges show only in third person.
+
+For creators: the motions are written in Python (`tools/gen/motions*.py`, one module per group of kinds), and
+`python3 tools/motion_view.py --moveset <kind or weapon>` draws any moveset as filmstrips.
+
 ### Legendary Arms: god-tier and unknown-tier gear (v11.4)
 
 Gear to match the unknown-tier spells, and more god-tier gear. **God-tier** arms need **level 80**; **unknown-tier**
@@ -1418,8 +1461,8 @@ A demon god sealed away two hundred years ago is stirring, and his two heralds w
   Sorrow).
 - **Seal of the Withered Crown:** the two Marks and a Nether Star. Use it under the open sky at **level 60** or more:
   after a five-second rite, the Demon God rises ten blocks in front of you.
-- **Vor'ghast, the Demon God** (main boss, 1,600 health): for now he takes the form of a giant Evil Lord; his own model
-  is still being made and will come in a later update. He fights in three phases: withering cleaves and rings of embers; then he blinks on
+- **Vor'ghast, the Demon God** (main boss, 1,600 health): an obsidian demon king with a crown of horns, molten veins,
+  torn wings and a molten greatsword (his own model since v11.5). He fights in three phases: withering cleaves and rings of embers; then he blinks on
   you, rains ash and calls shades; and at the end the crown withers in a huge blast while chains drag you in. He is
   weak to holy light and ice. When he falls, everyone near is rewarded as for a world boss, and he drops a Core of
   Yggdrasil, World Fragments, Divine Ingots, demon hearts, crystals, gold and a Codex of the Supreme Beings.
