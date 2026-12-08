@@ -79,7 +79,7 @@ def motion(*a, **k):
 # draw: swung down off the shoulder, spun once at the side and dropped to a low, level guard
 # (the wheel turns backward into the guard and forward again as it settles: a twirl must unwind before the motion
 # ends, since the first-person view plays it scaled down and a net full turn would not come back to rest there)
-(motion("pl_draw", 0.72, impact=0.46, fp=0.45, note="off the shoulder, wheeled back at the side, down to guard")
+(motion("pl_draw", 0.72, impact=0.46, fp=0.3, note="off the shoulder, wheeled back at the side, down to guard")
  .key(0.12, rightArm=(-140, 20, 16), rightItem=(-60, 0, 0), head=(-6, 0, 0))
  .key(0.24, rightArm=(-90, 30, 14), rightItem=(-160, 0, 0), body=(0, 10, 0))
  .key(0.36, rightArm=(-70, 20, 10), rightItem=(-240, 0, 0), leftArm=(-40, 20, 0), body=(0, 6, 0))
@@ -100,40 +100,40 @@ def motion(*a, **k):
  .key(0.08, rightArm=(-70, 40, 16), rightItem=(-120, 0, 0), leftArm=(-20, 0, -20), body=(0, 22, 0), head=(0, -14, 0))
  .key(0.18, rightArm=(-90, 50, 20), rightItem=(-270, 0, 0), leftArm=(-24, 0, -30), body=(0, 30, 0),
       head=(0, -18, 0))
- .key(0.30, rightArm=(-96, -56, 0), rightItem=(90, 0, 20), leftArm=(-70, 0, -60), body=(4, -34, 0),
+ .key(0.30, rightArm=(-96, -56, 0), rightItem=(106, 0, 20), leftArm=(-70, 0, -60), body=(4, -34, 0),
       head=(0, 18, 0), leftLeg=(-12, 0, 0), rightLeg=(8, 0, 0))
- .key(0.40, rightArm=(-92, -62, 0), rightItem=(96, 0, 22), leftArm=(-66, 0, -58), body=(4, -36, 0),
+ .key(0.40, rightArm=(-92, -62, 0), rightItem=(108, 0, 22), leftArm=(-66, 0, -58), body=(4, -36, 0),
       head=(0, 20, 0), leftLeg=(-10, 0, 0), rightLeg=(6, 0, 0)))
 
 # finisher, Arcane Burst: the staff raised high in both hands, then brought down and planted, the body bowed over it
 (motion("st_arcane_burst", 0.74, impact=0.38, fp=0.45, note="Arcane Burst: raised high, then brought down and planted")
- .key(0.16, root_pos=(0, 0.4, 0), rightArm=(-176, 6, 6), rightItem=(-10, 0, 0), leftArm=(-170, -14, -8),
+ .key(0.16, root_pos=(0, 0.4, 0), rightArm=(-166, 6, 6), rightItem=(44, 0, 0), leftArm=(-170, -14, -8),
       body=(-8, 0, 0), head=(-24, 0, 0))
- .key(0.24, root_pos=(0, 0.4, 0), rightArm=(-180, 6, 6), rightItem=(-14, 0, 0), leftArm=(-172, -14, -8),
+ .key(0.24, root_pos=(0, 0.4, 0), rightArm=(-168, 6, 6), rightItem=(44, 0, 0), leftArm=(-172, -14, -8),
       body=(-10, 0, 0), head=(-26, 0, 0))
- .key(0.38, root_pos=(0, -2.4, -1), rightArm=(-60, 4, 0), rightItem=(-40, 0, 0), leftArm=(-58, 30, 0),
+ .key(0.38, root_pos=(0, -2.4, -1), rightArm=(-60, 4, 0), rightItem=(-20, 0, 0), leftArm=(-58, 30, 0),
       body=(24, 0, 0), head=(10, 0, 0), rightLeg=(-10, 0, 0), leftLeg=(14, 0, 0))
- .key(0.54, root_pos=(0, -2.2, -1), rightArm=(-58, 4, 0), rightItem=(-40, 0, 0), leftArm=(-56, 30, 0),
+ .key(0.54, root_pos=(0, -2.2, -1), rightArm=(-58, 4, 0), rightItem=(-20, 0, 0), leftArm=(-56, 30, 0),
       body=(22, 0, 0), head=(8, 0, 0), rightLeg=(-10, 0, 0), leftLeg=(14, 0, 0)))
 
 # art: the battle-mage's cast - the staff held up before the body, the off hand drawing the sign, then thrust out
 (motion("st_cast", 1.1, impact=0.66, note="art: a sign traced with the off hand, the staff thrust out to cast")
- .key(0.18, rightArm=(-110, 10, 8), rightItem=(-20, 0, 0), leftArm=(-100, 30, 0), body=(0, 10, 0), head=(-4, 0, 0))
- .key(0.32, rightArm=(-112, 10, 8), rightItem=(-20, 0, 0), leftArm=(-130, -10, -20), body=(0, 6, 0),
+ .key(0.18, rightArm=(-60, 10, 6), rightItem=(0, 0, 0), leftArm=(-100, 30, 0), body=(0, 10, 0), head=(-4, 0, 0))
+ .key(0.32, rightArm=(-62, 10, 6), rightItem=(0, 0, 0), leftArm=(-150, -10, -20), body=(0, 6, 0),
       head=(-8, 0, 0))
- .key(0.46, rightArm=(-110, 12, 8), rightItem=(-20, 0, 0), leftArm=(-80, 40, -10), body=(0, 14, 0),
+ .key(0.46, rightArm=(-60, 12, 6), rightItem=(0, 0, 0), leftArm=(-80, 40, -10), body=(0, 14, 0),
       head=(-4, -6, 0))
  .key(0.56, root_pos=(0, -0.4, 1), rightArm=(-60, 30, 10), rightItem=(40, 0, 0), leftArm=(-40, 0, -20),
       body=(0, 22, 0), head=(0, -14, 0))
- .key(0.66, root_pos=(0, -0.8, -2), rightArm=(-100, -4, 0), rightItem=(90, 0, 0), leftArm=(-96, 0, -30),
+ .key(0.66, root_pos=(0, -0.8, -2), rightArm=(-100, -4, 0), rightItem=(104, 0, 0), leftArm=(-96, 0, -30),
       body=(8, -10, 0), head=(-4, 6, 0), leftLeg=(-16, 0, 0), rightLeg=(10, 0, 0))
- .key(0.86, root_pos=(0, -0.8, -2), rightArm=(-98, -6, 0), rightItem=(92, 0, 0), leftArm=(-94, 0, -30),
+ .key(0.86, root_pos=(0, -0.8, -2), rightArm=(-98, -6, 0), rightItem=(104, 0, 0), leftArm=(-94, 0, -30),
       body=(8, -10, 0), head=(-4, 6, 0), leftLeg=(-14, 0, 0), rightLeg=(8, 0, 0)))
 
 # awakening: the staff raised upright overhead, the off hand open to the sky, then held while power gathers
-(motion("st_awaken", 1.0, impact=0.55, note="awakening: the staff raised overhead, the off hand open to the sky")
- .hold(0.22, 0.38, rightArm=(-90, 0, 0), rightItem=(-90, 0, 0), leftArm=(-70, 30, 0), head=(6, 0, 0))
- .hold(0.55, 0.84, root_pos=(0, 0.3, 0), rightArm=(-170, 0, 10), rightItem=(-10, 0, 0), leftArm=(-140, 0, -40),
+(motion("st_awaken", 1.0, impact=0.55, fp=0.3, note="awakening: the staff raised overhead, the off hand open to the sky")
+ .hold(0.22, 0.38, rightArm=(-60, 0, 0), rightItem=(0, 0, 0), leftArm=(-64, 34, 0), head=(6, 0, 0))
+ .hold(0.55, 0.84, root_pos=(0, 0.3, 0), rightArm=(-166, 0, 10), rightItem=(44, 0, 0), leftArm=(-140, 0, -40),
        head=(-26, 0, 0), body=(-6, 0, 0)))
 
 # parry: the shaft brought up crosswise before the body in both hands, then a short shove
@@ -143,7 +143,7 @@ def motion(*a, **k):
       root_pos=(0, 0, -1.5)))
 
 # draw: the staff twirled once before the body and planted upright at the side, the off hand raised
-(motion("st_draw", 0.72, impact=0.48, fp=0.45, note="a twirl before the body into a planted stance")
+(motion("st_draw", 0.72, impact=0.48, fp=0.3, note="a twirl before the body into a planted stance")
  .key(0.12, rightArm=(-80, 10, 6), rightItem=(-120, 0, 0), leftArm=(-20, 0, -10))
  .key(0.24, rightArm=(-90, 4, 6), rightItem=(-240, 0, 0), leftArm=(-30, 0, -14))
  .key(0.38, rightArm=(-60, 10, 8), rightItem=(-70, 0, 0), leftArm=(-40, 0, -20))

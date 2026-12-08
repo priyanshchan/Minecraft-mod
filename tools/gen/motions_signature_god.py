@@ -165,10 +165,31 @@ def motion(*a, **k):
        leftArm=(-56, 40, 0), body=(16, 0, 0), head=(20, 0, 0), rightLeg=(-14, 0, 0), leftLeg=(12, 0, 0)))
 
 
+# ------------------------------------------------------------------------------------------------- awakenings
+# Thanatos Scythe: the scythe lifted high over the head in both hands, the head bowed, as Death takes its due
+(motion("sig_thanatos_awaken", 1.0, impact=0.55, fp=0.4, note="awakening: the scythe lifted high, the head bowed")
+ .key(0.25, rightArm=(-110, 10, 10), rightItem=(30, 0, 0), leftArm=(-100, 30, 0), head=(14, 0, 0), body=(6, 0, 0))
+ .hold(0.55, 0.82, rightArm=(-166, 10, 14), rightItem=(60, 0, 20), leftArm=(-160, 34, 0), head=(26, 0, 0),
+       body=(-4, 0, 0)))
+
+# Dragon Emperor Gauntlets: the fists crossed before the chest, then flung out wide with the head thrown back
+(motion("sig_dragon_awaken", 1.0, impact=0.5, fp=0.45, note="awakening: fists crossed, then flung wide in a roar")
+ .hold(0.22, 0.36, root_pos=(0, -1.2, 0), rightArm=(-80, -40, 0), leftArm=(-80, 40, 0), body=(14, 0, 0),
+       head=(16, 0, 0))
+ .key(0.50, root_pos=(0, 0, 0), rightArm=(-30, 10, 76), leftArm=(-30, -10, -76), body=(-12, 0, 0), head=(-36, 0, 0))
+ .hold(0.58, 0.82, rightArm=(-26, 12, 80), leftArm=(-26, -12, -80), body=(-14, 0, 0), head=(-40, 0, 0)))
+
+# Tsukuyomi Blade: the blade raised slowly to the moon, point up, the face lifted to it
+(motion("sig_tsukuyomi_awaken", 1.0, impact=0.55, fp=0.45, note="awakening: the blade raised to the moon")
+ .hold(0.22, 0.34, rightArm=(-90, 0, 0), rightItem=(-10, 0, 0), leftArm=(-70, -34, 0), head=(4, 0, 0))
+ .hold(0.55, 0.84, rightArm=(-164, 14, 12), rightItem=(96, 0, 0), leftArm=(-20, 0, -30), head=(-40, 0, 0),
+       body=(-8, 0, 0)))
+
+
 MOVES = {
-    "thanatos_scythe": {"art": "sig_thanatos_harvest"},
-    "dragon_emperor_gauntlets": {"art": "sig_dragon_roar"},
-    "tsukuyomi_blade": {"art": "sig_tsukuyomi_void_moon"},
+    "thanatos_scythe": {"art": "sig_thanatos_harvest", "awaken": "sig_thanatos_awaken"},
+    "dragon_emperor_gauntlets": {"art": "sig_dragon_roar", "awaken": "sig_dragon_awaken"},
+    "tsukuyomi_blade": {"art": "sig_tsukuyomi_void_moon", "awaken": "sig_tsukuyomi_awaken"},
     "echidna_lash": {"art": "sig_echidna_brood"},
     "seraphim_judgement": {"art": "sig_seraphim_judgement"},
     "polaris_staff": {"art": "sig_polaris_seven_stars"},
