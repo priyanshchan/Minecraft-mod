@@ -335,7 +335,7 @@ def head(bone, P, seed=0):
 def torso(m, body):
     """A heavy, deep-chested body tapering to a powerful haunch, mane over the shoulders, bone along the spine."""
     chest = body.cube((-5, 7, -9), (10, 10, 9), 0.0)
-    hide(chest, 11, 3)
+    hide(chest, 11, 5)
     with paint(chest.front) as p:  # the breast: heavy muscle, a darker cleft, a bright old wound
         p.rect(p.w / 2 - 0.25, 1, p.w / 2 + 0.25, p.h - 1, shade(HIDE, 0.55))
         p.ellipse(0.8, 1.5, p.w / 2 - 0.3, 5.5, None, HIDE_L).ellipse(p.w / 2 + 0.3, 1.5, p.w - 0.8, 5.5, None, HIDE_L)
@@ -345,10 +345,10 @@ def torso(m, body):
                 p.line([(1.5 + k * 1.6, 5.0), (2.3 + k * 1.6, p.h - 1.2)], HIDE_L, max(1, _r() // 2))
     round_off(body, chest, 1.0)
     waist = body.cube((-4, 9.5, -1.5), (8, 7, 6), 0.0)
-    hide(waist, 12, 2)
+    hide(waist, 12, 3)
     round_off(body, waist, 1.0)
     haunch = body.cube((-4.5, 8, 3), (9, 8, 6), 0.0)
-    hide(haunch, 13, 2)
+    hide(haunch, 13, 4)
     round_off(body, haunch, 1.0)
     belly = body.cube((-3, 6.5, -7), (6, 2, 7), 0.0)  # the deep keel of the chest running back under the belly
     hide(belly, 14, 0)
@@ -364,6 +364,11 @@ def torso(m, body):
             l = 4 + (row < 3) + (abs(x) < 2)
             c, _ = upseg(body, (x, y - 0.8, z), 2, l, 1, (-38 - row * 4 + rnd.uniform(-5, 5), 0, x * 6), 0.0)
             tongue(c, row * 11 + int(x * 3) + 40)
+    # a ruff of flame-fur round the chest where the necks meet it, swept back along the flanks
+    for sx in (-1, 1):
+        for k, (y, z) in enumerate(((15.6, -2.4), (13.3, -2.6), (11.0, -2.2), (14.6, 0.2), (12.2, 0.4))):
+            c, _ = upseg(body, (sx * 5.2, y, z), 1, 4 - (k > 2), 2, (-62 + k * 4, 0, sx * 50), 0.1)
+            tongue(c, 90 + k * 7 + sx)
     # the bony ridges down the spine, rising from the back behind the mane
     for k, z in enumerate((1.8, 3.6, 5.4, 7.2, 8.8)):
         c, _ = upseg(body, (0, 15.6 - k * 0.1, z), 1, 3 - (k > 2), 2, (-32, 0, 0), 0.0)
@@ -398,8 +403,6 @@ def leg(bone, x, z, front, seed):
     else:
         up = bone.cube((x - 1.0, 3.5, z - 1.5), (5, 7, 6), 0.1)
         hide(up, seed, 2)
-        with paint(up.right if x < 0 else up.left) as p:
-            p.ellipse(0.6, 0.4, p.w - 0.6, p.h - 1.5, None, HIDE_L)
         lo = bone.cube((x, 1.5, z + 0.25), (3, 4, 3), 0.2, (12, 0, 0), (x + 1.5, 5.5, z + 1.75))
         hide(lo, seed + 1, 1)
         c, _ = upseg(bone, (x + 1.5, 3.0, z + 2.8), 2, 3, 1, (-125, 0, 0), 0.0)
