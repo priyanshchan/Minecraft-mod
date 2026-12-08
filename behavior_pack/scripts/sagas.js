@@ -597,4 +597,4 @@ system.runInterval(() => {
   }
 }, 2 * TICKS);
 
-registerMenu((player) => `Sagas (${finished(player)}/${SAGAS.length} complete)\n§8Gazef, Enri, Nfirea, Lakyus, Zaryusu, Pinison, Climb`, openSagas);
+registerMenu((player) => `Sagas (${finished(player)}/${SAGAS.length} complete)\n§8Gazef, Enri, Nfirea, Lakyus, Zaryusu, Pinison, Climb`, openSagas, false, { key: "sagas", group: "adventure", order: 20, icon: "textures/items/overlord/carne_charm" });

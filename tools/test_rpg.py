@@ -8,6 +8,7 @@ Usage:  python3 tools/test_rpg.py
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -31,7 +32,7 @@ def main():
             shutil.copy(SIM / source, target / "index.js")
             (target / "package.json").write_text(
                 '{"name":"@minecraft/%s","type":"module","main":"index.js"}' % module)
-        return subprocess.call(["node", "test.js"], cwd=work)
+        return subprocess.call(["node", "test.js"], cwd=work, env={**os.environ, "OVERLORD_ROOT": str(ROOT)})
 
 
 if __name__ == "__main__":

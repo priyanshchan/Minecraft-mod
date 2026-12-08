@@ -490,7 +490,7 @@ to her stock, and the Dwarf Runesmith buys Dragon Bones and Frost Dragon Scales.
 ### RPG system
 
 Every player gets an **Adventurer's Plate** on first join (recipe: paper + copper ingot). Use it to open the
-character menu.
+character menu (since v11.8 a home page with sections; see *The Adventurer's Plate, reworked*).
 
 - **Levels (1–100):** defeating any mob gives XP; bosses give far more. Each level grants 3 stat points and a
   skill point (see *Skill tree* below).
@@ -522,7 +522,7 @@ Progress is saved per player in the world.
 
 ### Skill tree
 
-Open **Skill Tree** from the Adventurer's Plate (the first entry after the built-in ones). It sits on top of
+Open **Skill Tree** from the Character section of the Adventurer's Plate. It sits on top of
 stats and classes, which work as before.
 
 - **Skill points:** one at every level from level 2 and one more at every tenth level (109 at level 100),
@@ -1335,6 +1335,75 @@ below that their arts, on-hit powers and set bonuses do nothing (the Arsenal pag
 - **Raiment of the Supreme Beings** (god-tier, upgraded from the Overlord's Regalia): Strength II, Resistance II,
   Regeneration, Fire Resistance, no poison or wither, +25% spell power, **Last Stand** (once every five minutes,
   near-death restores all your health), and the Presence of the Supreme Being art.
+
+### The Adventurer's Plate, reworked (v11.8)
+
+The plate now opens on a **home page** instead of a long list of buttons:
+
+- **The plate itself** at the top: your name, your rank's plate and how many requests to the next rank, level and
+  class, your race and the title you wear, bars for experience and mana, and your four stats.
+- **Next steps:** up to four things waiting for you, each one tap away: stat or skill points to spend, a class or
+  race to choose, your current request's progress, today's bounty, a World Event under way.
+- **Pinned pages:** pin up to four pages you use most (Settings, Pinned pages) and they sit on the home page.
+- **Sections:** every page now sits in one of six sections, and each section says how many things in it are
+  waiting:
+  - **Character:** stats, class, skill tree, race, titles, Arsenal.
+  - **Guild Hall:** requests, daily bounty, bestiary, reputation, travel.
+  - **Adventures:** Chronicle, Sagas, World Events.
+  - **Companions:** party, familiars, Undead Army.
+  - **Forge & Workshop:** Forge, Workbench.
+  - **Realm:** your kingdom.
+  "Back" on a page returns to its section.
+- **Find a page:** type a word (forge, party, race) and the page opens.
+
+The plate's own pages are new too:
+
+- **Stat points:** each stat has a bar, and the page shows what your stats give: melee damage, critical hits, extra
+  hearts, speed, spell power and mana. You can tap a stat to raise it by one, or:
+  - **Spend several at once:** a slider for each stat.
+  - **Suggested for your class:** spends every point the way your class fights.
+  Either way, a preview shows the before and after first.
+- **Classes:** each class has its own page: its bonus, its skill, and its advanced form at level 40. Taking it is a
+  button on that page, with a fanfare.
+- **Guild requests:** the board shows your rank and a bar to the next one, and your current request with its
+  progress. Each request has an icon of the foe and marks the best-paying one. The next rank's requests show
+  locked. Each request has its own page, and taking a new one warns you if it gives up the one you hold.
+- **Promotion:** reaching a new rank puts the new plate on your screen with a fanfare and sparks, and tells the
+  players nearby.
+- **Bestiary:** a page at a time, each foe with its icon and a bar to its next knowledge rank. Each foe has a page
+  with what veterans know of it.
+- **Your plate and deeds:** the ladder of ranks and your record: foes slain, great foes defeated, sites, titles,
+  chapters, medals and the undead raised.
+  - **Show my plate** sends your plate to every player within 16 blocks, as adventurers do.
+- **Settings and help:**
+  - The status bar.
+  - **Plate sounds**: page turns and chimes, on or off.
+  - Pinned pages.
+  - **How it works**: twenty topics, read one at a time.
+
+### Garmr, and new arms (v11.8)
+
+- **Garmr, Hound of the Abyss** (world boss, 1,400 health):
+  - A three-headed hellhound four blocks tall, with burning eyes and mouths, broken chains and a blazing tail.
+  - He hunts adventurers of level 50 and more.
+  - **Phase 1:** a three-headed lunge and a ring of hellfire.
+  - **Phase 2:** he pounces on you, breathes fire from all three heads and calls his pack.
+  - **Phase 3:** his maw drags you in before the last howl.
+  - **Weaknesses:** he shrugs off fire but fears ice and holy light.
+  - **Drops:** an **Ember Heart of Garmr**, demon hearts, crystals, gold and a Codex.
+- **Common arms** (crafted early):
+  - **Adventurer's Longsword:** iron, a stick and leather.
+  - **Kingdom Soldier's Spear:** ash shaft, leaf head and the Kingdom's red-and-white pennant.
+- **Legendary arms** (a new tier below super-tier, art at level 50):
+  - **Wyrmsbane, the Dragon Hunter's Greatsword:**
+    - Recipe: Dragonbone Blade, two Dragon Bones and Garmr's Ember Heart.
+    - Dragons, beasts and demons take half again as much.
+    - One blow in four calls down a thunderbolt.
+    - **Dragonfall:** a leaping cleave that brings lightning down a 10-block line.
+  - **Staff of Seven Flames:**
+    - Recipe: Fluder's Staff, two Blaze Rods and the Ember Heart.
+    - +20% spell power, and its blows set foes ablaze.
+    - **Seven Flames:** seven pillars of fire rise round you one after another.
 
 ### Hit effects: every blow lands (v11.7)
 

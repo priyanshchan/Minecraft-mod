@@ -2091,6 +2091,49 @@ def plate():
         outline=False)
 
 
+# v11.9: the Adventurer's Plate shows the plate of the player's rank, each in its own metal.
+RANK_METALS = {
+    #             rim        face       light      engraving  gem
+    "copper":     ("#5a3a22", "#c9824a", "#e3a66e", "#8f552a", GOLD_L),
+    "iron":       ("#3e4247", "#9aa0a6", "#c4c9ce", "#6b7177", "#d9dde2"),
+    "silver":     ("#55595e", "#c9cdd1", "#eceef0", "#8f959b", "#7fd3ff"),
+    "gold":       ("#634806", "#e8b923", "#fbe17a", "#a87e12", "#ff5a5a"),
+    "platinum":   ("#3f6f86", "#cfeaf6", "#f6fdff", "#7fb4cc", "#2f7bff"),
+    "mithril":    ("#1a4a5a", "#5fb8d0", "#a5e3f2", "#2f7f97", "#f4f7fa"),
+    "orichalcum": ("#5e1f58", "#e07ad0", "#f6b8ec", "#a2449a", "#ffe16a"),
+    "adamantite": ("#2a1650", "#7a4fc0", "#b08ce8", "#4f2d8a", "#ffd23a"),
+}
+
+
+def rank_plate(rank):
+    """The adventurer's plate of a guild rank: a tag on a cord, engraved, with a gem that grows finer with rank."""
+    rim, face, light, engr, gem = RANK_METALS[rank]
+    high = list(RANK_METALS).index(rank) >= 5  # mithril and above: a star on the gem
+    rows = [
+        "................",
+        "......cc........",
+        ".....c..c.......",
+        ".....c..c.......",
+        "......cc........",
+        "...kkkkkkkkkk...",
+        "..kLMMMMMMMMMk..",
+        "..kMmmmmmmmmMk..",
+        "..kMmddddddmMk..",
+        "..kMmmmmmmmmMk..",
+        "..kMmdddmGGmMk..",
+        "..kMmmmmmGGmMk..",
+        "..kMMMMMMMMMMk..",
+        "...kkkkkkkkkk...",
+        "................",
+        "................",
+    ]
+    if high:
+        rows[9] = "..kMmmmmmmSmMk.."
+    img = sprite16(rows, {"c": "#8a6a4a", "k": rim, "M": face, "L": light, "m": light, "d": engr, "G": gem, "S": "#ffffff"},
+                   outline=False)
+    return hd_sprite(img)
+
+
 def mask_layer():
     """64x32 armour sheet that only paints the Mask of Envy on the face."""
     sheet = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
@@ -2352,6 +2395,7 @@ BLOCK_TEXTURES = {
 
 EGG_COLORS = {
     "kharzul": ("#5f6e58", "#ff7a2a"),  # v11.4
+    "garmr": ("#16100e", "#ff6a1a"),  # v11.8
     "nyxara": ("#1e1830", "#7fd8ff"),
     "vorghast": ("#14101a", "#ff6a1a"),
     "brain_eater": ("#3a1a4a", "#ff4ad0"),
@@ -2541,6 +2585,7 @@ def all_item_icons():
         **{f"seraph_{p}": fn(SERAPH_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
         **{f"supreme_{p}": fn(SUPREME_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
         "yggdrasil_core": crystal("#7dffb0", "#e8fff0", "#ffffff", "#1f7a4a"),  # v11.4
+        "garmr_ember_heart": crystal("#ff6a1a", "#ffc46a", "#fff2c0", "#7a1a08"),  # v11.8
         "mark_of_ruin": herald_sigil("#6a3a22", "#1a1614", "#5f6e58", "#ff7a2a"),
         "mark_of_sorrow": herald_sigil("#b8bcc8", "#14101e", "#3a3450", "#7fd8ff"),
         "withered_seal": herald_sigil("#8a6a2a", "#0c0a10", "#5a1418", "#ff6a1a"),

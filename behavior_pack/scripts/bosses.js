@@ -149,6 +149,15 @@ export const BOSSES = {
       [{ name: "Perfect Warrior's Strike", shape: "slam", power: 1.7, radius: 7, delay: 40 }],
     ],
   },
+  garmr: { // v11.8: the three-headed hound of the abyss, a world boss
+    name: "Garmr, Hound of the Abyss", element: "fire", damage: 20, adds: [[id("hellhound"), 3]],
+    moves: [
+      [{ name: "Three-Headed Lunge", shape: "line", power: 1.3, length: 14, lines: 3 }, { name: "Hellfire Howl", shape: "ring", power: 1.1, inner: 2, radius: 9, hazard: 5, element: "fire" }],
+      [{ name: "Abyssal Pounce", shape: "blink", power: 1.4, radius: 4.5 }, { name: "Breath of the Three", shape: "barrage", power: 1.0, radius: 3, count: 6, hazard: 6, element: "fire" },
+        { name: "Call of the Pack", shape: "summon", power: 1, radius: 6, type: id("hellhound"), count: 3 }],
+      [{ name: "Maw of the Abyss", shape: "pull", power: 1.3, radius: 13 }, { name: "The Last Howl", shape: "slam", power: 2.1, radius: 11, delay: 50, hazard: 6, element: "fire" }],
+    ],
+  },
   vorghast: { // v11.4: the Demon God of the Withered Crown (heralds.js)
     name: "Vor'ghast, the Demon God", element: "fire", damage: 22, adds: [[id("shadow_demon"), 2]],
     moves: [

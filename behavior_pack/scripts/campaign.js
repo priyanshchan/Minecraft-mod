@@ -774,7 +774,8 @@ registerMenu(
     return `Chronicle (${Math.min(done, CHAPTERS.length)}/${CHAPTERS.length})\n§8Rise of the Sorcerer King`;
   },
   openChronicle,
-  true
+  false,
+  { key: "chronicle", group: "adventure", order: 10, icon: "textures/items/overlord/sigil_of_ainz" }
 );
 
 system.runInterval(() => tick(system.currentTick), 10);

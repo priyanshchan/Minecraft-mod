@@ -3,7 +3,8 @@
 // an action-bar HUD, party XP sharing and a level tag under player names.
 // Uses only stable @minecraft/server 2.0.0 and @minecraft/server-ui 2.0.0 APIs.
 import { world, system, DisplaySlotId, EntityDamageCause, EquipmentSlot, ItemStack, ItemTypes } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { EGGS } from "./icondata.js";
 import * as skills from "./skills.js";
 import { hudMode } from "./hudmode.js";
 import { SOULBOUND } from "./soulbound.js";
@@ -35,7 +36,7 @@ const PARTY_SHARE = 0.5;
  *   skills: Record<string, number>, codex: number, bosses: string[], story: string[], realm: Record<string, any>,
  *   race: string, raceLv: number, raceXp: number, reborn: number, army: any[], raisedTotal: number, events: string[], medalsEarned: number,
  *   sagas: Record<string, any>, capitalRuns: number, familiars: Record<string, any>, wallRuns: number,
- *   records: Record<string, number>, barShare: boolean,
+ *   records: Record<string, number>, barShare: boolean, plate: { pins: string[], sound: boolean },
  * }} Profile
  */
 
@@ -241,6 +242,7 @@ export const TIPS = {
   [id("treant_sapling")]: "Treants are slow but their roots hold you fast. Fire eats through bark.",
   [id("zytl_qae")]: "The Destroyer Tree: watch the ground for its roots and seeds, keep moving, and burn it.",
   [id("quagoa_warlord")]: "The Quagoa Warlord: it burrows and charges - sidestep the line, then punish it. Its clan answers its call.",
+  [id("garmr")]: "Garmr, Hound of the Abyss: its three heads lunge in three lines and its howl rings out in fire. Dodge the pounce, kill the pack it calls, and run far when it raises all three heads. Ice and holy light hurt it.",
   [id("kharzul")]: "Kharzul, the Ruin Herald: his cleaver cuts long lines and his chains drag you in. Sidestep, strike his back, and run outward when the ground glows.",
   [id("nyxara")]: "Nyxara, the Sorrow Herald: her tears freeze the ground and her lantern pulls you close. Fire and holy light hurt her; her ice barely does.",
   [id("vorghast")]: "Vor'ghast, the Demon God: watch the ground - rings of embers, falling ash and his withering cleave. When the crown withers, get far away. Holy light and ice hurt him most.",
@@ -306,8 +308,16 @@ export function addRep(player, faction, amount) {
   touch(player);
 }
 
-/** Extra entries other modules add to the Adventurer's Plate menu. */
-/** @type {{ label: (player: import("@minecraft/server").Player) => string, open: (player: import("@minecraft/server").Player) => void }[]} */
+/**
+ * A page of the Adventurer's Plate: built in, or added by another module with registerMenu.
+ * @typedef {{
+ *   key: string, group: string, order: number, icon: string | undefined, urgent: boolean,
+ *   label: (player: import("@minecraft/server").Player) => string,
+ *   open: (player: import("@minecraft/server").Player) => void,
+ *   alert: ((player: import("@minecraft/server").Player) => string) | undefined,
+ * }} PlatePage
+ */
+/** @type {PlatePage[]} */
 const extraMenus = [];
 
 /**
@@ -320,19 +330,28 @@ const extraMenus = [];
  *   xp: ((player: import("@minecraft/server").Player, amount: number) => void)[],
  *   power: ((player: import("@minecraft/server").Player) => number)[],
  *   heal: ((player: import("@minecraft/server").Player, amount: number) => boolean)[],
+ *   card: ((player: import("@minecraft/server").Player, p: Profile) => string)[],
  * }}
+ * `card` adds a line to the plate itself (the race, the title worn, the realm).
  */
-export const hooks = { melee: [], xpFactor: [], xp: [], power: [], heal: [] };
+export const hooks = { melee: [], xpFactor: [], xp: [], power: [], heal: [], card: [] };
 
 /**
- * Adds a button to the Adventurer's Plate menu, at the end or (with `first`) ahead of the others.
+ * Adds a page to the Adventurer's Plate. `meta.group` is the section it sits in (hero, guild, adventure, allies, craft,
+ * realm), `meta.order` its place there, `meta.icon` its button icon; `meta.alert` may return a line for the home page's
+ * "Next steps" (an empty string when there is nothing to do), and `meta.urgent` puts that line first.
  * @param {(player: import("@minecraft/server").Player) => string} label
  * @param {(player: import("@minecraft/server").Player) => void} open
- * @param {boolean} [first]
+ * @param {boolean} [first] ahead of the other pages of its section
+ * @param {{ key?: string, group?: string, order?: number, icon?: string, urgent?: boolean, alert?: (player: import("@minecraft/server").Player) => string }} [meta]
  */
-export function registerMenu(label, open, first = false) {
-  if (first) extraMenus.unshift({ label, open });
-  else extraMenus.push({ label, open });
+export function registerMenu(label, open, first = false, meta = {}) {
+  const page = {
+    key: meta.key ?? `page${extraMenus.length}`, group: meta.group ?? "more", order: meta.order ?? (first ? 0 : 50),
+    icon: meta.icon, urgent: meta.urgent === true, label, open, alert: meta.alert,
+  };
+  if (first) extraMenus.unshift(page);
+  else extraMenus.push(page);
 }
 
 /**
@@ -361,7 +380,7 @@ const dirty = new Set();
 
 /** @returns {Profile} */
 function freshProfile() {
-  return { level: 1, xp: 0, points: 0, str: 0, vit: 0, int: 0, agi: 0, cls: "none", mana: 50, done: 0, hud: true, quest: null, spells: [], slots: [], slot: 0, casts: {}, loadouts: [], party: [], stance: "come", kills: {}, rep: {}, daily: {}, title: "", titles: [], sites: [], supply: true, bank: 0, skills: {}, codex: 0, bosses: [], story: [], realm: {}, race: "none", raceLv: 1, raceXp: 0, reborn: 0, army: [], raisedTotal: 0, events: [], medalsEarned: 0, sagas: {}, capitalRuns: 0, familiars: { owned: {}, active: "" }, wallRuns: 0, records: {}, barShare: false };
+  return { level: 1, xp: 0, points: 0, str: 0, vit: 0, int: 0, agi: 0, cls: "none", mana: 50, done: 0, hud: true, quest: null, spells: [], slots: [], slot: 0, casts: {}, loadouts: [], party: [], stance: "come", kills: {}, rep: {}, daily: {}, title: "", titles: [], sites: [], supply: true, bank: 0, skills: {}, codex: 0, bosses: [], story: [], realm: {}, race: "none", raceLv: 1, raceXp: 0, reborn: 0, army: [], raisedTotal: 0, events: [], medalsEarned: 0, sagas: {}, capitalRuns: 0, familiars: { owned: {}, active: "" }, wallRuns: 0, records: {}, barShare: false, plate: { pins: [], sound: true } };
 }
 
 /**
@@ -972,14 +991,32 @@ function advanceQuest(player, typeId) {
   }
   grantXp(player, quest.xp, "quest");
   const after = rankOf(p);
-  if (after > before) {
-    try {
-      player.sendMessage(`§6[Guild] §fYou have been promoted to ${RANKS[after].color}${RANKS[after].name}§f rank!`);
-    } catch {
-      // cosmetic only
-    }
-  }
+  if (after > before) promote(player, after);
   save(player);
+}
+
+/**
+ * A promotion: the new plate on screen, a fanfare, sparks, and word to the players nearby (v11.9).
+ * @param {import("@minecraft/server").Player} player @param {number} rank
+ */
+function promote(player, rank) {
+  const r = RANKS[rank];
+  try {
+    player.sendMessage(`§6[Guild] §fYou have been promoted to ${r.color}${r.name}§f rank! Your plate is now ${r.color}${r.name}§f.`);
+    player.onScreenDisplay.setTitle(`${r.color}${r.name} Plate`, { subtitle: "§fPromoted by the Adventurers' Guild", fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 });
+    player.playSound("random.levelup", { volume: 1, pitch: 0.9 });
+    player.playSound("random.totem", { volume: 0.5, pitch: 1.4 });
+    const { x, y, z } = player.location;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      player.dimension.spawnParticle("minecraft:villager_happy", { x: x + Math.cos(a) * 1.2, y: y + 0.4 + (i % 4) * 0.45, z: z + Math.sin(a) * 1.2 });
+    }
+    for (const other of player.dimension.getPlayers({ location: player.location, maxDistance: 32 })) {
+      if (other.id !== player.id) other.sendMessage(`§6[Guild] §f${player.name} has been promoted to ${r.color}${r.name}§f rank.`);
+    }
+  } catch {
+    // cosmetic only
+  }
 }
 
 /**
@@ -1324,81 +1361,902 @@ export function applyPassives(player) {
 }
 
 // --------------------------------------------------------------------- menu
+// v11.9: the Adventurer's Plate is laid out like a small app.
+// The home page shows the plate itself: rank, level, class, experience and mana bars, and stats. Below it come what
+// to do next, the pinned pages and the sections. Every page another module adds sits in a section.
+// Stat points can be spent one at a time, several at once with sliders, or as the class suggests. Each class has its
+// own page. The quest board has a page per request and the bestiary a page per foe. The record of deeds can be shown
+// to the players nearby. The plate can be searched, and the help is a list of topics.
+
+const tex = (/** @type {string} */ name) => `textures/items/overlord/${name}`;
+const ICON = {
+  str: tex("gem_ruby"), vit: tex("gem_jade"), int: tex("gem_moonstone"), agi: tex("gem_topaz"),
+  warrior: tex("dark_warrior_greatsword"), caster: tex("fluder_staff"), assassin: tex("stiletto"), cleric: tex("holy_staff"), none: tex("adventurer_plate"),
+  quests: tex("yggdrasil_gold_coin"), bestiary: tex("basilisk_eye"), search: tex("gem_sapphire"), settings: tex("rune_key"),
+  help: tex("codex_of_skills"), back: tex("scroll_of_teleportation"), suggest: tex("refining_stone"), sliders: tex("royal_rune"),
+  show: tex("adventurer_plate"), pin: tex("shooting_star"), sound: tex("familiar_bell"), hud: tex("data_crystal"), next: tex("sealing_crystal"),
+  vanilla: tex("codex_of_skills"),
+};
+/** The plate of a rank, in that rank's metal. @param {number} rank */
+const plateIcon = (rank) => `textures/ui/overlord/plate_${RANKS[rank].name.toLowerCase()}`;
+
+/** The sections of the plate, in the order the home page shows them. */
+const GROUPS = [
+  { key: "hero", name: "Character", colour: "§6", icon: "", about: "Stats, class, skills, race, titles, arts" },
+  { key: "guild", name: "Guild Hall", colour: "§3", icon: tex("yggdrasil_gold_coin"), about: "Requests, bounty, bestiary, standing, travel" },
+  { key: "adventure", name: "Adventures", colour: "§4", icon: tex("tomb_key"), about: "Chronicle, sagas, world events" },
+  { key: "allies", name: "Companions", colour: "§2", icon: tex("command_banner"), about: "Party, familiars, the undead" },
+  { key: "craft", name: "Forge & Workshop", colour: "§8", icon: tex("runic_hammer"), about: "Reinforce, runes, refine, gems" },
+  { key: "realm", name: "Realm", colour: "§5", icon: tex("royal_seal"), about: "Your kingdom" },
+  { key: "more", name: "More", colour: "§0", icon: tex("data_crystal"), about: "Everything else" },
+];
+const MAX_PINS = 4;
+const SHOW_RANGE = 16;
+
+/** The section each player last opened a page from, so that "Back" from that page returns there. */
+const cameFrom = new Map();
+/** When each player last showed their plate (it can be shown once every few seconds). */
+const shownAt = new Map();
+
+/** The plate's own settings in a profile, repaired if an old save lacks them. @param {Profile} p */
+function plateOf(p) {
+  if (typeof p.plate !== "object" || p.plate === null) p.plate = { pins: [], sound: true };
+  if (!Array.isArray(p.plate.pins)) p.plate.pins = [];
+  if (typeof p.plate.sound !== "boolean") p.plate.sound = true;
+  return p.plate;
+}
 
 /**
- * Opens the Adventurer's Plate menu.
+ * A bar of `width` strokes, `fraction` of them lit.
+ * @param {number} fraction @param {number} width @param {string} colour
+ */
+export function bar(fraction, width, colour, unlit = "§8") {
+  const lit = Math.max(0, Math.min(width, Math.round((Number.isFinite(fraction) ? fraction : 0) * width)));
+  return `${colour}${"|".repeat(lit)}${unlit}${"|".repeat(width - lit)}§r`;
+}
+
+/** The darker shade of a bright colour code, for text on the game's light grey buttons. @param {string} code */
+function onButton(code) {
+  return { "§a": "§2", "§b": "§3", "§c": "§4", "§d": "§5", "§e": "§6", "§f": "§0", "§7": "§8" }[code] ?? code;
+}
+
+/** "a" or "an" before a name. @param {string} name */
+function withArticle(name) {
+  return `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
+}
+
+/** Text without its colour codes. @param {string} text */
+function plain(text) {
+  return text.replace(/§./g, "");
+}
+
+/**
+ * A sound for the player alone, if they keep the plate's sounds on.
+ * @param {import("@minecraft/server").Player} player @param {string} sound @param {number} [pitch]
+ */
+function chime(player, sound, pitch = 1) {
+  try {
+    if (plateOf(profileOf(player)).sound) player.playSound(sound, { volume: 0.7, pitch });
+  } catch {
+    // cosmetic only
+  }
+}
+
+/** Pages of a section, in their order. @param {string} group */
+function pagesOf(group) {
+  return extraMenus.filter((page) => page.group === group).sort((a, b) => a.order - b.order);
+}
+
+/** A page by its key. @param {string} key */
+function pageByKey(key) {
+  return extraMenus.find((page) => page.key === key);
+}
+
+/** A page's label, safe against a module that fails. @param {PlatePage} page @param {import("@minecraft/server").Player} player */
+function labelOf(page, player) {
+  try {
+    return page.label(player);
+  } catch {
+    return page.key;
+  }
+}
+
+/** A page's alert ("" when there is nothing to do). @param {PlatePage} page @param {import("@minecraft/server").Player} player */
+function alertOf(page, player) {
+  try {
+    return page.alert ? page.alert(player) : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Every page with something to do, urgent ones first. @param {import("@minecraft/server").Player} player */
+function alertsOf(player) {
+  const order = (/** @type {PlatePage} */ page) => GROUPS.findIndex((g) => g.key === page.group) * 100 + page.order;
+  return extraMenus
+    .map((page) => ({ page, text: alertOf(page, player) }))
+    .filter((entry) => entry.text !== "")
+    .sort((a, b) => Number(b.page.urgent) - Number(a.page.urgent) || order(a.page) - order(b.page));
+}
+
+/**
+ * Opens a page, remembering the section it was opened from.
+ * @param {import("@minecraft/server").Player} player @param {PlatePage} page @param {string} [from]
+ */
+function openPage(player, page, from) {
+  if (from) cameFrom.set(player.id, from);
+  else cameFrom.delete(player.id);
+  try {
+    page.open(player);
+  } catch (error) {
+    console.warn(`[Overlord] plate page ${page.key} failed: ${error}`);
+  }
+}
+
+/**
+ * Back to where the player came from: the section they opened the page from, or the home page.
+ * @param {import("@minecraft/server").Player} player
+ */
+export function backToPlate(player) {
+  const group = cameFrom.get(player.id);
+  if (group) openGroup(player, group);
+  else openMenu(player);
+}
+
+/**
+ * The plate itself: name, rank, level and class, then experience and mana bars and the stats.
+ * @param {import("@minecraft/server").Player} player @param {Profile} p
+ */
+function plateText(player, p) {
+  const rank = rankOf(p);
+  const next = RANKS[rank + 1];
+  const xpPart = p.level >= MAX_LEVEL ? 1 : p.xp / xpForNext(p.level);
+  const extra = [];
+  for (const line of hooks.card) {
+    try {
+      const text = line(player, p);
+      if (text) extra.push(text);
+    } catch {
+      // that line is unavailable
+    }
+  }
+  return (
+    `§l${player.name}§r\n` +
+    `${RANKS[rank].color}${RANKS[rank].name} Plate§r §7- ${p.done} request${p.done === 1 ? "" : "s"} done` +
+    (next ? `, ${next.quests - p.done} more to ${next.name}` : ", the highest rank") +
+    `\n§6Level ${p.level}§r §f${className(p)}§r` +
+    (extra.length > 0 ? `\n${extra.join("§8  ")}` : "") +
+    `\n§aXP ${bar(xpPart, 24, "§a")} §7${p.level >= MAX_LEVEL ? "MAX" : `${Math.floor(xpPart * 100)}%`}` +
+    `\n§bMP ${bar(p.mana / Math.max(1, maxMana(p)), 24, "§b")} §7${Math.floor(p.mana)}/${maxMana(p)}` +
+    `\n${STAT_KEYS.map((k) => `${STATS[k].color}${k.toUpperCase()} ${p[k]}`).join("  ")}${p.points > 0 ? `  §d+${p.points}` : ""}`
+  );
+}
+
+/** A short line about a section, for its button on the home page. @param {import("@minecraft/server").Player} player @param {Profile} p @param {typeof GROUPS[number]} group */
+function groupLine(player, p, group) {
+  const todo = pagesOf(group.key).filter((page) => alertOf(page, player) !== "").length;
+  const about = group.key === "hero" ? `Level ${p.level} ${className(p)}` : group.key === "guild" ? `${RANKS[rankOf(p)].name} rank, ${p.done} requests` : group.about;
+  return todo > 0 ? `§2${todo} to do§8 - ${about}` : `§8${about}`;
+}
+
+/**
+ * Opens the Adventurer's Plate: the plate itself, what to do next, pinned pages and the sections.
  * @param {import("@minecraft/server").Player} player
  */
 export function openMenu(player) {
+  cameFrom.delete(player.id);
   const p = profileOf(player);
+  const prefs = plateOf(p);
+  const rank = rankOf(p);
   const owner = actionBarOwner();
-  const rank = RANKS[rankOf(p)];
-  const next = p.level >= MAX_LEVEL ? "max level" : `${p.xp}/${xpForNext(p.level)} XP`;
-  const form = new ActionFormData()
-    .title("Adventurer's Plate")
-    .body(
-      `§l${player.name}§r\n` +
-        `Rank: ${rank.color}${rank.name}§r  (${p.done} quests)\n` +
-        `Class: §f${className(p)}§r${p.cls !== "none" && !advanced(p) ? ` §7(${ADVANCED[p.cls].name} at level ${ADVANCE_LEVEL})§r` : ""}\n` +
-        `Level: §6${p.level}§r  (${next})\n` +
-        `Mana: §b${Math.floor(p.mana)}/${maxMana(p)}§r\n` +
-        STAT_KEYS.map((k) => `${STATS[k].color}${STATS[k].name}: ${p[k]}§r`).join("   ") +
-        `\nUnspent stat points: §d${p.points}§r` +
-        (owner && !p.barShare && !hudMode.title ? `\n\n§7${owner} draws its HUD where Overlord's status bar goes, so it is shown here:§r\n${statusText(player)}§r` : "")
-    )
-    .button(`Spend stat points (${p.points})`)
-    .button("Choose class")
-    .button(p.quest ? "Guild quest (in progress)" : "Guild quests")
-    .button(owner && hudMode.title ? (p.hud ? "Hide status (top-left)" : "Show status (top-left)") : owner ? (p.barShare ? `Give the status bar back to ${owner}` : `Show status bar (flickers with ${owner})`) : p.hud ? "Hide status bar" : "Show status bar")
-    .button("How it works")
-    .button("Bestiary");
-  for (const extra of extraMenus) form.button(extra.label(player));
+  const shared = owner && !p.barShare && !hudMode.title ? `\n\n§7${owner} draws its HUD where Overlord's status bar goes, so it is shown here:§r\n${statusText(player)}§r` : "";
+  const form = new ActionFormData().title(`${RANKS[rank].color}Adventurer's Plate`).body(plateText(player, p) + shared);
+  /** @type {(() => void)[]} */
+  const actions = [];
+  const add = (/** @type {string} */ text, /** @type {string | undefined} */ icon, /** @type {() => void} */ run) => {
+    if (icon) form.button(text, icon);
+    else form.button(text);
+    actions.push(run);
+  };
+  const alerts = alertsOf(player).slice(0, 4);
+  if (alerts.length > 0) {
+    form.header("Next steps");
+    for (const { page, text } of alerts) add(`${text}\n§8Open ${plain(labelOf(page, player).split("\n")[0]).split(" (")[0]}`, page.icon ?? ICON.next, () => openPage(player, page));
+  }
+  const pins = prefs.pins.map(pageByKey).filter((page) => page !== undefined);
+  if (pins.length > 0) {
+    form.header("Pinned");
+    for (const page of /** @type {PlatePage[]} */ (pins)) add(labelOf(page, player), page.icon, () => openPage(player, page));
+  }
+  form.header("Sections");
+  add(`§lYour ${RANKS[rank].name} Plate§r\n§8Ranks, deeds, show it to others`, plateIcon(rank), () => openCard(player));
+  for (const group of GROUPS) {
+    if (pagesOf(group.key).length === 0) continue;
+    add(`${group.colour}${group.name}§r\n${groupLine(player, p, group)}`, group.icon || plateIcon(rank), () => openGroup(player, group.key));
+  }
+  form.divider();
+  add("§9Find a page\n§8Search the plate by name", ICON.search, () => openFind(player));
+  add("Settings and help\n§8Status bar, sounds, pins, how it works", ICON.settings, () => openSettings(player));
+  chime(player, "item.book.page_turn");
+  show(form, player, (choice) => actions[choice]?.());
+}
+
+/**
+ * One section of the plate: its pages, with what each has to do.
+ * @param {import("@minecraft/server").Player} player @param {string} key
+ */
+function openGroup(player, key) {
+  const group = GROUPS.find((g) => g.key === key);
+  if (!group) return openMenu(player);
+  const p = profileOf(player);
+  const pages = pagesOf(key);
+  const pins = plateOf(p).pins;
+  const form = new ActionFormData().title(`${group.colour}${group.name}`).body(`§f${group.about}.\n§7Pin the pages you use most in Settings to see them on the home page.`);
+  for (const page of pages) {
+    const alert = alertOf(page, player);
+    const label = labelOf(page, player);
+    const text = alert && !label.includes("\n") ? `${label}\n${alert}` : label;
+    if (page.icon) form.button(`${pins.includes(page.key) ? "§6* §r" : ""}${text}`, page.icon);
+    else form.button(`${pins.includes(page.key) ? "§6* §r" : ""}${text}`);
+  }
+  form.button("Back", ICON.back);
+  chime(player, "item.book.page_turn", 1.3);
   show(form, player, (choice) => {
-    if (choice === 0) openStats(player);
-    else if (choice === 1) openClasses(player);
-    else if (choice === 2) openQuests(player);
-    else if (choice === 3) {
-      if (owner && hudMode.title) {
-        p.hud = !p.hud;
+    if (choice >= pages.length) return openMenu(player);
+    openPage(player, pages[choice], key);
+  });
+}
+
+// ---- the plate and its deeds
+
+/**
+ * The plate up close: the ranks climbed and still to climb, and a record of the player's deeds.
+ * @param {import("@minecraft/server").Player} player
+ */
+function openCard(player) {
+  const p = profileOf(player);
+  const rank = rankOf(p);
+  const next = RANKS[rank + 1];
+  const ladder = RANKS.map((r, i) => (i < rank ? `${r.color}${r.name}` : i === rank ? `§l${r.color}[${r.name}]§r` : `§7${r.name}`)).join("§8 > ");
+  const slain = Object.values(p.kills).reduce((sum, n) => sum + n, 0);
+  const body =
+    plateText(player, p) +
+    `\n\n§fRanks: ${ladder}` +
+    (next ? `\n§7Next: ${next.color}${next.name}§7 ${bar((p.done - RANKS[rank].quests) / (next.quests - RANKS[rank].quests), 16, next.color)} §7${p.done}/${next.quests}` : "\n§5The highest rank of the guild.") +
+    "\n\n§6Deeds§r" +
+    `\n§7Foes slain: §f${slain}§7 of §f${Object.keys(p.kills).length}§7 kinds` +
+    `\n§7Great foes defeated: §f${p.bosses.length}` +
+    `\n§7Sites discovered: §f${p.sites.length}` +
+    `\n§7Titles earned: §f${p.titles.length}` +
+    `\n§7Chronicle chapters: §f${p.story.length}` +
+    (p.medalsEarned > 0 ? `\n§7Event medals earned: §f${p.medalsEarned}` : "") +
+    (p.raisedTotal > 0 ? `\n§7Undead raised: §f${p.raisedTotal}` : "") +
+    (p.reborn > 0 ? `\n§7Rebirths: §f${p.reborn}` : "");
+  const form = new ActionFormData().title(`${RANKS[rank].color}${RANKS[rank].name} Plate`).body(body);
+  /** @type {(() => void)[]} */
+  const actions = [];
+  form.button("Show my plate\n§8To the players near you", ICON.show);
+  actions.push(() => showPlate(player));
+  const titles = pageByKey("titles");
+  if (titles) {
+    form.button(labelOf(titles, player), titles.icon);
+    actions.push(() => openPage(player, titles));
+  }
+  form.button("Back", ICON.back);
+  actions.push(() => openMenu(player));
+  chime(player, "item.book.page_turn", 1.3);
+  show(form, player, (choice) => actions[choice]?.());
+}
+
+/**
+ * Shows the player's plate to everyone within a few blocks, as adventurers do: a card in their chat and a chime.
+ * Returns how many players saw it.
+ * @param {import("@minecraft/server").Player} player
+ */
+export function showPlate(player) {
+  const last = shownAt.get(player.id) ?? -Infinity;
+  if (system.currentTick - last < 10 * TICKS) {
+    notify(player, "§7You have just shown your plate");
+    return 0;
+  }
+  const p = profileOf(player);
+  const rank = rankOf(p);
+  const near = player.dimension.getPlayers({ location: player.location, maxDistance: SHOW_RANGE }).filter((other) => other.id !== player.id);
+  if (near.length === 0) {
+    notify(player, "§7No one is near enough to see your plate");
+    return 0;
+  }
+  shownAt.set(player.id, system.currentTick);
+  const extra = [];
+  for (const line of hooks.card) {
+    try {
+      const text = line(player, p);
+      if (text) extra.push(text);
+    } catch {
+      // that line is unavailable
+    }
+  }
+  const card =
+    `§6[Plate] §f${player.name} shows you their plate:\n` +
+    ` ${RANKS[rank].color}${RANKS[rank].name} Plate§r  §6Level ${p.level} §f${className(p)}` +
+    (extra.length > 0 ? `\n ${extra.join("§8  ")}` : "") +
+    `\n §7${p.done} requests, ${p.bosses.length} great foes, ${Object.values(p.kills).reduce((sum, n) => sum + n, 0)} foes slain`;
+  for (const other of near) {
+    try {
+      other.sendMessage(card);
+      other.playSound("random.orb", { volume: 0.6, pitch: 1.4 });
+    } catch {
+      // that player left
+    }
+  }
+  notify(player, `§eYou show your plate to ${near.length} player${near.length === 1 ? "" : "s"}`);
+  chime(player, "random.orb", 1.2);
+  return near.length;
+}
+
+// ---- stats
+
+/** Melee damage bonus in percent from strength and class. @param {Profile} p */
+function meleePercent(p) {
+  return Math.round(p.str * 2 + (p.cls === "warrior" ? (advanced(p) ? 30 : 20) : 0));
+}
+
+/** Extra hearts from vitality, class and skills. @param {Profile} p */
+function extraHearts(p) {
+  return (Math.floor(p.vit / 5) + (p.cls === "warrior" ? (advanced(p) ? 2 : 1) : 0) + skills.heartTiers(p)) * 2;
+}
+
+/** Speed tier from agility, class and skills. @param {Profile} p */
+function speedTier(p) {
+  return (p.agi >= 45 ? 3 : p.agi >= 25 ? 2 : p.agi >= 10 ? 1 : 0) + (p.cls === "assassin" ? 1 : 0) + skills.speedTiers(p);
+}
+
+/** Critical chance in percent. @param {Profile} p */
+function critPercent(p) {
+  return Math.round((p.agi * 0.004 + (p.cls === "assassin" ? (advanced(p) ? 0.35 : 0.25) : 0) + skills.critChance(p)) * 100);
+}
+
+/** What the stats give, in three lines. @param {Profile} p */
+function statSheet(p) {
+  const speed = speedTier(p);
+  return (
+    `§cMelee damage +${meleePercent(p)}%§r   §eCritical hits ${critPercent(p)}%§r\n` +
+    `§aExtra hearts +${extraHearts(p)}§r   §eSpeed ${speed > 0 ? ["I", "II", "III", "IV", "V", "VI"][Math.min(speed, 6) - 1] : "none"}§r\n` +
+    `§bSpell power +${Math.round(p.int * 2)}% from Intelligence§r   §bMana ${maxMana(p)}§r`
+  );
+}
+
+/** @param {import("@minecraft/server").Player} player */
+function openStats(player) {
+  const p = profileOf(player);
+  const form = new ActionFormData()
+    .title("§dStat points")
+    .body(`Unspent points: §d${p.points}§r  §7(each stat up to ${STAT_CAP}; tap a stat to raise it by one)\n\n${statSheet(p)}`);
+  /** @type {(() => void)[]} */
+  const actions = [];
+  for (const key of STAT_KEYS) {
+    const value = p[key];
+    form.button(`${onButton(STATS[key].color)}${STATS[key].name} ${value}/${STAT_CAP}§r ${bar(value / STAT_CAP, 12, onButton(STATS[key].color), "§7")}\n§8${STATS[key].help}`, ICON[key]);
+    actions.push(() => {
+      if (p.points <= 0) notify(player, "§7No stat points to spend - level up first");
+      else if (p[key] >= STAT_CAP) notify(player, `§7${STATS[key].name} is already at its limit`);
+      else {
+        p[key] += 1;
+        p.points -= 1;
         save(player);
-        notify(player, p.hud ? "§7Status shown in the top-left corner" : "§7Status hidden");
-        if (!p.hud) sendTitleHud(player, true);
-        return;
+        applyPassives(player);
+        chime(player, "random.orb", 0.8 + value / STAT_CAP);
       }
-      if (owner) {
-        p.barShare = !p.barShare;
-        p.hud = true;
+      openStats(player);
+    });
+  }
+  if (p.points > 1) {
+    form.button(`Spend several at once\n§8Sliders for all four stats`, ICON.sliders);
+    actions.push(() => openStatSliders(player));
+    form.button(`Suggested for ${p.cls === "none" ? "a beginner" : withArticle(className(p))}\n§8Spend all ${p.points} the way your class fights`, ICON.suggest);
+    actions.push(() => confirmStats(player, suggestStats(p), "Suggested"));
+  }
+  form.button("Back", ICON.back);
+  actions.push(() => backToPlate(player));
+  show(form, player, (choice) => actions[choice]?.());
+}
+
+/** @param {import("@minecraft/server").Player} player */
+function openStatSliders(player) {
+  const p = profileOf(player);
+  const form = new ModalFormData().title("§dSpend several points");
+  for (const key of STAT_KEYS) {
+    const room = Math.max(1, Math.min(p.points, STAT_CAP - p[key]));
+    form.slider(`${STATS[key].color}${STATS[key].name}§r (now ${p[key]}) §8- ${STATS[key].help}`, 0, room, { valueStep: 1, defaultValue: 0 });
+  }
+  form.submitButton("Preview");
+  form
+    .show(player)
+    .then((response) => {
+      if (response.canceled || !response.formValues || !player.isValid) return openStats(player);
+      /** @type {Record<StatKey, number>} */
+      const add = { str: 0, vit: 0, int: 0, agi: 0 };
+      STAT_KEYS.forEach((key, i) => (add[key] = Math.max(0, Math.min(STAT_CAP - p[key], Math.floor(Number(response.formValues?.[i]) || 0)))));
+      confirmStats(player, add, "Your choice");
+    })
+    .catch((error) => console.warn(`[Overlord] plate sliders failed: ${error}`));
+}
+
+/** How much of each stat a class wants, for the suggested build. */
+const STAT_WEIGHTS = {
+  none: { str: 1, vit: 1, int: 1, agi: 1 },
+  warrior: { str: 3, vit: 3, int: 0, agi: 1 },
+  caster: { str: 0, vit: 1, int: 4, agi: 1 },
+  assassin: { str: 3, vit: 1, int: 0, agi: 3 },
+  cleric: { str: 2, vit: 3, int: 2, agi: 0 },
+};
+
+/**
+ * Spends all the unspent points as the class would: one at a time on the stat furthest behind its share.
+ * @param {Profile} p
+ */
+export function suggestStats(p) {
+  const weights = STAT_WEIGHTS[p.cls] ?? STAT_WEIGHTS.none;
+  /** @type {Record<StatKey, number>} */
+  const add = { str: 0, vit: 0, int: 0, agi: 0 };
+  for (let n = 0; n < p.points; n++) {
+    let best = /** @type {StatKey | undefined} */ (undefined);
+    let bestScore = Infinity;
+    for (const key of STAT_KEYS) {
+      if (weights[key] <= 0 || p[key] + add[key] >= STAT_CAP) continue;
+      const score = (p[key] + add[key] + 1) / weights[key];
+      if (score < bestScore) {
+        bestScore = score;
+        best = key;
+      }
+    }
+    if (!best) break;
+    add[best] += 1;
+  }
+  return add;
+}
+
+/**
+ * Shows what a set of points would change, and spends them if the player agrees.
+ * @param {import("@minecraft/server").Player} player @param {Record<StatKey, number>} add @param {string} what
+ */
+function confirmStats(player, add, what) {
+  const p = profileOf(player);
+  const total = STAT_KEYS.reduce((sum, key) => sum + add[key], 0);
+  if (total === 0) {
+    notify(player, "§7No points chosen");
+    return openStats(player);
+  }
+  if (total > p.points) {
+    notify(player, `§cThat is ${total} points - you have ${p.points}`);
+    return openStatSliders(player);
+  }
+  const after = { ...p };
+  for (const key of STAT_KEYS) after[key] = p[key] + add[key];
+  const lines = STAT_KEYS.filter((key) => add[key] > 0).map((key) => `${STATS[key].color}${STATS[key].name}§r ${p[key]} §7>§r ${after[key]} §a(+${add[key]})`);
+  const form = new ActionFormData()
+    .title(`§d${what}`)
+    .body(`Spend §d${total}§r of your ${p.points} points:\n${lines.join("\n")}\n\n§7Before:§r\n${statSheet(p)}\n\n§7After:§r\n${statSheet(after)}`)
+    .button("§2Spend them", ICON.suggest)
+    .button("Change", ICON.sliders)
+    .button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice === 1) return openStatSliders(player);
+    if (choice !== 0) return openStats(player);
+    const now = profileOf(player);
+    const sum = STAT_KEYS.reduce((n, key) => n + add[key], 0);
+    if (sum > now.points) return openStats(player);
+    for (const key of STAT_KEYS) now[key] = Math.min(STAT_CAP, now[key] + add[key]);
+    now.points -= sum;
+    save(player);
+    applyPassives(player);
+    chime(player, "random.levelup", 1.3);
+    notify(player, `§dSpent ${sum} stat point${sum === 1 ? "" : "s"}`);
+    openStats(player);
+  });
+}
+
+// ---- classes
+
+/** @param {import("@minecraft/server").Player} player */
+function openClasses(player) {
+  const p = profileOf(player);
+  const form = new ActionFormData()
+    .title("§6Classes")
+    .body(
+      `Your class: §f${className(p)}§r\n` +
+        `§7Each class gives a lasting bonus and a skill (sneak and use the plate). At level ${ADVANCE_LEVEL} it takes its advanced form. You can change class at any time.`
+    );
+  for (const key of CLASS_KEYS) {
+    const mine = p.cls === key;
+    form.button(`${mine ? "§2> " : ""}${CLASSES[key].name}§r §8/ ${ADVANCED[key].name}\n§8${CLASSES[key].help}`, ICON[key]);
+  }
+  form.button("Back", ICON.back);
+  chime(player, "item.book.page_turn", 1.3);
+  show(form, player, (choice) => {
+    if (choice >= CLASS_KEYS.length) return backToPlate(player);
+    openClass(player, CLASS_KEYS[choice]);
+  });
+}
+
+/**
+ * One class up close: its bonus, its skill and its advanced form, with a button to take it.
+ * @param {import("@minecraft/server").Player} player @param {ClassKey} key
+ */
+function openClass(player, key) {
+  const p = profileOf(player);
+  const mine = p.cls === key;
+  const reach = p.level >= ADVANCE_LEVEL ? "§a(you have reached it)" : `§7(at level ${ADVANCE_LEVEL}, ${ADVANCE_LEVEL - p.level} to go)`;
+  const form = new ActionFormData()
+    .title(`§6${CLASSES[key].name}`)
+    .body(
+      `§eBonus§r\n${CLASSES[key].help}\n\n` +
+        `§eSkill§r (sneak and use the plate, every ${SKILL_COOLDOWN} s)\n${CLASSES[key].skill}\n\n` +
+        `§eAdvanced form: ${ADVANCED[key].name}§r ${reach}\n${ADVANCED[key].help} The skill recharges in ${ADVANCED_COOLDOWN} s.` +
+        (mine ? "\n\n§2This is your class." : "")
+    );
+  if (!mine) form.button(`§2Become ${withArticle(CLASSES[key].name)}`, ICON[key]);
+  form.button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (mine || choice !== 0) return openClasses(player);
+    p.cls = key;
+    p.mana = Math.min(p.mana, maxMana(p));
+    save(player);
+    applyPassives(player);
+    player.sendMessage(`§6[Overlord] §fYou are now a §e${className(p)}§f. §7${(advanced(p) ? ADVANCED : CLASSES)[key].help}`);
+    chime(player, "random.levelup", 1);
+    try {
+      const { x, y, z } = player.location;
+      for (let i = 0; i < 8; i++) player.dimension.spawnParticle("minecraft:villager_happy", { x: x + Math.cos(i * 0.8) * 0.8, y: y + 1 + (i % 3) * 0.4, z: z + Math.sin(i * 0.8) * 0.8 });
+    } catch {
+      // cosmetic only
+    }
+  });
+}
+
+// ---- guild requests
+
+const EVENT_ICONS = {
+  site: tex("tomb_key"), arena: tex("medal_of_valor"), camp: tex("warrior_captains_sigil"), bounty: tex("yggdrasil_gold_coin"),
+  raid: tex("raid_horn"), elite: tex("soul_fragment"), world_boss: tex("orb_of_death"),
+};
+
+/** The icon of a foe: its spawn egg, or something that stands for it. @param {string} typeId */
+function foeIcon(typeId) {
+  if (typeId === "minecraft:zombie") return "textures/items/rotten_flesh";
+  if (typeId === "minecraft:skeleton") return "textures/items/bone";
+  if (typeId.startsWith("event:")) return EVENT_ICONS[/** @type {keyof typeof EVENT_ICONS} */ (typeId.slice(6))] ?? ICON.quests;
+  const name = typeId.startsWith(`${NS}:`) ? typeId.slice(NS.length + 1) : "";
+  return name && EGGS.has(name) ? tex(`egg_${name}`) : ICON.vanilla;
+}
+
+/** @param {import("@minecraft/server").Player} player */
+function openQuests(player) {
+  const p = profileOf(player);
+  const rank = rankOf(p);
+  const next = RANKS[rank + 1];
+  const active = p.quest ? QUESTS.find((q) => q.key === p.quest?.quest) : undefined;
+  const open = QUESTS.filter((q) => q.rank <= rank);
+  const best = open.reduce((top, q) => (q.xp > (top?.xp ?? -1) && q.key !== active?.key ? q : top), /** @type {typeof QUESTS[number] | undefined} */ (undefined));
+  const soon = QUESTS.filter((q) => q.rank === rank + 1); // the next rank's requests are shown, locked; the rest wait
+  const later = QUESTS.filter((q) => q.rank > rank + 1).length;
+  const list = [...open, ...soon];
+  const form = new ActionFormData()
+    .title("§eGuild Requests")
+    .body(
+      `Your rank: ${RANKS[rank].color}${RANKS[rank].name}§r §7(${p.done} requests done)` +
+        (next ? `\n§7To ${next.color}${next.name}§7: ${bar((p.done - RANKS[rank].quests) / (next.quests - RANKS[rank].quests), 16, next.color)} §7${p.done}/${next.quests}` : "") +
+        (active && p.quest ? `\n\n§eCurrent:§r ${active.title}\n${bar(p.quest.progress / active.count, 20, "§e")} §7${p.quest.progress}/${active.count} ${active.what}` : "\n\n§7You hold no request. Pick one; you can hold one at a time.") +
+        (later > 0 ? `\n§7${later} more requests open at higher ranks.` : "")
+    );
+  /** @type {(() => void)[]} */
+  const actions = [];
+  if (active && p.quest) {
+    form.button(`§6Current: ${active.title}§r ${p.quest.progress}/${active.count}\n§8Tap to see it or give it up`, foeIcon(active.target));
+    actions.push(() => openRequest(player, active));
+  }
+  for (const quest of list) {
+    if (quest.key === active?.key) continue;
+    const locked = quest.rank > rank;
+    form.button(
+      locked
+        ? `§8${quest.title}\n§8Needs ${RANKS[quest.rank].name} rank`
+        : `${quest.title}${quest === best ? " §2(best pay)" : ""}\n§8${quest.count} x ${quest.what} - §6${quest.coins}§8 coins, §2${quest.xp}§8 XP`,
+      foeIcon(quest.target)
+    );
+    actions.push(() => {
+      if (locked) {
+        notify(player, `§7That request needs ${RANKS[quest.rank].name} rank`);
+        return openQuests(player);
+      }
+      openRequest(player, quest);
+    });
+  }
+  form.button("Back", ICON.back);
+  actions.push(() => backToPlate(player));
+  chime(player, "item.book.page_turn", 1.3);
+  show(form, player, (choice) => actions[choice]?.());
+}
+
+/**
+ * One request: what it asks and pays, and a button to take it (or, for the current one, to give it up).
+ * @param {import("@minecraft/server").Player} player @param {typeof QUESTS[number]} quest
+ */
+function openRequest(player, quest) {
+  const p = profileOf(player);
+  const current = p.quest?.quest === quest.key ? p.quest : null;
+  const held = p.quest && !current ? QUESTS.find((q) => q.key === p.quest?.quest) : undefined;
+  const form = new ActionFormData()
+    .title(`§e${quest.title}`)
+    .body(
+      `§7Defeat §f${quest.count} x ${quest.what}§7.\n` +
+        `§7Reward: §6${quest.coins} Gold Coins§7 and §a${quest.xp} XP§7.\n` +
+        `§7Rank: ${RANKS[quest.rank].color}${RANKS[quest.rank].name}§7 or higher.` +
+        (current ? `\n\n§eProgress:§r ${bar(current.progress / quest.count, 20, "§e")} §7${current.progress}/${quest.count}` : "") +
+        (held && p.quest ? `\n\n§cTaking it gives up "${held.title}" (${p.quest.progress}/${held.count}).` : "")
+    );
+  if (current) form.button("Keep going", ICON.quests).button("§4Give it up", ICON.back);
+  else form.button("§2Take this request", foeIcon(quest.target)).button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (current) {
+      if (choice === 1) {
+        p.quest = null;
         save(player);
-        notify(player, p.barShare ? `§7Status bar shown. It will flicker with ${owner}'s HUD.` : `§7Status bar given back to ${owner}. Your status is on the Adventurer's Plate.`);
-        return;
+        notify(player, "§7Request given up");
+        return openQuests(player);
       }
-      p.hud = !p.hud;
-      save(player);
-      notify(player, p.hud ? "§7Status bar shown" : "§7Status bar hidden");
-    } else if (choice === 4) openHelp(player);
-    else if (choice === 5) openBestiary(player);
-    else extraMenus[choice - 6]?.open(player);
+      return;
+    }
+    if (choice !== 0) return openQuests(player);
+    p.quest = { quest: quest.key, progress: 0 };
+    save(player);
+    chime(player, "random.orb", 1);
+    player.sendMessage(`§6[Guild] §fRequest taken: §e${quest.title}§f - defeat ${quest.count} x ${quest.what}.`);
+  });
+}
+
+// ---- bestiary
+
+const BESTIARY_PAGE = 10;
+
+/** @param {import("@minecraft/server").Player} player @param {number} [pageNo] */
+function openBestiary(player, pageNo = 0) {
+  const p = profileOf(player);
+  const entries = Object.entries(p.kills).sort((a, b) => b[1] - a[1]);
+  const pages = Math.max(1, Math.ceil(entries.length / BESTIARY_PAGE));
+  const at = Math.max(0, Math.min(pages - 1, pageNo));
+  const slice = entries.slice(at * BESTIARY_PAGE, (at + 1) * BESTIARY_PAGE);
+  const mastered = entries.filter(([typeId]) => knowledgeOf(p, typeId) >= 3).length;
+  const form = new ActionFormData()
+    .title("§eBestiary")
+    .body(
+      `§7Every kind of foe you slay is written here. At 5, 15 and 40 kills of a kind you know it better: +5% damage against it each time, and the first rank tells you what veterans know.\n\n` +
+        (entries.length > 0 ? `§f${entries.length}§7 kinds recorded, §f${mastered}§7 fully known.${pages > 1 ? ` Page ${at + 1} of ${pages}.` : ""}` : "§7Nothing recorded yet.")
+    );
+  /** @type {(() => void)[]} */
+  const actions = [];
+  for (const [typeId, kills] of slice) {
+    const rank = knowledgeOf(p, typeId);
+    const next = KNOWLEDGE[rank];
+    const from = rank > 0 ? KNOWLEDGE[rank - 1] : 0;
+    form.button(`${rank >= 3 ? "§6" : ""}${prettyName(typeId)}§r §8- ${kills} slain\n${next ? `${bar((kills - from) / (next - from), 12, "§2", "§7")} §8rank ${rank}/3` : "§6Fully known (+15%)"}`, foeIcon(typeId));
+    actions.push(() => openFoe(player, typeId, at));
+  }
+  if (at + 1 < pages) {
+    form.button("Next page", ICON.next);
+    actions.push(() => openBestiary(player, at + 1));
+  }
+  if (at > 0) {
+    form.button("Previous page", ICON.next);
+    actions.push(() => openBestiary(player, at - 1));
+  }
+  form.button("Back", ICON.back);
+  actions.push(() => backToPlate(player));
+  chime(player, "item.book.page_turn", 1.3);
+  show(form, player, (choice) => actions[choice]?.());
+}
+
+/**
+ * One foe of the bestiary: how many have fallen, what the player knows and the next rank.
+ * @param {import("@minecraft/server").Player} player @param {string} typeId @param {number} pageNo
+ */
+function openFoe(player, typeId, pageNo) {
+  const p = profileOf(player);
+  const kills = p.kills[typeId] ?? 0;
+  const rank = knowledgeOf(p, typeId);
+  const next = KNOWLEDGE[rank];
+  const from = rank > 0 ? KNOWLEDGE[rank - 1] : 0;
+  const form = new ActionFormData()
+    .title(`§e${prettyName(typeId)}`)
+    .body(
+      `§7Slain: §f${kills}\n§7Knowledge: §f${rank}/3§7 (§a+${rank * 5}%§7 damage against it)` +
+        (next ? `\n§7Next rank at ${next}: ${bar((kills - from) / (next - from), 16, "§a")} §7${kills}/${next}` : "\n§6You know this foe as well as anyone can.") +
+        (rank >= 1 && TIPS[typeId] ? `\n\n§eWhat veterans know§r\n${TIPS[typeId]}` : TIPS[typeId] ? "\n\n§7Slay 5 to learn what veterans know of it." : "")
+    )
+    .button("Back", ICON.back);
+  show(form, player, () => openBestiary(player, pageNo));
+}
+
+// ---- find, settings and help
+
+/** Pages whose name (or section) holds every word of the text. @param {string} text @param {import("@minecraft/server").Player} player */
+function findPages(text, player) {
+  const words = text.toLowerCase().split(/\s+/).filter((w) => w.length > 0);
+  if (words.length === 0) return [];
+  return extraMenus.filter((page) => {
+    const group = GROUPS.find((g) => g.key === page.group);
+    const hay = `${plain(labelOf(page, player))} ${page.key} ${group?.name ?? ""}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
   });
 }
 
 /** @param {import("@minecraft/server").Player} player */
-function openBestiary(player) {
+function openFind(player) {
+  new ModalFormData()
+    .title("§9Find a page")
+    .textField("What are you looking for? (for example: forge, party, quests, race)", "forge")
+    .show(player)
+    .then((response) => {
+      if (response.canceled || !response.formValues || !player.isValid) return openMenu(player);
+      const found = findPages(String(response.formValues[0] ?? ""), player);
+      if (found.length === 1) return openPage(player, found[0]);
+      const form = new ActionFormData().title("§9Found").body(found.length > 0 ? `§7${found.length} pages:` : "§7No page by that name.");
+      for (const page of found) {
+        if (page.icon) form.button(labelOf(page, player), page.icon);
+        else form.button(labelOf(page, player));
+      }
+      form.button("Search again", ICON.search);
+      form.button("Back", ICON.back);
+      show(form, player, (choice) => {
+        if (choice < found.length) return openPage(player, found[choice]);
+        if (choice === found.length) return openFind(player);
+        openMenu(player);
+      });
+    })
+    .catch((error) => console.warn(`[Overlord] plate search failed: ${error}`));
+}
+
+/** @param {import("@minecraft/server").Player} player */
+function openSettings(player) {
   const p = profileOf(player);
-  const entries = Object.entries(p.kills).sort((a, b) => b[1] - a[1]).slice(0, 24);
-  const lines = entries.map(([typeId, kills]) => {
-    const rank = knowledgeOf(p, typeId);
-    const next = KNOWLEDGE[rank];
-    const tip = rank >= 1 && TIPS[typeId] ? `\n  §7${TIPS[typeId]}§r` : "";
-    return `§e${prettyName(typeId)}§r - ${kills} slain, rank ${rank}/3${rank > 0 ? ` (§a+${rank * 5}%§r)` : ""}${next ? `, next at ${next}` : ""}${tip}`;
-  });
+  const prefs = plateOf(p);
   const form = new ActionFormData()
-    .title("Bestiary")
-    .body(
-      "Every kind of foe you slay is recorded. Ranks at 5, 15 and 40 kills each add 5% damage against it; rank 1 also reveals what veterans know.\n\n" +
-        (lines.length > 0 ? lines.join("\n") : "Nothing recorded yet.")
-    )
-    .button("Back");
-  show(form, player, () => openMenu(player));
+    .title("Settings and help")
+    .body("§7How the plate looks and sounds, which pages it pins, and how the world works.")
+    .button(statusButton(p), ICON.hud)
+    .button(`Plate sounds: ${prefs.sound ? "§2on" : "§4off"}\n§8Page turns and chimes`, ICON.sound)
+    .button(`Pinned pages (${prefs.pins.length}/${MAX_PINS})\n§8Shown on the home page`, ICON.pin)
+    .button("How it works\n§8Topics, one at a time", ICON.help)
+    .button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice === 0) {
+      toggleStatus(player, p);
+      return openSettings(player);
+    }
+    if (choice === 1) {
+      prefs.sound = !prefs.sound;
+      save(player);
+      chime(player, "item.book.page_turn", 1.3);
+      return openSettings(player);
+    }
+    if (choice === 2) return openPins(player);
+    if (choice === 3) return openHelp(player);
+    openMenu(player);
+  });
+}
+
+/**
+ * The status button's text. When another add-on owns the action bar, the status goes to the top-left corner
+ * or shares the bar with it.
+ * @param {Profile} p
+ */
+function statusButton(p) {
+  const owner = actionBarOwner();
+  if (owner && hudMode.title) return `Status (top-left): ${p.hud ? "§2shown" : "§4hidden"}\n§8Level, mana and XP in the corner`;
+  if (owner) return p.barShare ? `Status bar: §2shared§r\n§8Give it back to ${owner}` : `Status bar: §6on the plate§r\n§8Share the bar with ${owner} (it flickers)`;
+  return `Status bar: ${p.hud ? "§2shown" : "§4hidden"}\n§8Level, mana and XP above the hotbar`;
+}
+
+/** @param {import("@minecraft/server").Player} player @param {Profile} p */
+function toggleStatus(player, p) {
+  const owner = actionBarOwner();
+  if (owner && hudMode.title) {
+    p.hud = !p.hud;
+    save(player);
+    notify(player, p.hud ? "§7Status shown in the top-left corner" : "§7Status hidden");
+    if (!p.hud) sendTitleHud(player, true);
+    return;
+  }
+  if (owner) {
+    p.barShare = !p.barShare;
+    p.hud = true;
+    save(player);
+    notify(player, p.barShare ? `§7Status bar shown. It will flicker with ${owner}'s HUD.` : `§7Status bar given back to ${owner}. Your status is on the Adventurer's Plate.`);
+    return;
+  }
+  p.hud = !p.hud;
+  save(player);
+  notify(player, p.hud ? "§7Status bar shown" : "§7Status bar hidden");
+}
+
+/** Chooses the pinned pages with a toggle per page. @param {import("@minecraft/server").Player} player */
+function openPins(player) {
+  const p = profileOf(player);
+  const prefs = plateOf(p);
+  const pages = GROUPS.flatMap((g) => pagesOf(g.key));
+  const form = new ModalFormData().title(`Pin up to ${MAX_PINS} pages`);
+  for (const page of pages) {
+    const group = GROUPS.find((g) => g.key === page.group);
+    form.toggle(`${plain(labelOf(page, player).split("\n")[0])} §8(${group?.name ?? ""})`, { defaultValue: prefs.pins.includes(page.key) });
+  }
+  form.submitButton("Pin");
+  form
+    .show(player)
+    .then((response) => {
+      if (response.canceled || !response.formValues || !player.isValid) return openSettings(player);
+      const chosen = pages.filter((_page, i) => response.formValues?.[i] === true).map((page) => page.key);
+      // keep earlier pins first, so that a fifth choice drops the newest
+      const ordered = [...prefs.pins.filter((key) => chosen.includes(key)), ...chosen.filter((key) => !prefs.pins.includes(key))];
+      prefs.pins = ordered.slice(0, MAX_PINS);
+      save(player);
+      notify(player, chosen.length > MAX_PINS ? `§7Only ${MAX_PINS} pages can be pinned; the first ${MAX_PINS} were kept` : `§7${prefs.pins.length} page${prefs.pins.length === 1 ? "" : "s"} pinned`);
+      openSettings(player);
+    })
+    .catch((error) => console.warn(`[Overlord] plate pins failed: ${error}`));
+}
+
+/** The topics of "How it works". */
+function helpTopics() {
+  return [
+    { name: "Levels and stats", text: `Defeating mobs gives XP. Each level grants ${POINTS_PER_LEVEL} stat points (max level ${MAX_LEVEL}).\n\n` + STAT_KEYS.map((k) => `${STATS[k].color}${STATS[k].name}§r: ${STATS[k].help}`).join("\n") + `\n\nDying costs a tenth of the XP gathered towards your next level.` },
+    { name: "Classes", text: `Each class gives a lasting bonus and an active skill: sneak and use the plate to trigger it (${SKILL_COOLDOWN} s cooldown). At level ${ADVANCE_LEVEL} your class takes its advanced form (Sword Saint, High Wizard, Master Assassin, High Priest) with a stronger bonus and a faster skill.` },
+    { name: "Mana", text: "Staff, ring, tome and weapon abilities cost mana, which recovers over time. Scrolls and potions cost none; Healing Potions also restore mana. Stand on a Block of Data Crystal and your mana returns three times as fast." },
+    { name: "Spells", text: "Open the Grimoire to learn tier magic with Data Crystals and assign up to four spells; cast them with the Magic Wand (sneak + use switches spell), or straight from the Grimoire. Each spell grows stronger with use. Using a scroll or tome of a spell you know counts towards its mastery, and reading a tome teaches you its spell for free once your level allows. Beyond god-tier lies an unknown tier, for those at level 100 who know three god-tier spells." },
+    { name: "Data Crystals", text: "Every monster you slay has a chance to drop one (one in ten, more against stronger foes); bosses carry several; the Nazarick Maid and the Dwarf smith sell them for 6 Gold Coins. Spend them in the Grimoire to learn spells." },
+    { name: "Guild requests and ranks", text: "Accept a request, defeat the targets and earn Gold Coins and XP. Completed requests raise your adventurer rank from Copper to Adamantite and unlock harder requests. Some requests ask for deeds instead of kills: discovering sites, clearing camps, finishing bounties, winning a Tomb Raid, slaying elites or a world boss." },
+    { name: "Daily bounty", text: "Every in-game day the guild posts one bounty for everyone. Finish bounties on consecutive days to build a streak worth up to +50%." },
+    { name: "Bestiary", text: "Every 5, 15 and 40 kills of a kind of foe add 5% damage against it; the first rank also tells you what veterans know of it." },
+    { name: "Titles", text: "Great deeds earn titles; wear one in front of your name from the Character section." },
+    { name: "Party and companions", text: `Create a retainer and hire up to two mercenaries from the Party page. Set their stance with the Command Banner (sneak + use switches Come / Go / Stay). Their kills count as yours. Players within ${PARTY_RANGE} blocks of a kill receive half its XP and quest credit.\n\nYour retainer levels with you and mercenaries earn XP from your kills. Fighting together builds a bond with each companion that strengthens its skills, and each can be given a tactic. Hurt companions fall back, drink your healing potions and recover between fights. Hold the Command Banner to see everyone's health.` },
+    { name: "The world", text: "Monsters that spawn near you take a level close to yours (more health, harder hits, more XP). The most dangerous ones only appear once someone nearby is strong enough, and from level 5 Nazarick may send a patrol after you at night.\n\nAbout one monster in twenty spawns as an elite: tougher, five levels higher, worth triple XP and carrying coins and a Data Crystal." },
+    { name: "Reputation", text: "Factions remember what you do. Kill their people and they turn on you until the grudge fades." },
+    { name: "Camps and travel", text: "The wilds hold camps and outposts of the factions: Kingdom, Empire, goblins, bandits, adventurers, lizardmen and Nazarick. Finding one gives XP; adventurers, guards and soldiers may tell you where the nearest lies. Cleared camps are re-manned after ten minutes. Friendly camps you have discovered can be returned to from the Travel page for 5 Gold Coins." },
+    { name: "Combat", text: "Hitting a mob shows its remaining health. Agility adds a 0.4% critical chance per point (+50% damage)." },
+    { name: "Runes and reinforcing", text: "A Dwarf Runesmith can inscribe one rune on a weapon: Fire (burns), Frost (slows), Storm (a second jolt) or Life (heals you). Runes are crafted from Data Crystals or bought from the runesmith. Stand near a Dwarf Runesmith and choose Reinforce weapon to raise the weapon in your hand up to +5 (6% melee damage each) for Gold Coins and adamantite." },
+    { name: "Arena", text: "Speak to the Arena Master at an Imperial Arena to fight five rounds for coins and XP. At level 50 the last round is Go Gin, the Martial Lord." },
+    { name: "Tomb Raid", text: "Blow a Horn of the Tomb Raid to fight five waves. The raid tier follows your level (1-19, 20-49, 50+) and pays coins, crystals and XP." },
+    { name: "World bosses", text: "Some mornings a great foe appears near a strong adventurer and the whole world is told. Everyone nearby when it falls is rewarded." },
+    { name: "World Items", text: "Three relics dropped by the greatest foes: Avarice and Generosity banks a tenth of your kill XP, the Depiction of Nature and Society banishes lesser monsters, and Longinus erases one foe at the cost of three of your levels." },
+    { name: "Showing your plate", text: `Adventurers show their plates to one another. "Show my plate" on the plate page sends your rank, level, class and deeds to every player within ${SHOW_RANGE} blocks.` },
+  ];
+}
+
+/** @param {import("@minecraft/server").Player} player */
+function openHelp(player) {
+  const topics = helpTopics();
+  const form = new ActionFormData().title("How it works").body("§7Choose a topic.");
+  for (const topic of topics) form.button(topic.name, ICON.help);
+  form.button("Back", ICON.back);
+  show(form, player, (choice) => {
+    if (choice >= topics.length) return openSettings(player);
+    openTopic(player, choice);
+  });
+}
+
+/** @param {import("@minecraft/server").Player} player @param {number} at */
+function openTopic(player, at) {
+  const topics = helpTopics();
+  const topic = topics[at];
+  if (!topic) return openHelp(player);
+  const form = new ActionFormData().title(topic.name).body(topic.text);
+  const next = topics[at + 1];
+  if (next) form.button(`Next: ${next.name}`, ICON.next);
+  form.button("All topics", ICON.help);
+  chime(player, "item.book.page_turn", 1.1);
+  show(form, player, (choice) => {
+    if (next && choice === 0) return openTopic(player, at + 1);
+    openHelp(player);
+  });
 }
 
 /**
@@ -1420,144 +2278,55 @@ function show(form, player, onChoice) {
     .catch((error) => console.warn(`[Overlord] menu failed: ${error}`));
 }
 
-/** @param {import("@minecraft/server").Player} player */
-function openStats(player) {
-  const p = profileOf(player);
-  const form = new ActionFormData()
-    .title("Stat points")
-    .body(`Unspent points: §d${p.points}§r\nEach stat can be raised to ${STAT_CAP}.`);
-  for (const key of STAT_KEYS) {
-    form.button(`${STATS[key].name}  ${p[key]}/${STAT_CAP}\n${STATS[key].help}`);
+// The plate's own pages, in the sections other modules add to.
+registerMenu(
+  (player) => {
+    const p = profileOf(player);
+    return `Stat points${p.points > 0 ? ` §5(${p.points} to spend)` : ""}\n§8STR ${p.str}  VIT ${p.vit}  INT ${p.int}  AGI ${p.agi}`;
+  },
+  openStats,
+  false,
+  {
+    key: "stats", group: "hero", order: 10, icon: ICON.str,
+    alert: (player) => {
+      const p = profileOf(player);
+      return p.points > 0 ? `§5${p.points} stat point${p.points === 1 ? "" : "s"} to spend` : "";
+    },
   }
-  form.button("Back");
-  show(form, player, (choice) => {
-    if (choice >= STAT_KEYS.length) return openMenu(player);
-    const key = STAT_KEYS[choice];
-    if (p.points <= 0) notify(player, "§7No stat points to spend - level up first");
-    else if (p[key] >= STAT_CAP) notify(player, `§7${STATS[key].name} is already at its limit`);
-    else {
-      p[key] += 1;
-      p.points -= 1;
-      save(player);
-      applyPassives(player);
-    }
-    openStats(player);
-  });
-}
-
-/** @param {import("@minecraft/server").Player} player */
-function openClasses(player) {
-  const p = profileOf(player);
-  const form = new ActionFormData()
-    .title("Choose a class")
-    .body(`Current class: §f${CLASSES[p.cls].name}§r\nYou can change class at any time.`);
-  form.body(
-    `Current class: §f${CLASSES[p.cls].name}§r\nYou can change class at any time.\n\n` +
-      CLASS_KEYS.map((k) => `§e${CLASSES[k].name}§r skill - ${CLASSES[k].skill}`).join("\n") +
-      `\n\nSneak and use the plate to trigger your class skill (${SKILL_COOLDOWN} s cooldown).` +
-      `\n\nAt level ${ADVANCE_LEVEL} your class takes its advanced form and the skill recharges in ${ADVANCED_COOLDOWN} s:\n` +
-      CLASS_KEYS.map((key) => `§e${ADVANCED[key].name}§r (${CLASSES[key].name}): ${ADVANCED[key].help}`).join("\n")
-  );
-  for (const key of CLASS_KEYS) form.button(`${CLASSES[key].name}\n${CLASSES[key].help}`);
-  form.button("Back");
-  show(form, player, (choice) => {
-    if (choice >= CLASS_KEYS.length) return openMenu(player);
-    p.cls = CLASS_KEYS[choice];
-    p.mana = Math.min(p.mana, maxMana(p));
-    save(player);
-    applyPassives(player);
-    player.sendMessage(`§6[Overlord] §fYou are now a §e${CLASSES[p.cls].name}§f. §7${CLASSES[p.cls].help}`);
-  });
-}
-
-/** @param {import("@minecraft/server").Player} player */
-function openQuests(player) {
-  const p = profileOf(player);
-  const active = p.quest ? QUESTS.find((q) => q.key === p.quest?.quest) : undefined;
-  if (active && p.quest) {
-    const form = new ActionFormData()
-      .title("Guild quest")
-      .body(
-        `§e${active.title}§r\nDefeat ${active.count} × ${active.what}.\n` +
-          `Progress: §a${p.quest.progress}/${active.count}§r\n` +
-          `Reward: §6${active.coins} Gold Coins§r, §a${active.xp} XP§r`
-      )
-      .button("Keep going")
-      .button("Abandon quest");
-    show(form, player, (choice) => {
-      if (choice === 1) {
-        p.quest = null;
-        save(player);
-        notify(player, "§7Quest abandoned");
-      }
-    });
-    return;
+);
+registerMenu(
+  (player) => {
+    const p = profileOf(player);
+    return `Class: ${className(p)}\n§8${p.cls === "none" ? "Choose how you fight" : CLASSES[p.cls].skill}`;
+  },
+  openClasses,
+  false,
+  { key: "class", group: "hero", order: 20, icon: ICON.warrior, alert: (player) => (profileOf(player).cls === "none" ? "§6Choose a class" : "") }
+);
+registerMenu(
+  (player) => {
+    const p = profileOf(player);
+    const quest = p.quest ? QUESTS.find((q) => q.key === p.quest?.quest) : undefined;
+    return quest && p.quest ? `Guild requests\n§8${quest.title} ${p.quest.progress}/${quest.count}` : "Guild requests\n§8Take a request for coins and rank";
+  },
+  openQuests,
+  false,
+  {
+    key: "quests", group: "guild", order: 10, icon: ICON.quests,
+    alert: (player) => {
+      const p = profileOf(player);
+      const quest = p.quest ? QUESTS.find((q) => q.key === p.quest?.quest) : undefined;
+      return quest && p.quest ? `§6Request: ${quest.title} ${p.quest.progress}/${quest.count}` : "§6Take a guild request";
+    },
   }
-  const rank = rankOf(p);
-  const form = new ActionFormData()
-    .title("Adventurers' Guild")
-    .body(`Your rank: ${RANKS[rank].color}${RANKS[rank].name}§r. Pick a request; you can hold one at a time.`);
-  for (const quest of QUESTS) {
-    const locked = quest.rank > rank;
-    form.button(
-      locked
-        ? `§8${quest.title}\nRequires ${RANKS[quest.rank].name} rank`
-        : `${quest.title}\n${quest.count} × ${quest.what} - ${quest.coins} coins, ${quest.xp} XP`
-    );
-  }
-  form.button("Back");
-  show(form, player, (choice) => {
-    if (choice >= QUESTS.length) return openMenu(player);
-    const quest = QUESTS[choice];
-    if (quest.rank > rank) {
-      notify(player, `§7That request needs ${RANKS[quest.rank].name} rank`);
-      return openQuests(player);
-    }
-    p.quest = { quest: quest.key, progress: 0 };
-    save(player);
-    player.sendMessage(`§6[Guild] §fQuest accepted: §e${quest.title}§f - defeat ${quest.count} × ${quest.what}.`);
-  });
-}
+);
+registerMenu(
+  (player) => `Bestiary (${Object.keys(profileOf(player).kills).length} kinds)\n§8Foes you know and how well`,
+  (player) => openBestiary(player),
+  false,
+  { key: "bestiary", group: "guild", order: 30, icon: ICON.bestiary }
+);
 
-/** @param {import("@minecraft/server").Player} player */
-function openHelp(player) {
-  const form = new ActionFormData()
-    .title("How it works")
-    .body(
-      "§eLevels§r: defeating mobs gives XP. Each level grants " +
-        `${POINTS_PER_LEVEL} stat points (max level ${MAX_LEVEL}).\n\n` +
-        STAT_KEYS.map((k) => `${STATS[k].color}${STATS[k].name}§r: ${STATS[k].help}`).join("\n") +
-        "\n\n§eMana§r: staff, ring, tome and weapon abilities cost mana, which recovers over time. Scrolls and potions cost none; Healing Potions also restore mana.\n\n" +
-        "§eWorld§r: monsters that spawn near you take a level close to yours (more health, harder hits, more XP). The most dangerous ones only appear once someone nearby is strong enough, and from level 5 Nazarick may send a patrol after you at night.\n\n" +
-        "§eParty§r: create a retainer and hire up to two mercenaries from the Party entry of this menu. Set their stance with the Command Banner (sneak + use switches Come / Go / Stay). Their kills count as yours.\n\n" +
-        "§eBestiary§r: every 5, 15 and 40 kills of a kind of foe add 5% damage against it.\n\n" +
-        "§eReputation§r: factions remember what you do. Kill their people and they turn on you until the grudge fades.\n\n" +
-        "§eElites§r: about one monster in twenty spawns as an elite - tougher, five levels higher, worth triple XP and carrying coins and a Data Crystal.\n\n" +
-        "§eData Crystals§r: every monster you slay has a chance to drop one (one in ten, more against stronger foes); bosses carry several; the Nazarick Maid and the Dwarf smith sell them for 6 Gold Coins. Spend them in the Grimoire to learn spells.\n\n" +
-        "§eDaily bounty§r: every in-game day the guild posts one bounty for everyone. Finish bounties on consecutive days to build a streak worth up to +50%.\n\n" +
-        "§eTitles§r: great deeds earn titles; wear one in front of your name from this menu.\n\n" +
-        `§eClass mastery§r: at level ${ADVANCE_LEVEL} your class takes its advanced form (Sword Saint, High Wizard, Master Assassin, High Priest) with a stronger bonus and a faster skill.\n\n` +
-        "§eScrolls and tomes§r: using a scroll or tome of a spell you know counts towards its mastery, and reading a tome teaches you its spell for free once your level allows.\n\n" +
-        "§eMana font§r: stand on a Block of Data Crystal and your mana returns three times as fast.\n\n" +
-        "§eGuild deeds§r: some requests ask for deeds instead of kills - discovering sites, clearing camps, finishing bounties, winning a Tomb Raid, slaying elites or a world boss.\n\n" +
-        "§eRunes§r: a Dwarf Runesmith can inscribe one rune on a weapon - Fire (burns), Frost (slows), Storm (a second jolt) or Life (heals you). Runes are crafted from Data Crystals or bought from the runesmith.\n\n" +
-        "§eArena§r: speak to the Arena Master at an Imperial Arena to fight five rounds for coins and XP. At level 50 the last round is Go Gin, the Martial Lord.\n\n" +
-        "§eWorld Items§r: three relics dropped by the greatest foes - Avarice and Generosity banks a tenth of your kill XP, the Depiction of Nature and Society banishes lesser monsters, and Longinus erases one foe at the cost of three of your levels.\n\n" +
-        "§eWorld bosses§r: some mornings a great foe appears near a strong adventurer and the whole world is told. Everyone nearby when it falls is rewarded.\n\n" +
-        "§eReinforcing§r: stand near a Dwarf Runesmith and choose Reinforce weapon to raise the weapon in your hand up to +5 (6% melee damage each) for Gold Coins and adamantite.\n\n" +
-        "§eTravel§r: friendly camps you have discovered can be returned to from the Travel entry for 5 Gold Coins.\n\n" +
-        "§eCamps§r: the wilds hold camps and outposts of the factions - Kingdom, Empire, goblins, bandits, adventurers, lizardmen and Nazarick. Finding one gives XP; adventurers, guards and soldiers may tell you where the nearest lies. Cleared camps are re-manned after ten minutes.\n\n" +
-        "§eCombat§r: hitting a mob shows its remaining health. Agility adds a 0.4% critical chance per point (+50% damage). Dying costs a tenth of the XP gathered towards your next level.\n\n" +
-        "§eSpells§r: open the Grimoire to learn tier magic with Data Crystals and assign up to four spells; cast them with the Magic Wand (sneak + use switches spell), or straight from the Grimoire. Each spell grows stronger with use. The Grimoire also finds spells by name, shows what you can learn right now, and keeps three loadouts. Beyond god-tier lies an unknown tier, for those at level 100 who know three god-tier spells.\n\n" +
-        `§eClasses§r: each class gives a permanent bonus and an active skill - sneak and use the plate to trigger it (${SKILL_COOLDOWN} s cooldown).\n\n` +
-        "§eGuild quests§r: accept a request, defeat the targets and earn Gold Coins and XP. Completed quests raise your adventurer rank from Copper to Adamantite and unlock harder requests.\n\n" +
-        `§eParty§r: players within ${PARTY_RANGE} blocks of a kill receive half its XP and quest credit.\n\n` +
-        "§eCompanions§r: your retainer levels with you and mercenaries earn XP from your kills. Fighting together builds a bond with each companion that strengthens its skills, every companion learns a second skill at level 20, and each can be given a tactic. Hurt companions fall back, drink your healing potions and recover between fights. Hold the Command Banner to see everyone's health.\n\n" +
-        "§eTomb Raid§r: blow a Horn of the Tomb Raid to fight five waves. The raid tier follows your level (1-19, 20-49, 50+) and pays coins, crystals and XP."
-    )
-    .button("Back");
-  show(form, player, () => openMenu(player));
-}
 
 // -------------------------------------------------------------------- loops
 
