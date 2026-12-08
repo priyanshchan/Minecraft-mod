@@ -120,12 +120,14 @@ def maw_face(p, rim=LIP, glow=GLOW, vertical=False):
     p.fill(rim)
     p.rect(0, 0, w, 0.3, shade(rim, 1.3))
     p.ellipse(0.2, 0.2, w - 0.2, h - 0.2, shade(rim, 0.8))
-    p.ellipse(0.55, 0.55, w - 0.55, h - 0.55, "#0a0010")
-    if w >= 2.4 and h >= 2.4:
-        p.ellipse(1.0, 1.0, w - 1.0, h - 1.0, GLOW_D)
-        p.ellipse(1.5, 1.5, w - 1.5, h - 1.5, glow)
-        if w >= 3 and h >= 3:
-            p.ellipse(w / 2 - 0.5, h / 2 - 0.5, w / 2 + 0.5, h / 2 + 0.5, GLOW_L)
+    mx, my = min(0.55, w * 0.18), min(0.55, h * 0.18)
+    p.ellipse(mx, my, w - mx, h - my, "#0a0010")
+    mx, my = min(1.0, w * 0.28), min(1.0, h * 0.28)
+    p.ellipse(mx, my, w - mx, h - my, GLOW_D)
+    mx, my = min(1.4, w * 0.36), min(1.4, h * 0.36)
+    p.ellipse(mx, my, w - mx, h - my, glow)
+    if w >= 3 and h >= 3:
+        p.ellipse(w / 2 - 0.4, h / 2 - 0.4, w / 2 + 0.4, h / 2 + 0.4, GLOW_L)
     if not vertical:
         n = max(2, int(w / 0.8))
         for k in range(n):  # teeth: triangles from the top and bottom lips
