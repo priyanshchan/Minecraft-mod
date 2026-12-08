@@ -1195,10 +1195,10 @@ players.splice(0, players.length, ...everyone, zoe);
 {
   const bosses = await import("./bosses.js");
   // the table: three phases of moves each, every move of a known shape
-  const shapes = new Set(["slam", "ring", "line", "barrage", "pull", "blink", "summon"]);
+  const shapes = new Set(["slam", "ring", "line", "barrage", "pull", "blink", "summon", "waves"]);
   assert.ok(Object.keys(bosses.BOSSES).length >= 18);
   for (const [key, b] of Object.entries(bosses.BOSSES)) {
-    assert.equal(b.moves.length, 3, key); assert.ok(b.damage > 0 && b.name, key);
+    assert.equal(b.moves.length, bosses.phasesOf(b).length + 1, key); assert.ok(b.damage > 0 && b.name, key);
     for (const m of b.moves.flat()) assert.ok(shapes.has(m.shape) && m.power > 0 && m.name, `${key}: ${m.name}`);
   }
   // a small arena: players are found by distance
@@ -1241,8 +1241,8 @@ players.splice(0, players.length, ...everyone, zoe);
   const struck = near.taken; assert.ok(struck > 0 && bosses.hazards.length > 0, "a frozen field");
   bosses.tickHazards(t + 10); assert.ok(near.taken > struck, "standing on it hurts"); near.location = { x: 30, y: 64, z: 30 }; const moved = near.taken; bosses.tickHazards(t + 20); assert.equal(near.taken, moved, "stepping off is safe");
   bosses.tickHazards(t + 100000); assert.equal(bosses.hazards.length, 0, "the ground thaws");
-  // the last phase enrages; a ring spares those close in
-  boss.health.currentValue = 100; bosses.step(fight, ++t, pick(0)); assert.equal(fight.phase, 2); assert.ok(near.titles.some((s) => s.includes("Enraged"))); assert.ok(boss.effects.has("strength"));
+  // the last phase enrages (Cocytus, a Floor Guardian, has four since v11.11); a ring spares those close in
+  boss.health.currentValue = 80; bosses.step(fight, ++t, pick(0)); assert.equal(fight.phase, 3); assert.ok(near.titles.some((s) => s.includes("Enraged"))); assert.ok(boss.effects.has("strength"));
   near.location = { x: 1.5, y: 64, z: 0 }; far.location = { x: 6, y: 64, z: 0 }; near.taken = 0; far.taken = 0; fight.next = 0; fight.pending = undefined;
   const ring = bosses.movesOf(fight).findIndex((m) => m.shape === "ring"); bosses.step(fight, t += 50, pick((ring + 0.5) / bosses.movesOf(fight).length));
   assert.equal(fight.pending.move.shape, "ring"); while (fight.pending) bosses.step(fight, ++t, pick(0)); assert.equal(near.taken, 0, "inside the ring is safe"); assert.ok(far.taken > 0);
@@ -2875,6 +2875,58 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   assert.equal(hp(near), 300 - 22); assert.equal(hp(far), 300); assert.equal(near.getEffect("slowness").amplifier, 5); assert.equal(B.getEffect("regeneration").amplifier, 1);
   B.health.currentValue = 20; hand = undefined; B.dimension.getEntities = anyDistance; B.dimension.mobs = [];
   for (const pl of [V, weak, B]) players.splice(players.indexOf(pl), 1);
+}
+
+// ---- v11.11: Ainz and the Floor Guardians - four phases, more moves, poses, rolling waves ----
+{
+  const bosses = await import("./bosses.js");
+  const great = ["ainz", "albedo", "shalltear", "cocytus", "demiurge", "aura", "mare", "pandoras_actor"];
+  for (const key of great) {
+    const b = bosses.BOSSES[key];
+    assert.deepEqual(bosses.phasesOf(b), bosses.GREAT_PHASES, key); assert.equal(b.moves.length, 4, key);
+    assert.ok(b.moves.flat().length >= 10, `${key} has ${b.moves.flat().length} moves`); assert.ok(b.title && b.style, key);
+    assert.ok(b.moves[3].some((m) => m.power >= 2), `${key} ends with a great blow`);
+  }
+  assert.equal(bosses.phasesOf(bosses.BOSSES.garmr), bosses.PHASES, "the other bosses keep three phases");
+  const fighters = [];
+  const arena = { id: "overworld", mobs: [], spawned: [], spawnParticle() {}, playSound() {},
+    getPlayers: (q) => fighters.filter((p) => Math.hypot(p.location.x - q.location.x, p.location.z - q.location.z) <= (q.maxDistance ?? 1e9)),
+    getEntities: () => arena.mobs, spawnEntity(type, at) { const e = { typeId: type, location: at, tags: new Set(), addTag(t) { this.tags.add(t); } }; arena.spawned.push(e); return e; } };
+  const fighter = (name, x, z) => { const p = { id: name, name, typeId: "minecraft:player", isValid: true, location: { x, y: 64, z }, dimension: arena, taken: 0, titles: [], msgs: [], bar: "",
+    applyDamage(n) { p.taken += n; }, applyKnockback() {}, getViewDirection: () => ({ x: 0, y: 0, z: 1 }), sendMessage(m) { p.msgs.push(m); }, playSound() {},
+    onScreenDisplay: { setTitle(t, o) { p.titles.push(`${t}|${o?.subtitle}`); }, setActionBar(t) { p.bar = t; } }, getDynamicProperty() {}, setDynamicProperty() {}, effects: new Map(),
+    addEffect(e, d, o) { p.effects.set(e, { d, a: o?.amplifier ?? 0 }); }, getComponent() { return undefined; } }; fighters.push(p); return p; };
+  const lich = { id: "ainz1", typeId: "overlord:ainz", isValid: true, location: { x: 0, y: 64, z: 0 }, dimension: arena, effects: new Map(), tags: new Set(), hasTag: () => false, poses: [],
+    health: { currentValue: 2000, effectiveMax: 2000 }, getComponent(c) { return c === "minecraft:health" ? this.health : undefined; },
+    addEffect(e, d, o) { this.effects.set(e, o?.amplifier ?? 0); }, teleport(to) { this.location = { ...to }; }, playAnimation(name) { this.poses.push(name); } };
+  const close = fighter("close", 2, 0), mid = fighter("mid", 6, 0), wide = fighter("wide", 12, 0);
+  const fight = bosses.engage(lich);
+  assert.ok(close.titles.some((x) => x.includes("Ainz Ooal Gown") && x.includes("Sorcerer King")), "the Sorcerer King announces himself");
+  // four phases: at three-quarters, half and a quarter of his health; enraged in the fourth
+  let t = 5000; const pick = (n) => () => n;
+  for (const [hp, phase] of [[1400, 1], [900, 2], [400, 3]]) { lich.health.currentValue = hp; bosses.step(fight, ++t, pick(0)); assert.equal(fight.phase, phase, `at ${hp}`); }
+  assert.ok(close.titles.some((x) => x.includes("Enraged")) && lich.effects.has("strength"));
+  assert.equal(bosses.movesOf(fight).length, bosses.BOSSES.ainz.moves.flat().length, "every move is open to him at the end");
+  // he takes a caster's pose as he winds up, and the final blow its own
+  const choose = (name) => { const moves = bosses.movesOf(fight); const i = moves.findIndex((m) => m.name === name); fight.next = 0; fight.pending = undefined; bosses.step(fight, t += 100, pick((i + 0.5) / moves.length)); assert.equal(fight.pending.move.name, name); };
+  choose("Negative Burst"); assert.equal(lich.poses.at(-1), "animation.overlord.cast_slam");
+  while (fight.pending) bosses.step(fight, ++t, pick(0));
+  choose("The Goal of All Life Is Death"); assert.equal(lich.poses.at(-1), "animation.overlord.cast_god");
+  for (const p of fighters) { p.taken = 0; p.effects.clear(); }
+  while (fight.pending) bosses.step(fight, ++t, pick(0));
+  assert.ok(close.taken > 0 && mid.taken > 0 && wide.taken > 0, "it reaches twelve blocks"); assert.equal(close.effects.get("wither").a, 1, "and withers what it strikes");
+  // Wave of Despair: bands roll outward one after another - each strikes only its own band
+  for (const p of fighters) { p.taken = 0; p.effects.clear(); }
+  choose("Wave of Despair"); assert.equal(lich.poses.at(-1), "animation.overlord.cast_super");
+  while (fight.pending) bosses.step(fight, ++t, pick(0));
+  assert.ok(close.taken > 0 && mid.taken === 0 && wide.taken === 0, "the first band strikes those close");
+  close.taken = 0; advance(11); assert.ok(mid.taken > 0 && wide.taken === 0 && close.taken === 0, "then the next band out");
+  advance(20); assert.ok(wide.taken > 0, "and on to the edge"); assert.equal(wide.effects.get("weakness").a, 1);
+  // a warrior guardian takes a warrior's pose
+  const knight = { ...lich, id: "albedo1", typeId: "overlord:albedo", poses: [], health: { currentValue: 1300, effectiveMax: 1300 } };
+  knight.getComponent = lich.getComponent; knight.playAnimation = (n) => knight.poses.push(n);
+  const f2 = bosses.engage(knight); f2.next = 0; bosses.step(f2, t += 100, pick(0)); assert.equal(knight.poses.at(-1), "animation.overlord.weapon_thrust", "Bardiche Charge");
+  lich.isValid = false; knight.isValid = false; bosses.fights.delete(lich.id); bosses.fights.delete(knight.id); // end both fights
 }
 
 // ---- v10: one or more new things for everything ----

@@ -3664,4 +3664,6 @@ ALL = [_people.get(fn.__name__, fn) for fn in ALL]
 # v11.4: the Demon God of the Withered Crown and his heralds, each modelled in a module of its own (boss_*.py).
 from boss_models import MODELS as _NEW_BOSSES  # noqa: E402
 
-ALL += _NEW_BOSSES
+# v11.11: a boss module named after a character already here (Ainz and the Floor Guardians) replaces its model.
+_bosses = {fn.__name__: fn for fn in _NEW_BOSSES}
+ALL = [_bosses.pop(fn.__name__, fn) for fn in ALL] + list(_bosses.values())

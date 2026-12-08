@@ -24,81 +24,143 @@ const TICKS = 20;
  * A move. Shapes: `slam` (a circle round the boss), `ring` (a band from `inner` to `radius`, safe close
  * in), `line` (`lines` lines from the boss towards its target, fanned or crossed), `barrage` (a circle
  * under every player near and a few more about), `pull` (drags players in, then a slam), `blink` (the
- * boss appears behind its target and strikes round itself), `summon` (calls `count` of `type`).
- * `hazard` makes the struck ground linger for that many seconds.
+ * boss appears behind its target and strikes round itself), `summon` (calls `count` of `type`), `waves` (v11.11:
+ * `count` bands rolling out from the boss one after another to `radius` - step through between them).
+ * `hazard` makes the struck ground linger for that many seconds; `effects` ([effect, seconds, amplifier]) befall
+ * whoever is struck.
  * @typedef {{
- *   name: string, shape: "slam" | "ring" | "line" | "barrage" | "pull" | "blink" | "summon",
+ *   name: string, shape: "slam" | "ring" | "line" | "barrage" | "pull" | "blink" | "summon" | "waves",
  *   power: number, radius?: number, inner?: number, length?: number, lines?: number, count?: number,
- *   type?: string, delay?: number, hazard?: number, element?: string,
+ *   type?: string, delay?: number, hazard?: number, element?: string, effects?: [string, number, number][],
  * }} Move
- * @typedef {{ name: string, element: string, damage: number, moves: Move[][], adds?: [string, number][], first?: boolean }} Boss
- * `moves[n]` are the moves added in phase n (0, 1, 2); `adds` are called at each change of phase.
+ * @typedef {{
+ *   name: string, element: string, damage: number, moves: Move[][], adds?: [string, number][], first?: boolean,
+ *   phases?: number[], cadence?: number[], style?: "warrior" | "caster", title?: string,
+ * }} Boss
+ * `moves[n]` are the moves added in phase n; `adds` are called at each change of phase. `phases` (default PHASES)
+ * are the shares of health at which the phases change, `cadence` the seconds between moves in each phase, `style`
+ * the poses its body takes as it winds up a move (v11.11: the great bosses take the poses of the other fighters),
+ * and `title` is shown when it first joins battle.
  */
 
+/** v11.11: Ainz and the Floor Guardians fight in four phases. */
+export const GREAT_PHASES = [0.75, 0.5, 0.25];
 /** @type {Record<string, Boss>} */
 export const BOSSES = {
+  // v11.11: Ainz and the Floor Guardians - four phases, many more moves, the poses of the other fighters, and a final
+  // blow each. Their health and blows were raised to match (content.py).
   ainz: {
-    name: "Ainz Ooal Gown", element: "dark", damage: 14, adds: [[id("death_knight"), 2]],
+    name: "Ainz Ooal Gown", title: "The Sorcerer King, Supreme Being of Nazarick", element: "dark", damage: 22, style: "caster",
+    phases: GREAT_PHASES, adds: [[id("death_knight"), 2]],
     moves: [
-      [{ name: "Reality Slash", shape: "line", power: 1.4, length: 18, element: "arcane" }, { name: "Negative Burst", shape: "slam", power: 1.1, radius: 6 }],
-      [{ name: "Explode Mine", shape: "barrage", power: 1.0, radius: 2.5, count: 4, element: "fire" }, { name: "Black Hole", shape: "pull", power: 1.2, radius: 9 }],
-      [{ name: "The Goal of All Life Is Death", shape: "slam", power: 2.2, radius: 10, delay: 55 }, { name: "Grasp Heart", shape: "blink", power: 1.3, radius: 3.5 }],
+      [{ name: "Reality Slash", shape: "line", power: 1.4, length: 18, element: "arcane" }, { name: "Negative Burst", shape: "slam", power: 1.1, radius: 6 },
+        { name: "Grasp Heart", shape: "blink", power: 1.3, radius: 3.5, effects: [["slowness", 2, 3]] }],
+      [{ name: "Triplet Maximize Magic: Chain Dragon Lightning", shape: "line", power: 1.2, length: 18, lines: 3, element: "lightning" },
+        { name: "Explode Mine", shape: "barrage", power: 1.0, radius: 2.5, count: 5, element: "fire", hazard: 4 },
+        { name: "Black Hole", shape: "pull", power: 1.2, radius: 10, element: "arcane" }],
+      [{ name: "Fallen Down", shape: "barrage", power: 1.3, radius: 4, count: 7, element: "holy", hazard: 5, delay: 45 },
+        { name: "Time Stop", shape: "pull", power: 0.8, radius: 14, element: "arcane", effects: [["slowness", 3, 6], ["mining_fatigue", 3, 2]] },
+        { name: "Create Greater Undead", shape: "summon", power: 1, radius: 6, type: id("death_knight"), count: 2 }],
+      [{ name: "The Goal of All Life Is Death", shape: "slam", power: 2.4, radius: 12, delay: 60, effects: [["wither", 6, 1]] },
+        { name: "Wave of Despair", shape: "waves", power: 1.3, radius: 15, count: 4, element: "dark", effects: [["weakness", 6, 1]] },
+        { name: "Cross of Reality Slash", shape: "line", power: 1.6, length: 22, lines: 4, element: "arcane" }],
     ],
   },
   albedo: {
-    name: "Albedo", element: "dark", damage: 14,
+    name: "Albedo", title: "Overseer of the Floor Guardians", element: "dark", damage: 20, style: "warrior", phases: GREAT_PHASES,
     moves: [
-      [{ name: "Bardiche Charge", shape: "line", power: 1.3, length: 14 }, { name: "Hermes Trismegistus", shape: "slam", power: 1.0, radius: 5 }],
-      [{ name: "Walls of Jericho", shape: "ring", power: 1.3, inner: 3, radius: 9 }],
-      [{ name: "Avenger's Leap", shape: "blink", power: 1.5, radius: 4 }, { name: "Three-Fold Cleave", shape: "line", power: 1.2, length: 12, lines: 3 }],
+      [{ name: "Bardiche Charge", shape: "line", power: 1.3, length: 14 }, { name: "Hermes Trismegistus", shape: "slam", power: 1.0, radius: 5 },
+        { name: "Three-Fold Cleave", shape: "line", power: 1.2, length: 12, lines: 3 }],
+      [{ name: "Walls of Jericho", shape: "ring", power: 1.3, inner: 3, radius: 9 }, { name: "Avenger's Leap", shape: "blink", power: 1.5, radius: 4 },
+        { name: "Gloom of the Overseer", shape: "barrage", power: 1.0, radius: 3, count: 5, hazard: 5 }],
+      [{ name: "Ginnungagap: Shockwave", shape: "waves", power: 1.3, radius: 13, count: 3 }, { name: "Wings of the Fallen", shape: "pull", power: 1.2, radius: 12 },
+        { name: "Black Knight's Wrath", shape: "slam", power: 1.5, radius: 7, effects: [["weakness", 5, 1]] }],
+      [{ name: "Bardiche Storm", shape: "line", power: 1.5, length: 16, lines: 4 }, { name: "Overseer's Devotion", shape: "blink", power: 1.7, radius: 5 },
+        { name: "Ginnungagap: Abyss Breaker", shape: "slam", power: 2.3, radius: 11, delay: 55, hazard: 6 }],
     ],
   },
   shalltear: {
-    name: "Shalltear Bloodfallen", element: "dark", damage: 12, adds: [[id("vampire_bride"), 2]],
+    name: "Shalltear Bloodfallen", title: "Guardian of the First, Second and Third Floors", element: "dark", damage: 19, style: "warrior",
+    phases: GREAT_PHASES, adds: [[id("vampire_bride"), 2]],
     moves: [
-      [{ name: "Spuit Lance Charge", shape: "line", power: 1.3, length: 16 }, { name: "Blood Pool", shape: "slam", power: 1.0, radius: 5, hazard: 6 }],
-      [{ name: "Vampiric Blink", shape: "blink", power: 1.3, radius: 3.5 }],
-      [{ name: "Purification Javelin", shape: "barrage", power: 1.4, radius: 2.5, count: 5, element: "holy" }, { name: "Einherjar", shape: "line", power: 1.1, length: 14, lines: 4 }],
+      [{ name: "Spuit Lance Charge", shape: "line", power: 1.3, length: 16 }, { name: "Blood Pool", shape: "slam", power: 1.0, radius: 5, hazard: 6 },
+        { name: "Crimson Thrust", shape: "line", power: 1.2, length: 12, lines: 3 }],
+      [{ name: "Vampiric Blink", shape: "blink", power: 1.3, radius: 3.5 }, { name: "Blood Drain", shape: "pull", power: 1.1, radius: 10, effects: [["wither", 4, 1]] },
+        { name: "Swarm of Bats", shape: "barrage", power: 0.9, radius: 3, count: 6 }],
+      [{ name: "Purification Javelin", shape: "barrage", power: 1.4, radius: 2.5, count: 5, element: "holy" }, { name: "Einherjar", shape: "line", power: 1.1, length: 14, lines: 4 },
+        { name: "Crimson Moon", shape: "waves", power: 1.2, radius: 12, count: 3 }],
+      [{ name: "Blood Frenzy", shape: "slam", power: 2.1, radius: 9, delay: 50, hazard: 6, effects: [["wither", 6, 1]] },
+        { name: "True Vampire's Hunt", shape: "blink", power: 1.7, radius: 4.5 }, { name: "Einherjar's Charge", shape: "line", power: 1.5, length: 18, lines: 3 }],
     ],
   },
   cocytus: {
-    name: "Cocytus", element: "ice", damage: 13,
+    name: "Cocytus", title: "Guardian of the Fifth Floor", element: "ice", damage: 20, style: "warrior", phases: GREAT_PHASES,
     moves: [
-      [{ name: "Frozen Heaven", shape: "slam", power: 1.1, radius: 6 }, { name: "Halberd Sweep", shape: "line", power: 1.1, length: 10, lines: 3 }],
-      [{ name: "Field of Frost", shape: "barrage", power: 0.8, radius: 3, count: 4, hazard: 8 }],
-      [{ name: "Absolute Zero", shape: "ring", power: 1.6, inner: 2.5, radius: 10 }, { name: "Four-Armed Fury", shape: "line", power: 1.3, length: 12, lines: 4 }],
+      [{ name: "Frozen Heaven", shape: "slam", power: 1.1, radius: 6, element: "ice" }, { name: "Frost Aura", shape: "ring", power: 1.0, inner: 2, radius: 7, element: "ice" },
+        { name: "Halberd Sweep", shape: "line", power: 1.1, length: 10, lines: 3 }],
+      [{ name: "Field of Frost", shape: "barrage", power: 0.8, radius: 3, count: 4, hazard: 8, element: "ice" }, { name: "Four-Armed Fury", shape: "line", power: 1.3, length: 12, lines: 4 },
+        { name: "Glacial Lunge", shape: "blink", power: 1.3, radius: 3.5, effects: [["slowness", 3, 2]] }],
+      [{ name: "Absolute Zero", shape: "ring", power: 1.6, inner: 2.5, radius: 10, element: "ice" }, { name: "Frozen Prison", shape: "pull", power: 1.0, radius: 12, effects: [["slowness", 4, 4]] },
+        { name: "Blizzard Waves", shape: "waves", power: 1.2, radius: 13, count: 3, element: "ice" }],
+      [{ name: "Thousand Blades of the Fifth Floor", shape: "line", power: 1.5, length: 14, lines: 4 },
+        { name: "Cocytus: Eternal Winter", shape: "slam", power: 2.2, radius: 11, delay: 50, hazard: 6, element: "ice", effects: [["slowness", 5, 3]] },
+        { name: "Warrior's Challenge", shape: "blink", power: 1.6, radius: 4 }],
     ],
   },
   demiurge: {
-    name: "Demiurge", element: "fire", damage: 10, adds: [[id("shadow_demon"), 2]],
+    name: "Demiurge", title: "Guardian of the Seventh Floor", element: "fire", damage: 17, style: "caster", phases: GREAT_PHASES,
+    adds: [[id("shadow_demon"), 2]],
     moves: [
-      [{ name: "Hellfire Rain", shape: "barrage", power: 1.0, radius: 2.5, count: 4 }, { name: "Commanding Voice", shape: "pull", power: 0.8, radius: 8 }],
-      [{ name: "Hellflame Wall", shape: "line", power: 1.2, length: 14, lines: 3, hazard: 6 }],
-      [{ name: "Gehenna Flame", shape: "ring", power: 1.5, inner: 3, radius: 11, hazard: 6 }],
+      [{ name: "Hellfire Rain", shape: "barrage", power: 1.0, radius: 2.5, count: 4, element: "fire" }, { name: "Commanding Voice: Kneel", shape: "pull", power: 0.8, radius: 9, effects: [["slowness", 3, 4]] },
+        { name: "Hellflame Wall", shape: "line", power: 1.2, length: 14, lines: 3, hazard: 6, element: "fire" }],
+      [{ name: "Gehenna Flame", shape: "ring", power: 1.5, inner: 3, radius: 11, hazard: 6, element: "fire" }, { name: "Jaldabaoth's Mask", shape: "blink", power: 1.3, radius: 3.5 },
+        { name: "Call the Evil Lords", shape: "summon", power: 1, radius: 6, type: id("shadow_demon"), count: 3 }],
+      [{ name: "Demonic Claws", shape: "line", power: 1.4, length: 12, lines: 3, element: "dark" }, { name: "Hellfire Waves", shape: "waves", power: 1.2, radius: 13, count: 3, element: "fire" },
+        { name: "Commanding Voice: Despair", shape: "slam", power: 1.1, radius: 8, effects: [["weakness", 6, 1], ["slowness", 3, 1]] }],
+      [{ name: "Meteor of Gehenna", shape: "barrage", power: 1.4, radius: 4, count: 8, element: "fire", hazard: 6, delay: 45 },
+        { name: "Gehenna: The Burning Capital", shape: "slam", power: 2.2, radius: 11, delay: 55, hazard: 8, element: "fire" }],
     ],
   },
   aura: {
-    name: "Aura Bella Fiora", element: "acid", damage: 9, adds: [[id("gigant_basilisk"), 1]],
+    name: "Aura Bella Fiora", title: "Guardian of the Sixth Floor", element: "acid", damage: 16, style: "warrior", phases: GREAT_PHASES,
+    adds: [[id("gigant_basilisk"), 1]],
     moves: [
-      [{ name: "Whip Lash", shape: "line", power: 1.1, length: 10 }, { name: "Volley", shape: "barrage", power: 0.9, radius: 2.5, count: 3 }],
-      [{ name: "Beast Stampede", shape: "line", power: 1.2, length: 16, lines: 3 }],
-      [{ name: "Breath of Fear", shape: "slam", power: 1.3, radius: 8, hazard: 6 }],
+      [{ name: "Whip Lash", shape: "line", power: 1.1, length: 10 }, { name: "Volley", shape: "barrage", power: 0.9, radius: 2.5, count: 4 },
+        { name: "Tamer's Snap", shape: "pull", power: 0.9, radius: 9 }],
+      [{ name: "Beast Stampede", shape: "line", power: 1.2, length: 16, lines: 3 }, { name: "Arrow Rain", shape: "barrage", power: 1.0, radius: 3, count: 6 },
+        { name: "Call of the Sixth Floor", shape: "summon", power: 1, radius: 6, type: id("gigant_basilisk"), count: 1 }],
+      [{ name: "Breath of Fear", shape: "slam", power: 1.3, radius: 8, hazard: 6, effects: [["weakness", 5, 1], ["slowness", 3, 1]] },
+        { name: "Hunter's Pounce", shape: "blink", power: 1.4, radius: 3.5 }, { name: "Roar of the Beast King", shape: "waves", power: 1.1, radius: 12, count: 3 }],
+      [{ name: "Beast King's Volley", shape: "barrage", power: 1.3, radius: 3, count: 9, delay: 45 }, { name: "Stampede of the Sixth Floor", shape: "line", power: 1.6, length: 20, lines: 4 },
+        { name: "Dragon Breath of the Sixth Floor", shape: "slam", power: 2.1, radius: 11, delay: 50, hazard: 6, effects: [["weakness", 5, 1], ["slowness", 4, 2]] }],
     ],
   },
   mare: {
-    name: "Mare Bello Fiore", element: "acid", damage: 8,
+    name: "Mare Bello Fiore", title: "Guardian of the Sixth Floor", element: "acid", damage: 16, style: "caster", phases: GREAT_PHASES,
     moves: [
-      [{ name: "Earth Surge", shape: "ring", power: 1.1, inner: 2.5, radius: 8 }, { name: "Fissure", shape: "line", power: 1.2, length: 14 }],
-      [{ name: "Thorn Garden", shape: "barrage", power: 0.9, radius: 3, count: 4, hazard: 8 }],
-      [{ name: "Great Upheaval", shape: "slam", power: 1.6, radius: 9 }],
+      [{ name: "Earth Surge", shape: "ring", power: 1.1, inner: 2.5, radius: 8 }, { name: "Fissure", shape: "line", power: 1.2, length: 14 },
+        { name: "Thorn Garden", shape: "barrage", power: 0.9, radius: 3, count: 4, hazard: 8 }],
+      [{ name: "Vine Snare", shape: "pull", power: 1.0, radius: 11, effects: [["slowness", 4, 3]] }, { name: "Earthquake", shape: "waves", power: 1.1, radius: 12, count: 3 },
+        { name: "Root Spears", shape: "line", power: 1.2, length: 14, lines: 3 }],
+      [{ name: "Great Upheaval", shape: "slam", power: 1.6, radius: 9 }, { name: "Wrath of Nature", shape: "barrage", power: 1.2, radius: 3.5, count: 6, hazard: 6 },
+        { name: "Druid's Step", shape: "blink", power: 1.2, radius: 3.5 }],
+      [{ name: "Fissure of the World", shape: "line", power: 1.6, length: 18, lines: 4 },
+        { name: "Shadow of Yggdrasil", shape: "slam", power: 2.2, radius: 12, delay: 55, hazard: 8, effects: [["poison", 5, 1]] }],
     ],
   },
   pandoras_actor: {
-    name: "Pandora's Actor", element: "arcane", damage: 11,
+    name: "Pandora's Actor", title: "Guardian of the Treasury", element: "arcane", damage: 17, style: "caster", phases: GREAT_PHASES,
     moves: [
-      [{ name: "Borrowed Burst", shape: "slam", power: 1.0, radius: 6, element: "dark" }, { name: "Borrowed Lance", shape: "line", power: 1.2, length: 14, element: "dark" }],
-      [{ name: "Shapeshift Ambush", shape: "blink", power: 1.3, radius: 3.5 }],
-      [{ name: "Grand Performance", shape: "barrage", power: 1.2, radius: 3, count: 6 }],
+      [{ name: "Borrowed Burst", shape: "slam", power: 1.0, radius: 6, element: "dark" }, { name: "Borrowed Lance", shape: "line", power: 1.2, length: 14, element: "dark" },
+        { name: "Shapeshift Ambush", shape: "blink", power: 1.3, radius: 3.5 }],
+      // Pandora's Actor wears the forms of the Supreme Beings and of the other bosses of the world
+      [{ name: "Form of Ulbert: Grand Catastrophe", shape: "barrage", power: 1.2, radius: 3.5, count: 6, element: "fire", hazard: 5 },
+        { name: "Form of Touch Me: World Break", shape: "line", power: 1.4, length: 16, lines: 4, element: "arcane" },
+        { name: "Form of Garmr: Three-Headed Lunge", shape: "line", power: 1.3, length: 14, lines: 3, element: "fire" }],
+      [{ name: "Form of Ainz: Black Hole", shape: "pull", power: 1.2, radius: 11 }, { name: "Form of Cocytus: Absolute Zero", shape: "ring", power: 1.4, inner: 2.5, radius: 10, element: "ice" },
+        { name: "Form of Vor'ghast: Crown of Embers", shape: "waves", power: 1.2, radius: 12, count: 3, element: "fire" }],
+      [{ name: "Grand Performance", shape: "barrage", power: 1.3, radius: 3, count: 8 },
+        { name: "Encore: The Goal of All Life Is Death", shape: "slam", power: 2.1, radius: 11, delay: 55, effects: [["wither", 5, 1]] }],
     ],
   },
   gargantua: {
@@ -308,6 +370,25 @@ export const BOSSES = {
 
 /** At what share of its health a boss moves to its second and third phase. */
 export const PHASES = [0.66, 0.33];
+const GREAT_CADENCE = [6, 5, 4, 3.2];
+/** The phase thresholds of a boss. @param {Boss} info */
+export function phasesOf(info) {
+  return info.phases ?? PHASES;
+}
+const POSE = (/** @type {string} */ name) => `animation.overlord.${name}`;
+/** The pose a boss takes as it winds up each shape of move, by its style. */
+const POSES = {
+  warrior: { slam: POSE("weapon_slam"), ring: POSE("weapon_spin"), line: POSE("weapon_thrust"), barrage: POSE("weapon_uppercut"), pull: POSE("party_taunt"),
+    blink: POSE("weapon_slash"), summon: POSE("party_summon"), waves: POSE("weapon_awaken") },
+  caster: { slam: POSE("cast_slam"), ring: POSE("cast_sweep"), line: POSE("cast_point"), barrage: POSE("cast_raise"), pull: POSE("cast_channel"),
+    blink: POSE("cast_point"), summon: POSE("cast_summon"), waves: POSE("cast_super") },
+};
+/** The pose for a move, if the boss has a style. @param {Boss} info @param {Move} move */
+export function poseFor(info, move) {
+  if (!info.style) return undefined;
+  if (move.power >= 2) return info.style === "caster" ? POSE("cast_god") : POSE("weapon_awaken"); // a final blow
+  return POSES[info.style][move.shape];
+}
 /** Seconds between moves in each phase. */
 const CADENCE = [7, 5.5, 4];
 const RANGE = 28; // a boss acts only with a player this close
@@ -367,12 +448,19 @@ function add(a, b, scale = 1) {
   return { x: a.x + b.x * scale, y: a.y + b.y * scale, z: a.z + b.z * scale };
 }
 
-/** @param {Entity} boss @param {Player} player @param {number} amount */
-function hurt(boss, player, amount) {
+/** @param {Entity} boss @param {Player} player @param {number} amount @param {Move} [move] */
+function hurt(boss, player, amount, move) {
   try {
     player.applyDamage(amount, { cause: EntityDamageCause.magic, damagingEntity: boss });
   } catch {
     // the player left or is in creative mode
+  }
+  for (const [effect, seconds, amplifier] of move?.effects ?? []) {
+    try {
+      player.addEffect(effect, seconds * TICKS, { amplifier });
+    } catch {
+      // the player left
+    }
   }
 }
 
@@ -391,6 +479,8 @@ export function engage(entity) {
   /** @type {Fight} */
   const fight = { entity, key, phase: 0, next: system.currentTick + 4 * TICKS, pending: undefined, seen: new Set() };
   fights.set(entity.id, fight);
+  const info = BOSSES[key];
+  if (info.title) announce(entity, `§4§l${info.name}`, `§c${info.title}`);
   return fight;
 }
 
@@ -409,7 +499,8 @@ export function step(fight, now, random = Math.random) {
   const near = playersNear(boss, RANGE);
   for (const p of near) fight.seen.add(p.id);
   const health = share(boss);
-  while (fight.phase < PHASES.length && health <= PHASES[fight.phase]) changePhase(fight);
+  const phases = phasesOf(info);
+  while (fight.phase < phases.length && health <= phases[fight.phase]) changePhase(fight);
   if (fight.phase >= 2 && now % (2 * TICKS) === 0) fx.puff(boss.dimension, "flame_linger", add(boss.location, { x: 0, y: 1.2, z: 0 }), info.element, 1.2);
   if (fight.pending) {
     const pending = fight.pending;
@@ -424,7 +515,8 @@ export function step(fight, now, random = Math.random) {
   const move = moves[Math.floor(random() * moves.length)];
   const target = near[Math.floor(random() * near.length)];
   begin(fight, move, target, now, random);
-  fight.next = now + Math.round(CADENCE[fight.phase] * TICKS) + (move.delay ?? WARN);
+  const cadence = info.cadence ?? (info.phases ? GREAT_CADENCE : CADENCE);
+  fight.next = now + Math.round(cadence[Math.min(fight.phase, cadence.length - 1)] * TICKS) + (move.delay ?? WARN);
 }
 
 /** @param {Fight} fight */
@@ -432,7 +524,7 @@ function changePhase(fight) {
   fight.phase += 1;
   const boss = fight.entity;
   const info = BOSSES[fight.key];
-  const last = fight.phase >= PHASES.length;
+  const last = fight.phase >= phasesOf(info).length;
   announce(boss, `§c${info.name}`, last ? "§4Enraged!" : `§6Phase ${fight.phase + 1}`);
   const d = boss.dimension;
   try {
@@ -524,6 +616,14 @@ function begin(fight, move, target, now, random) {
     }
   }
   fight.pending = pending;
+  const pose = poseFor(info, move);
+  if (pose) {
+    try {
+      boss.playAnimation(pose, { blendOutTime: 0.25 });
+    } catch {
+      // poses are cosmetic
+    }
+  }
   for (const p of playersNear(boss, 40)) {
     try {
       notify(p, `§c${info.name}: §e${move.name}!`);
@@ -555,6 +655,9 @@ function warn(boss, pending, info) {
     for (const line of pending.lines) {
       for (let s = 1.5; s <= (move.length ?? 12); s += 3) fx.circle(d, add(line.from, line.dir, s), element, 1.2);
     }
+  } else if (move.shape === "waves") {
+    const count = move.count ?? 3;
+    for (let k = 1; k <= count; k++) fx.ring(d, boss.location, k % 2 ? element : "none", ((move.radius ?? 12) * k) / count);
   }
 }
 
@@ -580,21 +683,21 @@ function resolve(fight, pending) {
     return;
   }
   if (move.shape === "slam" || move.shape === "pull") {
-    for (const p of playersNear(boss, move.radius ?? 6)) hurt(boss, p, damage);
+    for (const p of playersNear(boss, move.radius ?? 6)) hurt(boss, p, damage, move);
     fx.nova(d, boss.location, element, move.radius ?? 6);
     fx.shake(d, boss.location, (move.radius ?? 6) + 8, 0.35, 0.4);
     leave.push({ ...boss.location });
   } else if (move.shape === "ring") {
     const inner = move.inner ?? 2.5;
     for (const p of playersNear(boss, move.radius ?? 8)) {
-      if (Math.hypot(p.location.x - boss.location.x, p.location.z - boss.location.z) >= inner) hurt(boss, p, damage);
+      if (Math.hypot(p.location.x - boss.location.x, p.location.z - boss.location.z) >= inner) hurt(boss, p, damage, move);
     }
     fx.ring(d, boss.location, element, move.radius ?? 8);
     fx.nova(d, boss.location, element, inner);
     fx.shake(d, boss.location, (move.radius ?? 8) + 6, 0.3, 0.4);
   } else if (move.shape === "barrage") {
     for (const spot of pending.spots) {
-      for (const p of playersNear(boss, move.radius ?? 3, spot)) hurt(boss, p, damage);
+      for (const p of playersNear(boss, move.radius ?? 3, spot)) hurt(boss, p, damage, move);
       fx.fall(d, spot, element, 6);
       system.runTimeout(() => fx.nova(d, spot, element, move.radius ?? 3), 6);
       leave.push(spot);
@@ -606,7 +709,7 @@ function resolve(fight, pending) {
       for (const p of playersNear(boss, length + 2, line.from)) {
         if (hit.has(p.id) || offLine(p.location, line.from, line.dir, length) > 1.6) continue;
         hit.add(p.id);
-        hurt(boss, p, damage);
+        hurt(boss, p, damage, move);
       }
       fx.beam(d, add(line.from, { x: 0, y: 1, z: 0 }), add(add(line.from, line.dir, length), { x: 0, y: 1, z: 0 }), element, 1.6);
       for (let s = 2; s <= length; s += 4) leave.push(add(line.from, line.dir, s));
@@ -619,8 +722,30 @@ function resolve(fight, pending) {
       // no room behind the target: it strikes from where it stands
     }
     fx.blink(d, boss.location, spot, element);
-    for (const p of playersNear(boss, move.radius ?? 3.5, spot)) hurt(boss, p, damage);
+    for (const p of playersNear(boss, move.radius ?? 3.5, spot)) hurt(boss, p, damage, move);
     fx.nova(d, spot, element, move.radius ?? 3.5);
+  } else if (move.shape === "waves") {
+    const count = move.count ?? 3;
+    const reach = move.radius ?? 12;
+    const centre = { ...boss.location };
+    for (let k = 0; k < count; k++) {
+      const inner = (reach * k) / count;
+      const outer = (reach * (k + 1)) / count;
+      const roll = () => {
+        try {
+          for (const p of playersNear(boss, outer, centre)) {
+            const far = Math.hypot(p.location.x - centre.x, p.location.z - centre.z);
+            if (far >= inner) hurt(boss, p, damage, move);
+          }
+          fx.ring(d, centre, element, outer);
+          fx.shake(d, centre, outer + 4, 0.25, 0.3);
+        } catch {
+          // the boss is gone
+        }
+      };
+      if (k === 0) roll();
+      else system.runTimeout(roll, k * 10);
+    }
   }
   if (move.hazard) {
     for (const at of leave) hazards.push({ dimension: d, at, radius: move.shape === "barrage" ? (move.radius ?? 3) : 2.5, until: system.currentTick + move.hazard * TICKS, damage: info.damage * 0.15, element, boss });
