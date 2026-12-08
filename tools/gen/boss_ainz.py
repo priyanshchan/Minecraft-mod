@@ -275,7 +275,7 @@ def sleeves_and_hands(f):
     ra = f.arm_l[0]
     k = 0
     for j, y in enumerate((13.15, 12.65, 12.15, 11.65)):
-        fin = ra.bone.cube((ra.x0 + 0.5, y, -3.6), (2, 1, 2), inflate=-0.27)
+        fin = ra.bone.cube((ra.x0 + 0.5, y, -3.6), (2, 1, 2), inflate=-0.27, rotation=(0, 0, 0), pivot=(0, 0, 0))
         for face in fin.faces:
             with paint(face) as p:
                 bony(p)
@@ -426,8 +426,11 @@ def collar(f):
                 local = np.array([x, 9 - 0.4, 0.0])
                 base = pv + M @ local
                 srot = (rot[0] - 8, 0, fan)
-                s = f.body.cube((base[0] - 0.5, base[1], base[2] - 0.5), (1, h, 1), inflate=-0.1 if h < 5 else 0.0, rotation=srot, pivot=tuple(base))
+                s = f.body.cube((base[0] - 0.5, base[1], base[2] - 0.5), (1, h - 1, 1), inflate=-0.06, rotation=srot, pivot=tuple(base))
                 spike(s)
+                end = base + _rot(*srot) @ np.array([0, h - 1.3, 0])
+                t = f.body.cube((end[0] - 0.5, end[1], end[2] - 0.5), (1, 2, 1), inflate=-0.28, rotation=srot, pivot=tuple(end))
+                spike(t, tip=True)
         else:
             sx = 1 if c.origin[0] > 0 else -1
             for z, h in ((-1.5, 3), (1.3, 4)):
@@ -534,7 +537,9 @@ def cape(f):
                         p.line([(k, 6.5), (k, p.h - 2.5)], shade(ROBE, 0.78))
                 p.rect(0, 0, 0.55, p.h, GOLD).rect(p.w - 0.55, 0, p.w, p.h, GOLD)
                 p.rect(0.55, 0, 0.75, p.h, RED).rect(p.w - 0.75, 0, p.w - 0.55, p.h, RED)
-                sigil(p, p.w / 2, 3.6)
+                sigil(p, p.w / 2, 9.0)
+                runes(p, 13.2, shade(GOLD, 0.8), 0.8, p.w - 0.8, seed=8, step=5)
+                runes(p, 6.0, shade(GOLD, 0.8), 0.8, p.w - 0.8, seed=2, step=5)
                 runes(p, p.h - 3.6, GOLD, 0.8, p.w - 0.8, seed=3, step=5)
                 gold_band(p, p.h - 2.2, p.h - 0.6)
                 # the scalloped hem
@@ -584,11 +589,13 @@ def sigil(p, cx, cy):
     """The guild's sign, drawn in gold: a ring of spines about a crowned staff head (an original design)."""
     for k in range(8):
         a = k * math.pi / 4
-        p.line([(cx + math.cos(a) * 1.3, cy + math.sin(a) * 1.3), (cx + math.cos(a) * 2.3, cy + math.sin(a) * 2.3)], GOLD)
-    p.ellipse(cx - 1.4, cy - 1.4, cx + 1.4, cy + 1.4, None, GOLD)
-    p.ellipse(cx - 0.9, cy - 0.9, cx + 0.9, cy + 0.9, VIOLET_D, GOLD_L)
-    p.rect(cx - 0.15, cy - 0.7, cx + 0.15, cy + 0.7, GOLD_L)
-    p.rect(cx - 0.5, cy - 0.15, cx + 0.5, cy + 0.15, GOLD_L)
+        p.line([(cx + math.cos(a) * 2.0, cy + math.sin(a) * 2.0), (cx + math.cos(a) * 3.3, cy + math.sin(a) * 3.3)], GOLD, 2)
+        p.rect(cx + math.cos(a) * 3.3 - 0.25, cy + math.sin(a) * 3.3 - 0.25, cx + math.cos(a) * 3.3 + 0.25, cy + math.sin(a) * 3.3 + 0.25, RED_L if k % 2 else VIOLET)
+    p.ellipse(cx - 2.1, cy - 2.1, cx + 2.1, cy + 2.1, None, GOLD)
+    p.ellipse(cx - 1.4, cy - 1.4, cx + 1.4, cy + 1.4, VIOLET_D, GOLD_L)
+    p.rect(cx - 0.2, cy - 1.1, cx + 0.2, cy + 1.1, GOLD_L)
+    p.rect(cx - 0.8, cy - 0.2, cx + 0.8, cy + 0.2, GOLD_L)
+    p.rect(cx - 0.3, cy - 0.3, cx + 0.3, cy + 0.3, RED_L)
 
 
 def staff(f):
@@ -600,22 +607,19 @@ def staff(f):
     shaft = bone.cube((X - 0.5, bottom, Z - 0.5), (1, int(top - bottom), 1), inflate=0.18)
     for face in shaft.faces:
         with paint(face) as p:
-            p.hgrad(GOLD_L, GOLD_D)
-    # the seven serpents' bodies, coiling up the shaft
+            p.hgrad(GOLD_L, GOLD)
+    # the serpents' bodies, coiling up the shaft: dark-gold bands winding round it, a coloured scale on each
     for i, face in enumerate(sides(shaft)):
         with paint(face) as p:
             W, H = p.img.width, p.img.height
-            for s in range(7):
-                col = mix(GOLD_D, SERPENT_GEMS[s], 0.18)
-                for y in range(H):
-                    ph = (y + i * W + s * (H / 7)) % (2 * W)  # each band winds round the four faces
-                    x = int(ph) if ph < W else None
-                    if x is not None and y > H * 0.08:
-                        for dx in (0, 1):
-                            if 0 <= x - dx < W:
-                                p.px(x - dx, y, col if dx == 0 else shade(col, 0.75))
-            for y in range(0, H, 3):
-                p.px(0, y, GOLD_L)
+            for y in range(int(H * 0.04), H):
+                x = (y + i * W) % (2 * W)
+                if x < W:
+                    p.px(x, y, GOLD_D)
+                    if x + 1 < W:
+                        p.px(x + 1, y, shade(GOLD_D, 0.8))
+                    if y % 9 == 0:
+                        p.px(x, y, SERPENT_GEMS[(y // 9) % 7])
     # collars of gold and purple up the shaft, a pointed foot
     for y, kind in ((bottom - 0.6, "foot"), (11.0, "ring"), (19.5, "band"), (top - 1.0, "band")):
         if kind == "foot":
@@ -666,15 +670,15 @@ def staff(f):
 
 
 def serpent(c, s, head=False):
-    tint = mix(GOLD, SERPENT_GEMS[s], 0.12)
+    tint = mix(GOLD_L, SERPENT_GEMS[s], 0.08)
     for face in c.faces:
         with paint(face) as p:
-            p.vgrad(mix(tint, "#ffffff", 0.25), shade(tint, 0.7))
+            p.vgrad(mix(tint, "#ffffff", 0.2), GOLD)
             W, H = p.img.width, p.img.height
-            for y in range(H):  # scales
-                for x in range(W):
-                    if (x + y) % 3 == 0:
-                        p.px(x, y, shade(tint, 0.8))
+            if face in sides(c):
+                for y in range(1, H, 2):  # rows of scales, belly lit by the gem
+                    p.px((y // 2) % max(1, W - 1), y, shade(tint, 0.72))
+                p.px(0, 0, mix(tint, "#ffffff", 0.6))
             if head and face in sides(c):
                 p.px(1, 1, SERPENT_GEMS[s]).px(W - 2, 1, SERPENT_GEMS[s])  # eyes lit by the gem
                 p.px(W // 2, H - 1, "#ffffff")  # a fang
@@ -688,7 +692,7 @@ def dark_halo(f):
     for k in range(n):
         a = 2 * math.pi * k / n
         x, y = math.sin(a) * r, cy + math.cos(a) * r
-        c = halo.cube((x - 1, y - 1, cz - 0.5), (2, 2, 1), inflate=-0.32, rotation=(0, 0, -math.degrees(a)), pivot=(x, y, cz))
+        c = halo.cube((x - 1, y - 1, cz - 0.5), (2, 2, 1), inflate=-0.08, rotation=(0, 0, -math.degrees(a)), pivot=(x, y, cz))
         for face in c.faces:
             with paint(face) as p:
                 W, H = p.img.width, p.img.height
@@ -696,19 +700,22 @@ def dark_halo(f):
                     for xx in range(W):
                         for yy in range(H):
                             d = math.hypot((xx + 0.5) / W - 0.5, (yy + 0.5) / H - 0.5)
-                            p.px(xx, yy, VIOLET_D if d < 0.5 else CLEAR)
+                            p.px(xx, yy, VIOLET_D if d < 0.36 else VIOLET if d < 0.5 else CLEAR)
                     g = GLYPHS[k % 8]
-                    p.art(g, {"#": VIOLET}, 2, 2, mirror=face is c.back)
+                    sc = max(1, W // 5)
+                    ox, oy = (W - 3 * sc) // 2, (H - 4 * sc) // 2
                     for j, row in enumerate(g):
                         for i, ch in enumerate(row[::-1] if face is c.back else row):
-                            if ch == "#" and (i + j) % 2 == 0:
-                                p.px(2 + i, 2 + j, VIOLET_L)
+                            if ch == "#":
+                                for u in range(sc):
+                                    for v in range(sc):
+                                        p.px(ox + i * sc + u, oy + j * sc + v, VIOLET_L if (i + j) % 2 == 0 else "#c890ff")
                 else:
                     p.fill(VIOLET)
         # a faint mote of power between each pair of runes
         a2 = a + math.pi / n
         x2, y2 = math.sin(a2) * r, cy + math.cos(a2) * r
-        m = halo.cube((x2 - 0.5, y2 - 0.5, cz - 0.5), (1, 1, 1), inflate=-0.36, rotation=(0, 0, 45), pivot=(x2, y2, cz))
+        m = halo.cube((x2 - 0.5, y2 - 0.5, cz - 0.5), (1, 1, 1), inflate=-0.22, rotation=(0, 0, 45), pivot=(x2, y2, cz))
         for face in m.faces:
             with paint(face) as p:
                 p.fill(mix(VIOLET_D, VIOLET, 0.5))
