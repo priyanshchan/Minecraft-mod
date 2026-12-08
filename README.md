@@ -1336,6 +1336,37 @@ below that their arts, on-hit powers and set bonuses do nothing (the Arsenal pag
   Regeneration, Fire Resistance, no poison or wither, +25% spell power, **Last Stand** (once every five minutes,
   near-death restores all your health), and the Presence of the Supreme Being art.
 
+### The older bosses, reworked (v11.12)
+
+Every older boss is rebuilt in far more detail, with more attacks and poses.
+
+- **New models:** each boss is redrawn with layered armour or garments, a bigger weapon and glowing details.
+  - **Sebas:** gold dragon scales and a pocket watch.
+  - **Zesshi:** half-white, half-black hair and a moon war-scythe.
+  - **Zero:** glowing beast tattoos and prayer beads.
+  - **Rubedo:** masked crimson armour and orbiting runes.
+  - **Decem:** a royal robe and a crown of golden leaves.
+  - **The Dominion Authority:** golden plate and a great halo.
+  - **Jaldabaoth:** the mask, burning wings and armour.
+  - **The Evil Lords:**
+    - **Wrath:** molten armour and a giant cleaver.
+    - **Envy:** gaunt, many-eyed, with a lantern staff.
+    - **Greed:** coin armour and padlocked chains.
+  - **The Brain Eater:** tentacles and floating runes.
+  - **The Dark Young:** a tentacled goat-beast with glowing mouths.
+  - **Gargantua:** a walking fortress with towers and a gatehouse core.
+  - **The Rune Golem:** a forge golem with a furnace heart and a rune hammer.
+  - **Go Gin:** a gladiator king with a spiked club.
+  - **Buser:** ram horns, skull armour and a double axe.
+  - **The Quagoa Warlord:** gem-plated armour and a great pick.
+  - **Zy'tl Q'ae:** black bark with glowing green cracks, a maw and tentacle roots.
+- **More attacks:** three in every phase, nine in all, and each ends with a great blow in its last phase. Many now use
+  the rolling waves, and leave you poisoned, slowed, weakened, withered or worse.
+- **Titles:** each shows a title as the fight begins, such as "The Demon Emperor" or "Trump Card of the Slane
+  Theocracy".
+- **Poses:** the bosses with arms take the poses of the other fighters as each attack winds up. This leaves out the
+  Dark Young and Zy'tl Q'ae.
+
 ### Ainz and the Floor Guardians, reworked (v11.11)
 
 The Sorcerer King and his Guardians are now the strongest bosses in the game.

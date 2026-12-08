@@ -2888,6 +2888,13 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
     assert.ok(b.moves[3].some((m) => m.power >= 2), `${key} ends with a great blow`);
   }
   assert.equal(bosses.phasesOf(bosses.BOSSES.garmr), bosses.PHASES, "the other bosses keep three phases");
+  // v11.12: the older bosses reworked - three moves in every phase, a title, and a great blow at the end
+  for (const key of ["gargantua", "rubedo", "jaldabaoth", "evil_lord_wrath", "zytl_qae", "sebas", "brain_eater", "buser", "evil_lord_envy", "evil_lord_greed",
+    "quagoa_warlord", "rune_golem", "dark_young", "decem", "zesshi", "dominion_authority", "go_gin", "zero"]) {
+    const b = bosses.BOSSES[key];
+    assert.ok(b.title, key); assert.ok(b.moves.every((phase) => phase.length >= 3), `${key}: three moves a phase`);
+    assert.ok(b.moves.at(-1).some((m) => m.power >= 2), `${key} ends with a great blow`);
+  }
   const fighters = [];
   const arena = { id: "overworld", mobs: [], spawned: [], spawnParticle() {}, playSound() {},
     getPlayers: (q) => fighters.filter((p) => Math.hypot(p.location.x - q.location.x, p.location.z - q.location.z) <= (q.maxDistance ?? 1e9)),

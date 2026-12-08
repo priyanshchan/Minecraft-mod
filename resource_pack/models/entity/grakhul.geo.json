@@ -6,11 +6,11 @@
         "identifier": "geometry.overlord.grakhul",
         "texture_width": 128,
         "texture_height": 128,
-        "visible_bounds_width": 5.0,
+        "visible_bounds_width": 5.06,
         "visible_bounds_height": 4.0,
         "visible_bounds_offset": [
           0,
-          1.6,
+          2.0,
           0
         ]
       },
