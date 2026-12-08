@@ -1,0 +1,552 @@
+"""Three more common (early-game) arms, plain and honest, finely painted (4 texels a unit) and drawn as icons:
+
+  * Hunter's Knife (dagger): a broad single-edged hunting knife with a clip point - a steel blade with a bright
+    honed edge and a little scuffing, a brass bolster, a stag-antler grip held by two brass rivets and a leather
+    thong looped through the pommel.
+  * Footman's Flanged Mace (heavy): the one-handed mace of the Kingdom's foot soldiers - a steel head of six
+    flanges round a core with a small point on top, an iron collar, an ash haft wrapped in leather at the grip
+    and a small round iron end-knob.
+  * Brawler's Iron Knuckles (fist): worn on the fist - a leather hand-wrap with an iron knuckle bar of four studs,
+    small iron plates on the back of the hand and a wrapped, buckled wrist strap.
+
+Built in weapons3d's weapon frame (the middle of the grip at the origin, up +Y, the flat of a blade facing +-X,
+its width along Z; the knuckles wear the frame of weapons3d.gauntlets). Nothing here glows; the only shine is a
+painted glint.
+"""
+from __future__ import annotations
+
+import math
+import random
+
+from modelkit import shade, mix
+from weapons3d import Weapon
+from icons import Sprite
+
+# ------------------------------------------------------------------ palette
+STEEL, STEEL_L, STEEL_M, STEEL_D, STEEL_DD = "#aab3bf", "#e6ecf4", "#c6ced9", "#7d8794", "#59626f"
+IRON, IRON_L, IRON_D, IRON_DD = "#3b3b46", "#60616e", "#26262e", "#17171d"
+LEATHER, LEATHER_L, LEATHER_D = "#5f3b1e", "#82552f", "#3a2412"
+ASH, ASH_L, ASH_D, ASH_DD = "#cdb083", "#e1cc9f", "#a98658", "#8a6a40"
+BRASS, BRASS_L, BRASS_D, BRASS_DD = "#b98a2f", "#e6c25a", "#7a561c", "#4d3410"
+ANTLER, ANTLER_L, ANTLER_D, ANTLER_DD = "#d6cab0", "#ece3cc", "#a8977a", "#6f5f45"
+WHITE_L = "#fffdf6"
+CORD, CORD_D = "#7b5a34", "#4f3820"
+WRAP, WRAP_L, WRAP_D = "#8d6a42", "#b08a5c", "#5a3f22"  # the pale worn leather of a hand-wrap
+
+
+# ------------------------------------------------------------------ helpers
+def clear(c, faces=None):
+    for f in (faces or c.faces):
+        f.fill(None)
+
+
+def octagon(w, y, h, size, paint, seed, inflate=0.0, x=0.0, z=0.0, tip=-0.12):
+    """An eight-sided post: a square box and the same box turned 45 degrees (a touch smaller, to blunt its corners)."""
+    out = []
+    for turned in (False, True):
+        c = w.box(x - size / 2, y, z - size / 2, size, h, size, STEEL, inflate=inflate + (tip if turned else 0.0),
+                  rotation=(0, 45.0, 0) if turned else None, pivot=(x, y + h / 2, z) if turned else None)
+        paint(c, seed + turned)
+        out.append(c)
+    return out
+
+
+def post(w, y, h, paint, seed, s=-0.22, x=0.0, z=0.0):
+    """An eight-sided post of two crossed bars and the same two bars turned 45 degrees (about 1.6 across for s=-0.22)."""
+    out = []
+    for k, (sx, sz) in enumerate(((2, 1), (1, 2))):
+        for turned in (False, True):
+            c = w.box(x - sx / 2, y, z - sz / 2, sx, h, sz, STEEL, inflate=s,
+                      rotation=(0, 45.0, 0) if turned else None, pivot=(x, y + h / 2, z) if turned else None)
+            paint(c, seed + 2 * k + turned)
+            out.append(c)
+    return out
+
+
+def ring(w, y, paint, seed, s=-0.05, x=0.0, z=0.0):
+    c = w.box(x - 1, y, z - 1, 2, 1, 2, STEEL, inflate=s)
+    paint(c, seed)
+    return c
+
+
+def _dir_rot(d):
+    """The rotation (rx, ry, 0) that turns +Y onto the unit vector d."""
+    dx, dy, dz = d
+    ax = math.acos(max(-1.0, min(1.0, dy)))
+    if ax < 1e-4:
+        return None
+    return (round(-math.degrees(ax), 3), round(math.degrees(math.atan2(dx, dz)), 3), 0)
+
+
+def strip(w, p, q, t, inflate):
+    """A thin box t across, laid from p to q (a bevel strip along a slanting edge)."""
+    mid = [(p[i] + q[i]) / 2 for i in range(3)]
+    d = [q[i] - p[i] for i in range(3)]
+    length = math.sqrt(sum(v * v for v in d))
+    n = max(1, math.ceil(length + 0.2 - 2 * inflate - 1e-6))
+    rot = _dir_rot([v / length for v in d])
+    return w.box(mid[0] - t / 2, mid[1] - n / 2, mid[2] - t / 2, t, n, t, STEEL, inflate=inflate,
+                 rotation=rot, pivot=tuple(mid) if rot else None)
+
+
+def scuffs(face, rnd, count, light, dark, rows=None, cols=None):
+    """Short faint scratches across a face."""
+    for _ in range(count):
+        x = rnd.randrange(*(cols or (0, face.w)))
+        y = rnd.randrange(*(rows or (0, face.h)))
+        dx = rnd.choice((-1, 1))
+        col = light if rnd.random() < 0.6 else dark
+        for i in range(rnd.randint(2, 5)):
+            px, py = x + i * dx, y + i // 2
+            if 0 <= px < face.w and 0 <= py < face.h and face.get(px, py)[3]:
+                face.px(px, py, mix(face.get(px, py), col, 0.6))
+
+
+def paint_iron(c, seed, bevel=True):
+    """Dark forged iron: a lit upper edge, hammered grain, a few paler scuffs where it was knocked."""
+    rnd = random.Random(seed)
+    for f in c.sides:
+        f.fill(IRON)
+        f.noise(7, seed + f.w)
+        if bevel and f.w >= 3 and f.h >= 3:
+            f.hline(0, IRON_L)
+            f.hline(f.h - 1, IRON_D)
+            f.vline(0, shade(IRON_L, 0.85))
+            f.vline(f.w - 1, IRON_D)
+        for _ in range(max(1, f.w * f.h // 22)):
+            f.px(rnd.randrange(f.w), rnd.randrange(f.h), IRON_L if rnd.random() < 0.6 else IRON_DD)
+    c.top.fill(IRON_L)
+    c.bottom.fill(IRON_D)
+
+
+def paint_leather(c, seed, base=(LEATHER, LEATHER_L, LEATHER_D), fleck="#b08a5c"):
+    """A strip of leather wound round: slanting bands with a dark seam, the edges worn pale."""
+    col0, col1, colD = base
+    rnd = random.Random(seed)
+    for k, f in enumerate(c.sides):
+        W, H = f.w, f.h
+        for ty in range(H):
+            for tx in range(W):
+                p = (tx + ty + (k % 2) * 3) % 8
+                col = colD if p in (0, 1) else col0 if p in (2, 3, 4) else col1 if p == 5 else mix(col0, col1, 0.4)
+                f.px(tx, ty, shade(col, 1.0 + rnd.uniform(-0.05, 0.05)))
+        for _ in range(H // 3):
+            f.px(rnd.randrange(W), rnd.randrange(H), mix(col1, fleck, 0.5))
+    c.top.fill(colD)
+    c.bottom.fill(colD)
+
+
+def paint_ball(c, seed, spot=True):
+    """Round iron: light rolling across from above, a polished spot, a few knocks."""
+    rnd = random.Random(seed)
+    for f in c.sides:
+        W, H = f.w, f.h
+        for ty in range(H):
+            t = ty / max(1, H - 1)
+            v = 1.3 - 0.7 * t
+            for tx in range(W):
+                f.px(tx, ty, shade(IRON_L if t < 0.55 else IRON, v * (1 + rnd.uniform(-0.05, 0.05))))
+        f.hline(0, shade(IRON_L, 1.25))
+        f.hline(H - 1, IRON_DD)
+        f.px(rnd.randrange(W), rnd.randrange(1, H - 1), IRON_DD)
+        if spot and seed % 2 == 0:
+            f.px(1, 2, WHITE_L)
+    c.top.fill(IRON_L)
+    c.bottom.fill(IRON_D)
+
+
+def paint_brass(c, seed, bevel=True):
+    """Worn brass: a bright upper edge, soft grain, a dark lower edge."""
+    rnd = random.Random(seed)
+    for f in c.sides:
+        f.fill(BRASS)
+        f.noise(6, seed + f.w)
+        if bevel and f.w >= 3 and f.h >= 3:
+            f.hline(0, BRASS_L)
+            f.hline(f.h - 1, BRASS_D)
+            f.vline(0, shade(BRASS_L, 0.9))
+            f.vline(f.w - 1, BRASS_D)
+        for _ in range(max(1, f.w * f.h // 18)):
+            f.px(rnd.randrange(f.w), rnd.randrange(f.h), BRASS_L if rnd.random() < 0.55 else BRASS_D)
+    c.top.fill(BRASS_L)
+    c.bottom.fill(BRASS_D)
+
+
+def paint_rivet(c, col=BRASS, hi=BRASS_L, dark=BRASS_DD):
+    for f in c.faces:
+        f.fill(col)
+        f.px(0, 0, hi)
+        f.px(f.w - 1, f.h - 1, dark)
+
+
+def paint_cord(c, seed, col=CORD, dark=CORD_D):
+    for f in c.faces:
+        f.fill(col)
+        f.noise(8, seed)
+    for f in c.sides:
+        for ty in range(0, f.h, 3):
+            f.hline(ty, dark)
+
+
+def paint_ash(c, seed):
+    """Ash wood: pale straight grain in long streaks, a knot or two."""
+    rnd = random.Random(seed)
+    for k, f in enumerate(c.sides):
+        W, H = f.w, f.h
+        base = [rnd.uniform(0.94, 1.06) for _ in range(W)]
+        for ty in range(H):
+            for tx in range(W):
+                s = base[tx] * (1.0 + 0.03 * math.sin(ty * 0.22 + tx * 1.7 + k))
+                col = ASH_L if base[tx] > 1.03 else ASH if base[tx] > 0.97 else ASH_D
+                f.px(tx, ty, shade(col, s * (1 + rnd.uniform(-0.03, 0.03))))
+        for _ in range(max(2, W // 2)):
+            tx, ty = rnd.randrange(W), rnd.randrange(H)
+            for i in range(rnd.randint(8, 26)):
+                f.px(tx, ty + i, ASH_D if rnd.random() < 0.8 else ASH_DD)
+        if rnd.random() < 0.5 and W >= 3:
+            kx, ky = rnd.randrange(1, W - 1), rnd.randrange(8, max(9, H - 8))
+            for dx, dy, col in ((0, 0, ASH_DD), (1, 0, ASH_D), (-1, 0, ASH_D), (0, 1, ASH_D), (0, -1, ASH_D), (0, 2, ASH_DD)):
+                f.px(kx + dx, ky + dy, col)
+    c.top.fill(ASH_D)
+    c.bottom.fill(ASH_DD)
+
+
+def paint_antler(c, seed, rings=(), burr=False):
+    """Stag antler: pale horn with long darker ridges, small pits, a few fine rings and bright flecks."""
+    rnd = random.Random(seed)
+    for k, f in enumerate(c.sides):
+        W, H = f.w, f.h
+        base = [rnd.uniform(0.93, 1.07) for _ in range(W)]
+        for ty in range(H):
+            for tx in range(W):
+                s = base[tx] * (1.0 + 0.04 * math.sin(ty * 0.5 + tx * 1.9 + k * 2))
+                col = ANTLER_L if base[tx] > 1.035 else ANTLER if base[tx] > 0.965 else mix(ANTLER, ANTLER_D, 0.55)
+                f.px(tx, ty, shade(col, s * (1 + rnd.uniform(-0.03, 0.03))))
+        for _ in range(max(2, W)):  # long ridges of darker horn
+            tx, ty = rnd.randrange(W), rnd.randrange(H)
+            for i in range(rnd.randint(3, 9)):
+                f.px(tx, ty + i, ANTLER_D if rnd.random() < 0.75 else ANTLER_DD)
+        for _ in range(H // 2):  # pits
+            f.px(rnd.randrange(W), rnd.randrange(H), ANTLER_DD if rnd.random() < 0.4 else ANTLER_D)
+        for _ in range(H // 3):  # bright flecks
+            f.px(rnd.randrange(W), rnd.randrange(H), ANTLER_L)
+        for ry in rings:  # fine growth rings: a dark line with a pale one beneath
+            for tx in range(W):
+                f.px(tx, ry, mix(f.get(tx, ry), ANTLER_DD, 0.65))
+                f.px(tx, ry + 1, shade(ANTLER_L, 1.02))
+        if burr:  # the rough, pearled ring at the base of the antler
+            for ty in range(H):
+                for tx in range(W):
+                    if (tx * 3 + ty * 5) % 7 == 0:
+                        f.px(tx, ty, ANTLER_L)
+                        f.px(tx + 1, ty + 1, ANTLER_DD)
+                    elif ty == H - 1:
+                        f.px(tx, ty, ANTLER_D)
+    c.top.fill(ANTLER_D)
+    c.bottom.fill(ANTLER_DD)
+
+
+def lerp_y(poly, y):
+    """z along a polyline of (z, y) points (y rising) at height y."""
+    if y <= poly[0][1]:
+        return poly[0][0]
+    for (z0, y0), (z1, y1) in zip(poly, poly[1:]):
+        if y <= y1:
+            return z0 + (z1 - z0) * (y - y0) / (y1 - y0)
+    return poly[-1][0]
+
+
+# ------------------------------------------------------------------ the hunter's knife
+KNIFE_EDGE = [(1.5, 2.3), (1.5, 5.2), (1.4, 6.6), (1.1, 8.0), (0.7, 9.3), (0.22, 10.6), (-0.2, 11.55)]  # the belly (z, y)
+KNIFE_CLIP = [(-1.35, 2.3), (-1.35, 8.4), (-0.65, 9.9), (-0.2, 11.55)]  # the spine, then the clip's concave false edge
+KNIFE_Y0, KNIFE_Y1, KNIFE_ZH = 2.25, 11.75, 1.75  # the plate's extent
+
+
+def paint_knife_flat(face, mirror, seed, nick, glint):
+    """One flat of the knife blade, cut to its clip-point outline: honed edge, bevel, plain flat, a short groove."""
+    W, H = face.w, face.h
+    rnd = random.Random(seed)
+    for ty in range(H):
+        y = KNIFE_Y1 - (ty + 0.5) / H * (KNIFE_Y1 - KNIFE_Y0)
+        ze, zs = lerp_y(KNIFE_EDGE, y), lerp_y(KNIFE_CLIP, y)
+        for tx in range(W):
+            u = (tx + 0.5) / W
+            z = (-KNIFE_ZH + u * 2 * KNIFE_ZH) if not mirror else (KNIFE_ZH - u * 2 * KNIFE_ZH)
+            if z < zs - 0.02 or z > ze + 0.02 or y > 11.6:
+                face.px(tx, ty, None)
+                continue
+            de, ds = (ze - z) * 0.95, z - zs
+            if y < 3.25:  # the ricasso: plain flat metal
+                col = STEEL_M if de < 0.2 else STEEL
+                if y < 2.7:
+                    col = shade(col, 0.86)
+            elif de < 0.2:
+                col = STEEL_L
+            elif de < 0.5:
+                col = STEEL_M
+            elif de < 0.72:
+                col = mix(STEEL_M, STEEL, 0.5)
+            else:
+                col = STEEL
+                if ds < 0.45:
+                    col = STEEL_D if y < 8.4 else STEEL_M  # the spine shoulder; the sharpened false edge
+                elif y > 8.4 and ds < 0.7:
+                    col = STEEL_M
+            if 3.1 < y < 8.0 and -0.62 < z < -0.42:  # the shallow groove, dark above and catching light below
+                col = STEEL_DD if abs(z + 0.52) < 0.07 else STEEL_D
+            elif 3.1 < y < 8.0 and -0.42 <= z < -0.28:
+                col = STEEL_L
+            face.px(tx, ty, shade(col, 1.0 + rnd.uniform(-0.035, 0.035)))
+    for _ in range(H // 4):  # grinding streaks along the blade
+        tx, ty = rnd.randrange(W), rnd.randrange(H - 10)
+        for i in range(rnd.randint(3, 8)):
+            c = face.get(tx, ty + i)
+            if c[3]:
+                face.px(tx, ty + i, shade(c, 1.08 if rnd.random() < 0.5 else 0.93))
+    scuffs(face, rnd, 4, STEEL_L, STEEL_DD, rows=(int(H * 0.25), int(H * 0.8)), cols=(3, W - 3))
+    for dy in range(3):  # a little patina by the ricasso
+        for tx in range(W):
+            c = face.get(tx, H - 2 - dy)
+            if c[3] and rnd.random() < 0.5:
+                face.px(tx, H - 2 - dy, shade(c, 0.88))
+    for i, depth in enumerate((1, 2, 1)):  # a nick bitten out of the edge
+        for k in range(depth):
+            tx = (W - 1 - k) if not mirror else k
+            if face.get(tx, nick + i)[3]:
+                face.px(tx, nick + i, None)
+    if glint:  # a bright, polished spot near the point
+        for tx, ty in glint:
+            if face.get(tx, ty)[3]:
+                face.px(tx, ty, WHITE_L)
+
+
+def knife_blade(w):
+    plate = w.box(-0.5, 2.0, -2.0, 1, 10, 4, STEEL, inflate=-0.25)
+    clear(plate)
+    # (the -x face is "right": its texel 0 is at +z; the +x face is "left": its texel 0 is at -z)
+    paint_knife_flat(plate.right, True, 201, 32, ((6, 4), (6, 5), (7, 5)))
+    paint_knife_flat(plate.left, False, 202, 22, ((8, 4),))
+    # the spine: a straight back, then the false edge of the clip
+    spine = w.box(-0.5, 2.25, -1.35 - 0.5, 1, 6, 1, STEEL, inflate=-0.12)
+    for f in spine.sides:
+        for x, col in enumerate((STEEL_D, STEEL, STEEL_M, STEEL_D)):
+            f.vline(x, col)
+        f.noise(4, 5)
+    spine.top.fill(STEEL_M)
+    spine.bottom.fill(STEEL_D)
+    for f in (spine.right, spine.left):
+        scuffs(f, random.Random(210 + f.w), 2, STEEL_L, STEEL_DD)
+    cp = [(-1.35, 8.2)] + KNIFE_CLIP[2:]
+    for i, ((z0, y0), (z1, y1)) in enumerate(zip(cp, cp[1:])):
+        last = i == len(cp) - 2
+        ck = strip(w, (0, y0, z0 + 0.1), (0, y1 - (0.45 if last else 0), z1 + 0.1 - (0.12 if last else 0)), 1, -0.22)
+        for f in ck.sides:
+            for x, col in enumerate((STEEL_M, STEEL_L, STEEL, STEEL_D)):
+                f.vline(x, col)
+        ck.top.fill(STEEL_L)
+        ck.bottom.fill(STEEL)
+    # the belly: strips laid down the cutting edge, bright where it was honed
+    pts = [(KNIFE_EDGE[i][0], KNIFE_EDGE[i][1]) for i in range(len(KNIFE_EDGE))]
+    pts[0] = (1.5, 2.4)
+    for i, ((z0, y0), (z1, y1)) in enumerate(zip(pts, pts[1:])):
+        e = strip(w, (0, y0, z0), (0, y1 - (0.4 if i == len(pts) - 2 else 0), z1), 1, -0.34)
+        for f in e.sides:
+            for x, col in enumerate((STEEL_M, STEEL_L, STEEL_L, STEEL_M)):
+                f.vline(x, col)
+        e.top.fill(STEEL_L)
+        e.bottom.fill(STEEL_M)
+    w.tip = (0.0, 11.6, -0.2)
+
+
+def hunters_knife():
+    w = Weapon("hunters_knife", "dagger", res=4)
+
+    # ---- the leather thong: a loop through the pommel lug, a little knot and a short tail
+    lug = w.box(-0.5, -5.0, -0.5, 1, 1, 1, BRASS, inflate=-0.1)
+    paint_brass(lug, 301, bevel=False)
+    cap = w.box(-1, -4.0, -1, 2, 1, 2, BRASS, inflate=-0.12)  # the brass pommel cap
+    paint_brass(cap, 302)
+    cap2 = w.box(-1, -3.5, -1, 2, 1, 2, BRASS, inflate=-0.34)  # a neck under the grip
+    paint_brass(cap2, 303)
+    piv = (0, -4.9, 0)
+    for z in (-1.0, 1.0):  # the two sides of the loop
+        s = w.box(-0.5, -9.0, z - 0.5, 1, 4, 1, LEATHER, inflate=-0.35, rotation=(0, 0, -9), pivot=piv)
+        paint_cord(s, 305, LEATHER_L, LEATHER_D)
+    top = w.box(-0.5, -5.55, -1.5, 1, 1, 3, LEATHER, inflate=-0.35, rotation=(0, 0, -9), pivot=piv)
+    paint_cord(top, 307, LEATHER_L, LEATHER_D)
+    bot = w.box(-0.5, -9.1, -1.5, 1, 1, 3, LEATHER, inflate=-0.35, rotation=(0, 0, -9), pivot=piv)
+    paint_cord(bot, 308, LEATHER_L, LEATHER_D)
+    for dz, ln in ((-0.5, 2), (0.6, 1)):  # the tied-off tails
+        t = w.box(-0.5, -11.4, dz - 0.5, 1, ln + 1, 1, LEATHER, inflate=-0.35, rotation=(0, 0, -9), pivot=piv)
+        paint_cord(t, 309, LEATHER_L, LEATHER_D)
+    knot = w.box(-0.5, -9.7, -0.5, 1, 1, 1, LEATHER, inflate=-0.3, rotation=(0, 0, -9), pivot=piv)
+    paint_cord(knot, 310, LEATHER, LEATHER_D)
+
+    # ---- the stag-antler grip: an eight-sided post, a darker ring, a pearled burr, two brass rivets through it
+    g = post(w, -3.0, 4, lambda c, s: paint_antler(c, s, rings=(12, 13)), 320, s=0.1)
+    burr = w.box(-1, 0.1, -1, 2, 1, 2, STEEL, inflate=0.2)
+    paint_antler(burr, 330, burr=True)
+    for x in (-1.0, 1.0):
+        for y in (-1.8, -0.2):
+            rv = w.box(x * 1.1 - 0.5, y - 0.5, -0.5, 1, 1, 1, BRASS, inflate=-0.3)
+            paint_rivet(rv)
+    mid = w.box(-1, -1.15, -1, 2, 1, 2, ANTLER, inflate=-0.12)  # a polished band round the middle
+    paint_antler(mid, 340, rings=(1, 2))
+
+    # ---- the brass bolster
+    bol = w.box(-1, 1.0, -2, 2, 1, 4, BRASS, inflate=0.05)
+    paint_brass(bol, 350)
+    for f in (bol.right, bol.left):
+        f.px(4, 2, BRASS_DD)
+        f.px(11, 2, BRASS_DD)
+    lip = w.box(-1, 1.95, -1.5, 2, 1, 3, BRASS, inflate=-0.35)
+    paint_brass(lip, 351)
+
+    knife_blade(w)
+    return w
+
+
+# ------------------------------------------------------------------ the flanged mace
+def paint_flange(c, seed, outer):
+    """A steel flange: lit upper edge, dark lower edge, darkness down by the core, a bright polished outer end."""
+    rnd = random.Random(seed)
+    for k, f in enumerate((c.right, c.left)):
+        W, H = f.w, f.h
+        for ty in range(H):
+            for tx in range(W):
+                t = tx / max(1, W - 1)
+                col = mix(STEEL_D, STEEL, min(1.0, 0.35 + t * 1.2)) if not outer else mix(STEEL, STEEL_M, 0.5)
+                f.px(tx, ty, shade(col, 1.0 + rnd.uniform(-0.04, 0.04)))
+        f.hline(0, STEEL_L)
+        f.hline(1, STEEL_M, 0, f.w)
+        f.hline(H - 1, STEEL_DD)
+        f.hline(H - 2, STEEL_D)
+        f.vline(W - 1 if k == 0 else 0, STEEL_L if outer else STEEL_M, 1, H - 1)
+        scuffs(f, rnd, 2, STEEL_L, STEEL_DD, rows=(2, max(3, H - 2)))
+        if rnd.random() < 0.6:
+            f.px(rnd.randrange(1, W - 1), rnd.randrange(2, H - 2), STEEL_DD)  # a dent
+    for f in (c.front, c.back):
+        f.fill(STEEL_L if outer else STEEL_M)
+        f.noise(5, seed)
+        f.hline(0, STEEL_L)
+        f.hline(f.h - 1, STEEL_D)
+    c.top.fill(STEEL_L)
+    c.bottom.fill(STEEL_D)
+
+
+def paint_core(c, seed):
+    """The steel core: vertical sheen of a rolled head, a few hammer marks."""
+    rnd = random.Random(seed)
+    for f in c.sides:
+        W, H = f.w, f.h
+        for ty in range(H):
+            for tx in range(W):
+                u = tx / max(1, W - 1)
+                col = STEEL_M if 0.25 < u < 0.5 else STEEL if u < 0.8 else STEEL_D
+                f.px(tx, ty, shade(col, 1.0 + rnd.uniform(-0.04, 0.04)))
+        f.hline(0, STEEL_L)
+        f.hline(H - 1, STEEL_D)
+        scuffs(f, rnd, 3, STEEL_L, STEEL_DD)
+        for _ in range(3):
+            f.px(rnd.randrange(W), rnd.randrange(1, H - 1), STEEL_DD)
+    c.top.fill(STEEL_L)
+    c.bottom.fill(STEEL_D)
+
+
+def paint_spike(c, seed):
+    for f in c.sides:
+        f.fill(STEEL)
+        f.noise(4, seed)
+        f.vline(0, STEEL_L)
+        f.vline(f.w - 1, STEEL_D)
+    c.top.fill(WHITE_L if seed % 2 else STEEL_L)
+    c.bottom.fill(STEEL_D)
+
+
+def footmans_mace():
+    w = Weapon("footman_mace", "heavy", res=4)
+    HAFT0, HAFTL = -5.0, 12  # the ash haft runs from y -5 to 7
+
+    # ---- the haft and its leather-wrapped grip, bound at each end with cord
+    post(w, HAFT0, HAFTL, paint_ash, 401, s=-0.05)
+    post(w, -4.0, 6, paint_leather, 405, s=0.12)
+    for y, seed in ((-4.35, 406), (1.85, 407)):
+        r = ring(w, y, lambda c, s: paint_cord(c, s), seed, 0.05)
+    for y in (-2.2, -0.6, 1.0):  # raised turns of the wrap
+        t = ring(w, y, paint_leather, 410 + int(y * 3), 0.0)
+        for f in t.sides:
+            f.fill(LEATHER_D)
+            f.noise(5, 4)
+            f.hline(0, LEATHER)
+        t.top.fill(LEATHER)
+
+    # ---- the end-knob: a small round iron ball on a neck, between a washer and a peened button
+    washer = w.box(-1, -5.5, -1, 2, 1, 2, IRON, inflate=0.0)
+    paint_iron(washer, 420)
+    octagon(w, -7.6, 2, 2, paint_ball, 421, inflate=0.2, tip=-0.2)
+    b = w.box(-0.5, -8.0, -0.5, 1, 1, 1, IRON, inflate=-0.1)
+    paint_iron(b, 425)
+
+    # ---- two iron langets strapping the haft below the head
+    for i, x in enumerate((0.95, -0.95)):
+        lang = w.box(x - 0.5, 2.0, -0.5, 1, 5, 1, IRON, inflate=-0.25)
+        paint_iron(lang, 430 + i, bevel=False)
+        for f in lang.sides:
+            for ty in range(3, f.h, 7):
+                f.px(f.w // 2, ty, IRON_L)
+    # ---- the iron socket and collar
+    octagon(w, 6.0, 2, 2, paint_iron, 440, inflate=0.3, tip=-0.2)
+    for seed, (y, size, infl) in enumerate(((6.9, 2, 0.5), )):
+        octagon(w, y, 1, size, paint_iron, 445, inflate=infl, tip=-0.2)
+    collar = octagon(w, 7.7, 1, 3, paint_iron, 450, inflate=0.1, tip=-0.2)
+    for f in collar[0].sides:
+        f.px(2, 2, IRON_L)
+        f.px(f.w - 3, 2, IRON_L)  # rivets
+
+    # ---- the head: a steel core and six flanges, tall at the root and stepping down to a bright outer edge
+    CY0, CH = 8.7, 6
+    octagon(w, CY0, CH, 3, paint_core, 460, inflate=-0.1, tip=-0.15)
+    yc = CY0 + CH / 2
+    for k in range(6):
+        ang = 60.0 * k
+        a = w.box(-0.5, yc - 2.5, 1.0, 1, 5, 2, STEEL, inflate=-0.05, rotation=(0, ang, 0), pivot=(0, yc, 0))
+        paint_flange(a, 470 + k, False)
+        bb = w.box(-0.5, yc - 1.5, 3.0, 1, 3, 1, STEEL, inflate=-0.05, rotation=(0, ang, 0), pivot=(0, yc, 0))
+        paint_flange(bb, 480 + k, True)
+
+    # ---- the small point on top: a short stepped spike
+    octagon(w, CY0 + CH, 1, 2, paint_spike, 490, inflate=-0.1, tip=-0.2)
+    sp = w.box(-0.5, CY0 + CH + 0.9, -0.5, 1, 1, 1, STEEL, inflate=-0.1)
+    paint_spike(sp, 491)
+    tp = w.box(-0.5, CY0 + CH + 1.8, -0.5, 1, 1, 1, STEEL, inflate=-0.32)
+    paint_spike(tp, 493)
+    w.tip = (0.0, CY0 + CH + 2.4, 0.0)
+    return w
+
+
+# ------------------------------------------------------------------ the brawler's knuckles
+def brawler_knuckles():
+    w = Weapon("brawler_knuckles", "fist", res=4)
+    # the frame of weapons3d.gauntlets: the arm runs x -2..2, z -2..2, y -1.5..10.5; the knuckles lie at its far end on -z
+    w.tip = (0.0, -3.0, -3.0)
+    return w
+
+
+# ------------------------------------------------------------------ icons
+def knife_icon():
+    s = Sprite()
+    return s.outline(0.35).img
+
+
+def mace_icon():
+    s = Sprite()
+    return s.outline(0.35).img
+
+
+def knuckles_icon():
+    s = Sprite()
+    return s.outline(0.35).img
+
+
+WEAPONS = {"hunters_knife": hunters_knife, "footman_mace": footmans_mace, "brawler_knuckles": brawler_knuckles}
+ICONS = {"hunters_knife": knife_icon, "footman_mace": mace_icon, "brawler_knuckles": knuckles_icon}
