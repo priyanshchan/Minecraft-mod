@@ -176,9 +176,9 @@ _GEN.key(1.76, root_pos=(0, -1.0, -1.2), rightArm=(-130, 10, 6), rightItem=(0, 0
       body=(10, 16, 0), head=(-8, -6, 0), rightLeg=(10, 0, 0), leftLeg=(-14, 0, 0))
  .key(0.30, root_pos=(0, 1.2, 0), rightArm=(-186, -10, 4), rightItem=(30, 0, 0), leftArm=(-192, 24, 4),
       body=(-20, 0, 0), head=(-20, 0, 0), rightLeg=(8, 0, 0), leftLeg=(-10, 0, 0))
- .key(0.42, root_pos=(0, -4.0, -2.4), rightArm=(-44, -16, 0), rightItem=(120, 0, 0), leftArm=(-50, 34, 0),
+ .key(0.42, root_pos=(0, -4.0, -2.4), rightArm=(-44, -16, 0), rightItem=(96, 0, 0), leftArm=(-50, 34, 0),
       body=(40, 0, 0), head=(-26, 0, 0), rightLeg=(-50, 0, 0), leftLeg=(46, 0, 0))
- .key(0.62, root_pos=(0, -4.2, -2.4), rightArm=(-40, -16, 0), rightItem=(122, 0, 0), leftArm=(-46, 34, 0),
+ .key(0.62, root_pos=(0, -4.2, -2.4), rightArm=(-40, -16, 0), rightItem=(98, 0, 0), leftArm=(-46, 34, 0),
       body=(42, 0, 0), head=(-28, 0, 0), rightLeg=(-50, 0, 0), leftLeg=(46, 0, 0)))
 
 # awakening: crouched with the hammer gripped low in both hands, gathering; then thrust straight up to the sky in
