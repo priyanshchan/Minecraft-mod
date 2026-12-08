@@ -16,7 +16,7 @@ def motion(*a, **k):
 # ------------------------------------------------------------------------------------------------- arts
 # Thanatos Scythe - Harvest of Souls: the scythe swung far back over the right shoulder, then one wide reaping
 # sweep that turns the whole body round through everything about it, the blade trailing low
-(motion("sig_thanatos_harvest", 1.2, impact=0.52, fp=0.35, note="Harvest of Souls: a wide reaping spin")
+(motion("sig_thanatos_harvest", 1.2, impact=0.52, fp=0.45, note="Harvest of Souls: a wide reaping spin")
  .key(0.22, root_pos=(0, -1.2, 0), root=(0, 50, 0), rightArm=(-110, 70, 30), rightItem=(40, 0, -30),
       leftArm=(-70, 40, 0), body=(6, 30, 0), head=(0, -20, 0), rightLeg=(-10, 0, 0), leftLeg=(14, 0, 0))
  .hold(0.30, 0.34, root_pos=(0, -1.6, 0), root=(0, 58, 0), rightArm=(-116, 74, 32), rightItem=(36, 0, -30),
@@ -129,13 +129,13 @@ def motion(*a, **k):
 # Longinus Reforged - Erasure: drawn back and sighted along the shaft, then one precise thrust straight at the
 # foe you look at, held perfectly still while it is erased
 (motion("sig_longinus_erasure", 1.2, impact=0.42, fp=0.55, note="Erasure: one precise thrust, held still")
- .key(0.22, root_pos=(0, -0.6, 1.5), rightArm=(-60, 20, 6), rightItem=(70, 0, 0), leftArm=(-80, 34, 0),
+ .key(0.22, root_pos=(0, -0.6, 1.5), rightArm=(-60, 20, 6), rightItem=(110, 0, 0), leftArm=(-80, 34, 0),
       body=(0, 22, 0), head=(0, -18, 0), rightLeg=(-10, 0, 0), leftLeg=(10, 0, 0))
- .hold(0.28, 0.33, root_pos=(0, -0.8, 1.8), rightArm=(-62, 22, 6), rightItem=(72, 0, 0), leftArm=(-82, 36, 0),
+ .hold(0.28, 0.33, root_pos=(0, -0.8, 1.8), rightArm=(-62, 22, 6), rightItem=(112, 0, 0), leftArm=(-82, 36, 0),
        body=(0, 24, 0), head=(0, -20, 0), rightLeg=(-10, 0, 0), leftLeg=(10, 0, 0))
- .key(0.42, root_pos=(0, -0.8, -3), rightArm=(-90, 0, 0), rightItem=(90, 0, 0), leftArm=(-90, 24, 0),
+ .key(0.42, root_pos=(0, -0.8, -3), rightArm=(-90, 0, 0), rightItem=(124, 0, 0), leftArm=(-90, 24, 0),
       body=(4, -4, 0), head=(0, 4, 0), rightLeg=(-22, 0, 0), leftLeg=(18, 0, 0))
- .hold(0.50, 0.88, root_pos=(0, -0.8, -3.2), rightArm=(-90, 0, 0), rightItem=(90, 0, 0), leftArm=(-90, 24, 0),
+ .hold(0.50, 0.88, root_pos=(0, -0.8, -3.2), rightArm=(-90, 0, 0), rightItem=(124, 0, 0), leftArm=(-90, 24, 0),
        body=(4, -4, 0), head=(0, 4, 0), rightLeg=(-22, 0, 0), leftLeg=(18, 0, 0)))
 
 # World Breaker - World Severance: crouched with the blade low by the left knee in both hands, then one great
@@ -145,9 +145,9 @@ def motion(*a, **k):
       body=(18, -40, 0), head=(0, 24, 0), rightLeg=(-24, 0, 0), leftLeg=(20, 0, 0))
  .hold(0.30, 0.38, root_pos=(0, -2.9, 0.4), rightArm=(-26, -54, -10), rightItem=(92, 0, 30), leftArm=(-36, -14, 0),
        body=(20, -44, 0), head=(0, 26, 0), rightLeg=(-26, 0, 0), leftLeg=(22, 0, 0))
- .key(0.50, root_pos=(0, 0, -3), rightArm=(-150, 40, 20), rightItem=(10, 0, -20), leftArm=(-140, 50, 0),
+ .key(0.50, root_pos=(0, 0, -3), rightArm=(-150, 40, 20), rightItem=(50, 0, -20), leftArm=(-140, 50, 0),
       body=(-10, 30, 0), head=(-14, -14, 0), rightLeg=(-20, 0, 0), leftLeg=(18, 0, 0))
- .hold(0.58, 0.76, root_pos=(0, 0, -3), rightArm=(-160, 46, 22), rightItem=(-6, 0, -20), leftArm=(-150, 56, 0),
+ .hold(0.58, 0.76, root_pos=(0, 0, -3), rightArm=(-160, 46, 22), rightItem=(40, 0, -20), leftArm=(-150, 56, 0),
        body=(-12, 34, 0), head=(-16, -16, 0), rightLeg=(-20, 0, 0), leftLeg=(18, 0, 0)))
 
 # Nidhogg Fang - World-Eater's Bite: a low crouched spin with the dagger out, cutting about, then the dagger
