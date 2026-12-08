@@ -1,0 +1,37 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "overlord:venomclaw_gauntlets"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "overlord:brawler_knuckles"
+      },
+      {
+        "item": "overlord:ghoul_fang"
+      },
+      {
+        "item": "overlord:ghoul_fang"
+      },
+      {
+        "item": "minecraft:fermented_spider_eye"
+      },
+      {
+        "item": "overlord:garmr_ember_heart"
+      }
+    ],
+    "unlock": [
+      {
+        "item": "overlord:garmr_ember_heart"
+      }
+    ],
+    "result": {
+      "item": "overlord:venomclaw_gauntlets",
+      "count": 1
+    }
+  }
+}

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 NS = "overlord"
-VERSION = [11, 8, 1]
+VERSION = [11, 9, 1]
 MIN_ENGINE = [1, 21, 90]
 UUID_BP = "e6440d11-49cb-4a78-994b-2621743284c3"
 UUID_BP_DATA = "92b407c1-2afe-47be-96e5-2ca63d6e95e3"
@@ -399,6 +399,17 @@ ITEMS = {
     "wyrmsbane": ("Wyrmsbane, the Dragon Hunter's Greatsword", "equipment", _weapon(16, {"minecraft:glint": True})),
     "seven_flames_staff": ("Staff of Seven Flames", "equipment", _weapon(10, {"minecraft:glint": True})),
     "garmr_ember_heart": ("Garmr's Ember Heart", "items", {"minecraft:max_stack_size": 16, "minecraft:rarity": "epic", "minecraft:glint": True}),
+    # v11.9: five more common arms, and five legendary ones (level 50) forged from them on Garmr's Ember Heart
+    "hunters_knife": ("Hunter's Knife", "equipment", _weapon(5, rarity="common")),
+    "footman_mace": ("Footman's Flanged Mace", "equipment", _weapon(7, rarity="common")),
+    "brawler_knuckles": ("Brawler's Iron Knuckles", "equipment", _weapon(5, rarity="common")),
+    "apprentice_staff": ("Apprentice's Oak Staff", "equipment", _weapon(4, rarity="common")),
+    "mercenary_greatsword": ("Mercenary's Greatsword", "equipment", _weapon(8, rarity="common")),
+    "frostfang": ("Frostfang, the Winter Wolf's Dagger", "equipment", _weapon(12, {"minecraft:glint": True})),
+    "starlit_rapier": ("Starlit Rapier", "equipment", _weapon(14, {"minecraft:glint": True})),
+    "venomclaw_gauntlets": ("Venomclaw Gauntlets", "equipment", _weapon(13, {"minecraft:glint": True})),
+    "dawnhammer": ("Dawnhammer, Maul of the Sun Temple", "equipment", _weapon(17, {"minecraft:glint": True})),
+    "ebon_crescent": ("Ebon Crescent, the Gravewarden's Scythe", "equipment", _weapon(15, {"minecraft:glint": True})),
     # v11.4: the Demon God of the Withered Crown and his heralds (heralds.js)
     "mark_of_ruin": ("Mark of Ruin", "items", {"minecraft:max_stack_size": 16, "minecraft:rarity": "epic", "minecraft:glint": True}),
     "mark_of_sorrow": ("Mark of Sorrow", "items", {"minecraft:max_stack_size": 16, "minecraft:rarity": "epic", "minecraft:glint": True}),
@@ -541,6 +552,11 @@ WEAPON_ARTS = {
     "gungnir": ("overlord_never_missing", 30.0),
     "wyrmsbane": ("overlord_dragonfall", 16.0),
     "seven_flames_staff": ("overlord_seven_flames", 18.0),
+    "frostfang": ("overlord_winter_pack", 14.0),
+    "starlit_rapier": ("overlord_starfall_flurry", 14.0),
+    "venomclaw_gauntlets": ("overlord_venom_rush", 12.0),
+    "dawnhammer": ("overlord_sunrise", 18.0),
+    "ebon_crescent": ("overlord_reaping_crescent", 16.0),
     "polaris_staff": ("overlord_seven_stars", 22.0),
     "raiju_fang": ("overlord_thunder_pounce", 14.0),
     "tsukuyomi_blade": ("overlord_void_moon", 18.0),
@@ -868,6 +884,27 @@ def recipe_files():
         "wyrmsbane": _shapeless("wyrmsbane", [oid("dragonbone_blade"), oid("dragon_bone"), oid("dragon_bone"), oid("garmr_ember_heart")], oid("wyrmsbane")),
         "seven_flames_staff": _shapeless("seven_flames_staff", [oid("fluder_staff"), "minecraft:blaze_rod", "minecraft:blaze_rod", oid("garmr_ember_heart")],
                                          oid("seven_flames_staff")),
+        # v11.9
+        "hunters_knife": _shaped("hunters_knife", ["I", "B"], {"I": "minecraft:iron_ingot", "B": "minecraft:bone"}, oid("hunters_knife"),
+                                 unlock="minecraft:iron_ingot"),
+        "footman_mace": _shaped("footman_mace", [" I ", "III", " S "], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"}, oid("footman_mace"),
+                                unlock="minecraft:iron_ingot"),
+        "brawler_knuckles": _shaped("brawler_knuckles", ["III", "L L"], {"I": "minecraft:iron_ingot", "L": "minecraft:leather"},
+                                    oid("brawler_knuckles"), unlock="minecraft:iron_ingot"),
+        "apprentice_staff": _shaped("apprentice_staff", ["  A", " S ", "S  "], {"A": "minecraft:amethyst_shard", "S": "minecraft:stick"},
+                                    oid("apprentice_staff"), unlock="minecraft:amethyst_shard"),
+        "mercenary_greatsword": _shaped("mercenary_greatsword", [" I ", " I ", "ISI"], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"},
+                                        oid("mercenary_greatsword"), unlock="minecraft:iron_ingot"),
+        "frostfang": _shapeless("frostfang", [oid("hunters_knife"), oid("frost_dragon_scale"), oid("frost_dragon_scale"), oid("garmr_ember_heart")],
+                                oid("frostfang")),
+        "starlit_rapier": _shapeless("starlit_rapier", [oid("adventurer_longsword"), "minecraft:amethyst_shard", "minecraft:amethyst_shard",
+                                                        oid("data_crystal"), oid("garmr_ember_heart")], oid("starlit_rapier")),
+        "venomclaw_gauntlets": _shapeless("venomclaw_gauntlets", [oid("brawler_knuckles"), oid("ghoul_fang"), oid("ghoul_fang"),
+                                                                  "minecraft:fermented_spider_eye", oid("garmr_ember_heart")], oid("venomclaw_gauntlets")),
+        "dawnhammer": _shapeless("dawnhammer", [oid("footman_mace"), oid("angel_feather"), oid("angel_feather"), "minecraft:gold_block",
+                                                oid("garmr_ember_heart")], oid("dawnhammer")),
+        "ebon_crescent": _shapeless("ebon_crescent", [oid("kingdom_spear"), oid("soul_fragment"), oid("soul_fragment"), oid("soul_fragment"),
+                                                      oid("garmr_ember_heart")], oid("ebon_crescent")),
         "withered_seal": _shapeless("withered_seal", ["minecraft:nether_star", oid("mark_of_sorrow"), oid("mark_of_ruin")], oid("withered_seal")),
         "gungnir": _shaped("gungnir", ["CWC", " L ", " I "], {
             "C": oid("yggdrasil_core"), "W": oid("world_fragment"), "L": oid("longinus_reforged"), "I": oid("divine_ingot")},
