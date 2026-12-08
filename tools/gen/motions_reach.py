@@ -107,9 +107,9 @@ def motion(*a, **k):
 
 # finisher, Arcane Burst: the staff raised high in both hands, then brought down and planted, the body bowed over it
 (motion("st_arcane_burst", 0.74, impact=0.38, fp=0.45, note="Arcane Burst: raised high, then brought down and planted")
- .key(0.16, root_pos=(0, 0.4, 0), rightArm=(-166, 6, 6), rightItem=(44, 0, 0), leftArm=(-170, -14, -8),
+ .key(0.16, root_pos=(0, 0.4, 0), rightArm=(-166, 6, 6), rightItem=(110, 0, 0), leftArm=(-170, -14, -8),
       body=(-8, 0, 0), head=(-24, 0, 0))
- .key(0.24, root_pos=(0, 0.4, 0), rightArm=(-168, 6, 6), rightItem=(44, 0, 0), leftArm=(-172, -14, -8),
+ .key(0.24, root_pos=(0, 0.4, 0), rightArm=(-168, 6, 6), rightItem=(110, 0, 0), leftArm=(-172, -14, -8),
       body=(-10, 0, 0), head=(-26, 0, 0))
  .key(0.38, root_pos=(0, -2.4, -1), rightArm=(-60, 4, 0), rightItem=(-20, 0, 0), leftArm=(-58, 30, 0),
       body=(24, 0, 0), head=(10, 0, 0), rightLeg=(-10, 0, 0), leftLeg=(14, 0, 0))
@@ -133,7 +133,7 @@ def motion(*a, **k):
 # awakening: the staff raised upright overhead, the off hand open to the sky, then held while power gathers
 (motion("st_awaken", 1.0, impact=0.55, fp=0.3, note="awakening: the staff raised overhead, the off hand open to the sky")
  .hold(0.22, 0.38, rightArm=(-60, 0, 0), rightItem=(0, 0, 0), leftArm=(-64, 34, 0), head=(6, 0, 0))
- .hold(0.55, 0.84, root_pos=(0, 0.3, 0), rightArm=(-166, 0, 10), rightItem=(44, 0, 0), leftArm=(-140, 0, -40),
+ .hold(0.55, 0.84, root_pos=(0, 0.3, 0), rightArm=(-166, 0, 10), rightItem=(110, 0, 0), leftArm=(-140, 0, -40),
        head=(-26, 0, 0), body=(-6, 0, 0)))
 
 # parry: the shaft brought up crosswise before the body in both hands, then a short shove

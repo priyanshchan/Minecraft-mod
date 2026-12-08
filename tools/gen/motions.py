@@ -30,7 +30,7 @@ Every motion starts and ends at rest, so motions blend into one another.
 
 In first person only the arm and the weapon are seen, and the camera does not follow the body: each motion is
 played there at `fp` of its strength (variable.is_first_person), so a swing reads without flinging the weapon off
-the screen.
+the screen - and the root (whole-body turns, crouches, lunges) not at all.
 """
 from __future__ import annotations
 
@@ -96,9 +96,10 @@ class Motion:
         bones = {}
         for (kind, bone), frames in self.tracks().items():
             keys = {}
+            fp = 0.0 if bone == "root" else self.fp  # whole-body turns, crouches and lunges: third person only
             for t, v in frames:
                 keys[f"{t:.3f}".rstrip("0").rstrip(".") or "0"] = {
-                    "post": [_fp(c, self.fp) for c in v], "lerp_mode": "catmullrom"}
+                    "post": [_fp(c, fp) for c in v], "lerp_mode": "catmullrom"}
             bones.setdefault(bone, {})[kind] = keys
         return {"animation_length": self.length, "bones": bones}
 
@@ -109,6 +110,8 @@ def _fp(value, fp):
         return 0.0
     if fp >= 1.0:
         return round(value, 2)
+    if fp <= 0.0:
+        return f"variable.is_first_person ? 0.0 : {round(value, 2)}"
     return f"{round(value, 2)} * (variable.is_first_person ? {fp} : 1.0)"
 
 

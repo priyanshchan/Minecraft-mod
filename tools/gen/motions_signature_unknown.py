@@ -26,7 +26,7 @@ def motion(*a, **k):
 (motion("sig_ragnarok_end_of_days", 2.1, impact=1.06, fp=0.32,
         note="End of Days: raised high, a gathering, one tremendous cleave ending low")
  # gathering: sinks, the blade drawn down and back past the right hip
- .key(0.30, root_pos=(0, -2.0, 1.5), rightArm=(30, 30, 8), rightItem=(40, 0, -10), leftArm=(-10, 40, 0),
+ .key(0.30, root_pos=(0, -2.0, 1.5), rightArm=(46, 26, 8), rightItem=(140, 0, -10), leftArm=(30, 40, 0),
       body=(14, 36, 0), head=(4, -24, 0), rightLeg=(14, 0, 0), leftLeg=(-18, 0, 0))
  # swept up through the right and raised high in both hands, the body rising and arching
  .key(0.62, root_pos=(0, 0.6, 1.0), rightArm=(-168, -12, 4), rightItem=(80, 0, 0), leftArm=(-178, 24, 6),
@@ -39,18 +39,18 @@ def motion(*a, **k):
  .key(0.90, root_pos=(0, 1.1, 1.4), rightArm=(-189, -10, 4), rightItem=(56, 0, 0), leftArm=(-197, 22, 6),
       body=(-22, 6, 0), head=(-26, 0, 0), rightLeg=(11, 0, 0), leftLeg=(-17, 0, 0))
  # the cleave: the whole body hurled down after the blade
- .key(0.98, root_pos=(0, -0.8, -2.0), rightArm=(-120, -14, 0), rightItem=(96, 0, 0), leftArm=(-128, 30, 0),
+ .key(0.98, root_pos=(0, -0.8, -2.0), rightArm=(-124, -14, 0), rightItem=(70, 0, 0), leftArm=(-132, 30, 0),
       body=(14, -4, 0), head=(-6, 0, 0), rightLeg=(-28, 0, 0), leftLeg=(22, 0, 0))
- .key(1.06, root_pos=(0, -3.2, -4.5), rightArm=(-42, -18, 0), rightItem=(104, 0, 0), leftArm=(-48, 38, 0),
+ .key(1.06, root_pos=(0, -3.2, -4.5), rightArm=(-48, -18, 0), rightItem=(76, 0, 0), leftArm=(-54, 38, 0),
       body=(40, -10, 0), head=(-26, 4, 0), rightLeg=(-46, 0, 0), leftLeg=(34, 0, 0))
  # follow-through: the blade carried on down past the knees, held low
- .key(1.18, root_pos=(0, -3.6, -5.0), rightArm=(-18, -22, 0), rightItem=(110, 0, 0), leftArm=(-24, 42, 0),
+ .key(1.18, root_pos=(0, -3.6, -5.0), rightArm=(-20, -22, 0), rightItem=(76, 0, 0), leftArm=(-26, 42, 0),
       body=(46, -14, 0), head=(-30, 6, 0), rightLeg=(-48, 0, 0), leftLeg=(36, 0, 0))
- .key(1.46, root_pos=(0, -3.4, -4.8), rightArm=(-16, -24, 0), rightItem=(108, 0, 0), leftArm=(-22, 42, 0),
+ .key(1.46, root_pos=(0, -3.4, -4.8), rightArm=(-18, -24, 0), rightItem=(76, 0, 0), leftArm=(-24, 42, 0),
       body=(44, -16, 0), head=(-28, 8, 0), rightLeg=(-46, 0, 0), leftLeg=(34, 0, 0))
- # rising, the blade swept out to the right side
- .key(1.78, root_pos=(0, -1.2, -2.0), rightArm=(-30, 40, 16), rightItem=(70, 0, 0), leftArm=(-10, 10, -10),
-      body=(16, 14, 0), head=(-6, -4, 0), rightLeg=(-16, 0, 0), leftLeg=(12, 0, 0)))
+ # rising slowly into a low guard
+ .key(1.80, root_pos=(0, -1.0, -1.6), rightArm=(-40, -12, 0), rightItem=(80, 0, 0), leftArm=(-44, 30, 0),
+      body=(12, -4, 0), head=(-6, 2, 0), rightLeg=(-14, 0, 0), leftLeg=(10, 0, 0)))
 
 # finisher, Cleaving Arc: the blade carried round to the right, then a whole-body spin with the arms flung out,
 # the blade level through every foe around, ending low and braced
