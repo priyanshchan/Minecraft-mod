@@ -153,8 +153,7 @@ def main():
     write_json(RP / "animations/overlord_player.animation.json", content.player_animations_json())
     # v11.5: the universal weapon animation system - the motions, and what the script needs to know of them
     import motions  # noqa: E402
-    weapon_keys = set(re.findall(r'^  ([a-z_]+): \{ kind: "[a-z]+", element:', (ROOT / "behavior_pack/scripts/arms.js").read_text(), re.M))
-    moved, kind_moves, weapon_moves = motions.build(weapon_keys, strict=not os.environ.get("OVERLORD_MOTIONS_PARTIAL"))
+    moved, kind_moves, weapon_moves = motions.build(motions.arms_kinds(ROOT), strict=not os.environ.get("OVERLORD_MOTIONS_PARTIAL"))
     write_json(RP / "animations/overlord_motions.animation.json", motions.animations_json(moved))
     (ROOT / "behavior_pack/scripts/motiondata.js").write_text(motions.script_data(moved, kind_moves, weapon_moves))
     for rel, data in content.particle_files().items():

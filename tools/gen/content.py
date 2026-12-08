@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 NS = "overlord"
-VERSION = [11, 6, 0]
+VERSION = [11, 7, 0]
 MIN_ENGINE = [1, 21, 90]
 # The experimental Hardcore Survival build (branch experimental-hardcore) has pack ids of its own, so it installs
 # beside the main add-on instead of replacing it. Use one or the other in a world, never both.
