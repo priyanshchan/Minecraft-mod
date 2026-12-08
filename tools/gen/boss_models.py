@@ -9,9 +9,24 @@ BOSS_MODULES = ("boss_vorghast", "boss_kharzul", "boss_nyxara", "boss_garmr", "b
                 "boss_pandoras_actor")
 
 
+def _fit_bounds(m):
+    """Widens a model's visible bounds to hold all of it (long weapons, wings and tails), so it is never culled early."""
+    reach, top = 0.0, 0.0
+    for bone in m.bones:
+        for c in bone.cubes:
+            (x, y, z), (w, h, d) = c.origin, c.size
+            reach = max(reach, abs(x), abs(x + w), abs(z), abs(z + d))
+            top = max(top, y + h)
+    w0, h0, off = m.bounds
+    width = max(w0, 2 * reach / 16 + 0.5)
+    height = max(h0, top / 16 + 0.5)
+    m.bounds = (round(width, 2), round(height, 2), round(max(off, height / 2), 2))
+    return m
+
+
 def _maker(name):
     def make():
-        return importlib.import_module(name).build()
+        return _fit_bounds(importlib.import_module(name).build())
     make.__name__ = name.removeprefix("boss_")
     return make
 
