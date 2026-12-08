@@ -1336,6 +1336,57 @@ below that their arts, on-hit powers and set bonuses do nothing (the Arsenal pag
   Regeneration, Fire Resistance, no poison or wither, +25% spell power, **Last Stand** (once every five minutes,
   near-death restores all your health), and the Presence of the Supreme Being art.
 
+### Side bosses of the wilds, and four more arms (v11.10)
+
+Three great beasts rule their own corners of the world. Each is a boss of its own, about 650 to 750 health, with three
+phases.
+
+- **Where to find them:**
+  - **At night:** one may rise by itself in its land when an adventurer of **level 20** or more is near. Only one of
+    each kind roams at a time, and after one falls its kind rests for a day.
+  - **Beast-Caller's Horn:** two bones, leather, string and a copper ingot, crafted without a pattern. Blow it while
+    standing in the beast's land (level 20 or more). The beast comes twelve blocks in front of you after four
+    seconds. The horn is spent.
+- **Grakhul, the Bog Troll King** (swamps: stand on mud, clay or in shallow water):
+  - A moss-grown troll king with a bone crown and an uprooted-tree club.
+  - **His trick:** his wounds close every second, unless fire has touched him in the last five seconds. Burn him.
+  - **Attacks:** he smashes and hurls mire, then drags you in and charges, and at the end he calls war trolls.
+  - **Weak to:** fire.
+  - **Drops:** the **Heart of the Troll King**.
+- **Ixtapha, the Dune Scorpion Queen** (deserts: stand on sand or sandstone):
+  - A golden scorpion queen with a crown of spines and a glowing stinger.
+  - **Her trick:** her claws and sting poison you.
+  - **Attacks:** she lashes and sweeps, ambushes from beneath the sand, sprays venom, and at the end drags you into
+    quicksand.
+  - **Weak to:** ice. Poison barely touches her.
+  - **Drops:** the **Stinger of the Dune Queen**.
+- **Frostmane, the Yeti Chieftain** (the snows: stand on snow or ice):
+  - A white yeti chieftain with an antler headdress and a club of ice.
+  - **His trick:** his breath slows everyone within 8 blocks, and his blows freeze you in place.
+  - **Attacks:** he slams and hurls ice boulders, roars and charges, and calls a blizzard.
+  - **Weak to:** fire.
+  - **Drops:** the **Pelt of Frostmane**.
+- **Title:** defeat all three to earn **Warden of the Wilds**.
+
+Four more arms come with them:
+
+| Weapon | Kind | Damage | Recipe (crafting table) |
+|---|---|---|---|
+| **Drover's Leather Whip** (common) | whip | 4 | two leather on the diagonal above a stick |
+| **Militia Falchion** (common) | blade | 6 | three iron ingots over a stick, set as a hooked blade |
+
+The two legendary arms ask for level 50, like the others:
+
+- **Lash of the Dune Queen** (acid, damage 12):
+  - Recipe: Drover's Leather Whip, the Stinger of the Dune Queen and two Ghoul Fangs.
+  - Trait: every lash poisons, and one in three drags the foe towards you.
+  - **Queen's Sting:** the lash stings up to five foes within 10 blocks one after another, poisoning and slowing each.
+    A foe already poisoned is stung twice as hard.
+- **Wildheart, the Hunter's Falchion** (ice, damage 14):
+  - Recipe: Militia Falchion, the Heart of the Troll King and the Pelt of Frostmane.
+  - Trait: every blow heals you a little, and one in four freezes the foe.
+  - **Call of the Wilds:** a roar strikes and freezes every foe within 6 blocks, and you regenerate for eight seconds.
+
 ### Ten more arms: five common, five legendary (v11.9)
 
 The five common arms are crafted early. They are plain steel, wood and leather, with no art.

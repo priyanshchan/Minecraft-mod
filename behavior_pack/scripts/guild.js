@@ -130,6 +130,7 @@ export const TITLES = [
   { key: "archmage", name: "Archmage", how: "Learn 30 spells", earned: (p) => p.spells.length >= 30 },
   { key: "demon_hunter", name: "Demon Hunter", how: "Slay 50 demons", earned: (p) => slain(p, [id("hellhound"), id("shadow_demon"), id("evil_lord_wrath")]) >= 50 },
   { key: "worlds_shield", name: "World's Shield", how: "Help defeat 3 world bosses", earned: (p) => slain(p, [id("world_bosses")]) >= 3 },
+  { key: "warden_of_the_wilds", name: "Warden of the Wilds", how: "Defeat the three side bosses of the wilds", earned: (p) => ["grakhul", "ixtapha", "frostmane"].every((k) => (p.bosses ?? []).includes(k)) }, // v11.10
   { key: "martial_lord", name: "Martial Lord", how: "Defeat Go Gin in the Imperial Arena", earned: (p) => slain(p, [id("go_gin")]) >= 1 },
   { key: "giant_killer", name: "Giant Killer", how: "Defeat Gargantua", earned: (p) => slain(p, [id("gargantua")]) >= 1 },
   { key: "dragon_slayer", name: "Dragon Slayer", how: "Defeat a dragon", earned: (p) => slain(p, [id("frost_dragon"), id("skeletal_dragon"), id("platinum_dragon_lord"), "minecraft:ender_dragon"]) >= 1 },

@@ -2802,6 +2802,81 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   L.health.currentValue = 20; hand = undefined; L.dimension.mobs = []; L.dimension.getEntities = anyDistance; players.splice(players.indexOf(L), 1);
 }
 
+// ---- v11.10: the side bosses of the wilds, and four more arms ----
+{
+  const side = await import("./sidebosses.js");
+  const bosses = await import("./bosses.js");
+  const arms = await import("./arms.js");
+  const guild = await import("./guild.js");
+  const { world: w } = await import("@minecraft/server");
+  for (const key of ["grakhul", "ixtapha", "frostmane"]) { assert.equal(bosses.BOSSES[key].moves.length, 3, key); assert.ok(side.SIDE_BOSSES[`overlord:${key}`], key); }
+  // the Beast-Caller's Horn calls the beast that rules the land underfoot
+  const V = mkPlayer("beast-caller"); const pv = rpg.profileOf(V); V.dimension.mobs = [];
+  let ground = "minecraft:grass_block"; V.dimension.getBlock = () => ({ typeId: ground, isAir: false });
+  V.inv.push(new ItemStack(side.HORN, 2));
+  pv.level = 19; assert.equal(side.blowHorn(V), false); assert.ok(V.bar.includes("level 20"), V.bar);
+  pv.level = 20; assert.equal(side.blowHorn(V), false); assert.ok(V.bar.includes("swamp, a desert or the snows"), V.bar); assert.equal(spells.countItem(V, side.HORN), 2, "nothing spent");
+  ground = "minecraft:sand"; assert.equal(side.landOf(V), "desert"); ground = "minecraft:snow_layer"; assert.equal(side.landOf(V), "snow");
+  ground = "minecraft:mud"; assert.equal(side.landOf(V), "swamp");
+  ground = "minecraft:sand"; assert.equal(side.blowHorn(V), true); assert.equal(spells.countItem(V, side.HORN), 1, "the horn is spent");
+  advance(side.CALL * 20 - 2); assert.ok(!V.dimension.mobs.some((m) => m.typeId === "overlord:ixtapha"), "not before the call ends");
+  advance(3); const queen = V.dimension.mobs.find((m) => m.typeId === "overlord:ixtapha");
+  assert.ok(queen && queen.tags.has("overlord_sideboss"), "the Dune Queen answers"); assert.ok(Math.abs(queen.location.z - 12) < 1e-6, "twelve blocks before the caller");
+  assert.ok(V.msgs.some((m) => m.includes("[Side Boss]") && m.includes("Ixtapha")), "and everyone near is told");
+  advance(3 * 20); assert.equal(side.blowHorn(V), false); assert.ok(V.bar.includes("already roams"), V.bar); assert.equal(spells.countItem(V, side.HORN), 1);
+  // one that rose by itself stays only near an adventurer strong enough to face it
+  const ow = w.getDimension("overworld"); const owPlayers = ow.getPlayers; const owMobs = ow.mobs;
+  const made = []; // ended at the close, so no fight they began runs on into the later tests
+  const beast = (typeId, hp) => { const m = mob(typeId, hp, ["monster"]); made.push(m); Object.assign(m, { id: `s${Math.random()}`, dimension: ow, location: { x: 0, y: 64, z: 0 }, tags: new Set(), removed: false,
+    hasTag: (t) => m.tags.has(t), addTag: (t) => m.tags.add(t), remove() { m.removed = true; ow.mobs = ow.mobs.filter((x) => x !== m); } }); return m; };
+  const weak = mkPlayer("weakling"); rpg.profileOf(weak).level = 5; ow.mobs = []; ow.getPlayers = () => [weak];
+  const lone = beast("overlord:grakhul", 700); ow.mobs.push(lone); assert.equal(side.admit(lone), false); assert.ok(lone.removed, "sent back where no hero walks");
+  rpg.profileOf(weak).level = 25; const king = beast("overlord:grakhul", 700); ow.mobs.push(king);
+  assert.equal(side.admit(king), true); assert.ok(king.tags.has("overlord_sideboss") && !king.removed);
+  const twin = beast("overlord:grakhul", 700); ow.mobs.push(twin); assert.equal(side.admit(twin), false, "one of a kind at a time");
+  // the troll king mends each second - unless fire has touched him
+  king.health.currentValue = 600; side.tickSideBosses(); assert.equal(king.health.currentValue, 600 + side.REGEN);
+  w.afterEvents.entityHurt.fire({ hurtEntity: king, damageSource: { cause: "fire" } }); side.tickSideBosses(); assert.equal(king.health.currentValue, 606, "fire holds his wounds open");
+  advance(side.BURN_MEMORY * 20 + 25); assert.ok(king.health.currentValue > 606, "and they close again once it fades");
+  // the scorpion queen's blows poison, the yeti chieftain's freeze and his breath chills
+  w.afterEvents.entityHurt.fire({ hurtEntity: weak, damageSource: { cause: "entityAttack", damagingEntity: { typeId: "overlord:ixtapha" } } });
+  assert.ok(weak.getEffect("poison"), "poisoned");
+  w.afterEvents.entityHurt.fire({ hurtEntity: weak, damageSource: { cause: "entityAttack", damagingEntity: { typeId: "overlord:frostmane" } } });
+  assert.equal(weak.getEffect("slowness").amplifier, 2, "frozen in place"); weak.effects.clear();
+  const yeti = beast("overlord:frostmane", 750); ow.mobs = [yeti]; side.tickSideBosses(); assert.ok(weak.getEffect("slowness"), "chilled by his breath");
+  for (const m of made) m.isValid = false;
+  ow.mobs = owMobs; ow.getPlayers = owPlayers; advance(40);
+  // the three side bosses defeated make a Warden of the Wilds
+  const warden = guild.TITLES.find((t) => t.key === "warden_of_the_wilds"); const pw = rpg.profileOf(weak);
+  pw.bosses = ["grakhul", "ixtapha"]; assert.equal(warden.earned(pw), false); pw.bosses.push("frostmane"); assert.equal(warden.earned(pw), true);
+  // two more common arms, and two legendary ones from the trophies
+  assert.equal(arms.WEAPONS.drover_whip.kind, "whip"); assert.equal(arms.WEAPONS.militia_falchion.kind, "blade"); assert.equal(arms.rankName("drover_whip"), "");
+  for (const key of ["dune_queen_lash", "wildheart_falchion"]) { assert.equal(arms.rankName(key), "Legendary", key); assert.equal(arms.DIVINE[key], 50); assert.ok(arms.NEW_ARTS[key], key); }
+  const B = mkPlayer("trophy-bearer"); const pb = rpg.profileOf(B); pb.level = 50; B.dimension.mobs = [];
+  let hand = "overlord:dune_queen_lash";
+  B.getComponent = ((base) => (c) => (c === "minecraft:equippable" ? { getEquipment: (slot) => (slot === "Mainhand" && hand ? { typeId: hand } : undefined) } : base(c)))(B.getComponent);
+  B.applyKnockback = () => {}; B.startItemCooldown = () => {}; B.isSneaking = false;
+  const anyDistance = B.dimension.getEntities;
+  B.dimension.getEntities = (q) => anyDistance(q).filter((m) => !q.location || q.maxDistance === undefined || Math.hypot(m.location.x - q.location.x, m.location.z - q.location.z) <= q.maxDistance);
+  const foe = (x, z, hp = 300) => { const m = mob("minecraft:zombie", hp, ["monster"]); const fx = new Map(); Object.assign(m, { id: `t${Math.random()}`, location: { x, y: 64, z }, tags: new Set(), thrown: 0, fx,
+    hasTag: (tt) => m.tags.has(tt), addEffect(e, dur, o = {}) { fx.set(e, { duration: dur, amplifier: o.amplifier ?? 0 }); }, getEffect: (e) => fx.get(e), setOnFire() {},
+    applyKnockback() { m.thrown += 1; }, applyImpulse() {}, playAnimation() {} }); return m; };
+  const hp = (m) => m.health.currentValue;
+  // the Lash of the Dune Queen: poisoned lashes, every third drags the foe in; Queen's Sting stings five, twice as hard on the poisoned
+  const lashed = foe(0, 4); B.dimension.mobs = [lashed];
+  for (let i = 0; i < 3; i++) arms.divineTrait(B, lashed, 12, "dune_queen_lash"); assert.ok(lashed.getEffect("poison")); assert.equal(lashed.thrown, 1, "dragged in");
+  const swarm = [foe(3, 0), foe(-3, 0), foe(0, 6), foe(5, 5), foe(-6, 2), foe(0, -8)]; swarm[0].fx.set("poison", { duration: 40, amplifier: 0 }); B.dimension.mobs = swarm;
+  arms.useWeaponArt(B, hand); advance(5 * 4 + 2);
+  assert.equal(hp(swarm[0]), 300 - 32, "the poisoned is stung twice as hard"); assert.equal(swarm.filter((m) => hp(m) === 300 - 16).length, 4); assert.equal(hp(swarm[5]), 300, "five at most");
+  // Wildheart: blows mend the bearer, every fourth freezes; Call of the Wilds freezes all near and mends for eight seconds
+  hand = "overlord:wildheart_falchion"; B.health.currentValue = 10; const prey = foe(0, 3); B.dimension.mobs = [prey];
+  for (let i = 0; i < 4; i++) arms.divineTrait(B, prey, 14, "wildheart_falchion"); assert.ok(B.health.currentValue > 10, "the troll's heart mends"); assert.equal(prey.getEffect("slowness").amplifier, 4);
+  const near = foe(2, 2), far = foe(0, 9); B.dimension.mobs = [near, far]; arms.useWeaponArt(B, hand);
+  assert.equal(hp(near), 300 - 22); assert.equal(hp(far), 300); assert.equal(near.getEffect("slowness").amplifier, 5); assert.equal(B.getEffect("regeneration").amplifier, 1);
+  B.health.currentValue = 20; hand = undefined; B.dimension.getEntities = anyDistance; B.dimension.mobs = [];
+  for (const pl of [V, weak, B]) players.splice(players.indexOf(pl), 1);
+}
+
 // ---- v10: one or more new things for everything ----
 {
   const arms = await import("./arms.js");

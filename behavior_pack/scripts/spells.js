@@ -125,6 +125,9 @@ export const AFFINITY = {
   [id("brain_eater")]: { arcane: 0.25, holy: 1.75 },
   [id("kharzul")]: { holy: 1.25, fire: 0.75 }, // v11.4
   [id("garmr")]: { fire: 0.1, ice: 1.5, holy: 1.4 }, // v11.8
+  [id("grakhul")]: { fire: 1.6, acid: 0.3, ice: 0.9 }, // v11.10: the side bosses of the wilds
+  [id("ixtapha")]: { ice: 1.5, acid: 0.2, fire: 0.7 },
+  [id("frostmane")]: { fire: 1.6, ice: 0.1, lightning: 1.2 },
   [id("nyxara")]: { ice: 0.25, fire: 1.5, holy: 1.5 },
   [id("vorghast")]: { fire: 0.1, dark: 0.5, holy: 1.5, ice: 1.25 },
   [id("evil_lord_greed")]: { fire: 0.25, holy: 1.75, ice: 1.25 },
