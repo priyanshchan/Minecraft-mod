@@ -604,6 +604,12 @@ def starlit_rapier():
         flat(w, st, GILT_L, 2, top="#ffffff", seed=6)
     # the swept ring on the +Z side: a teardrop of gilt that closes back on the blade's root
     chain([(3.5, 3.6), (4.2, 4.8), (3.7, 6.0), (2.5, 6.5), (1.7, 5.7), (1.5, 4.5), (1.1, 3.7)], inflate=-0.2, extra=0.25)
+    for (z, yb) in ((4.2, 4.8), (3.7, 6.0), (1.6, 5.3)):  # gilt beads along the ring
+        bd = w.box(-1, yb - 0.5, z - 0.5, 2, 1, 1, GILT_L, inflate=-0.2)
+        flat(w, bd, GILT_L, 2, top="#ffffff", seed=int(z * 3))
+    for yb in (5.15, 2.2):  # filigree collars on the ricasso and below the guard
+        cl = w.box(-1, yb, -1, 2, 1, 2, GILT, inflate=0.2)
+        gilt(cl, int(yb * 2) % 5)
     # a short curl on the -Z side ending in a violet stone
     chain([(-3.4, 3.4), (-3.9, 4.6), (-3.3, 5.7)], inflate=-0.2, extra=0.25)
     for (z, yb) in ((-3.3, 5.9), (2.5, 6.7)):
@@ -705,9 +711,6 @@ def venomclaw_gauntlets():
     for y in range(0, hand.bottom.h, 6):
         hand.bottom.hline(y, SC_DD)
     # a dark steel knuckle guard across the front, ridged over each claw
-    kg = w.box(-2, -2.4, -2, 4, 1, 1, PLATE, inflate=0.0)
-    kg.fill(PLATE)
-    kg.origin = kg.origin
     kguard = w.box(-2.2, -2.7, -3.15, 5, 2, 1, PLATE, inflate=-0.05)
 
     def kgp(name, p, q, x, y):
