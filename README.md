@@ -1343,6 +1343,30 @@ below that their arts, on-hit powers and set bonuses do nothing (the Arsenal pag
   Regeneration, Fire Resistance, no poison or wither, +25% spell power, **Last Stand** (once every five minutes,
   near-death restores all your health), and the Presence of the Supreme Being art.
 
+### Hit effects: every blow lands (v11.7)
+
+Every melee blow lands on the foe with an impact of its weapon's kind, in the weapon's element:
+
+| Weapon | Impact |
+| --- | --- |
+| Swords | a slash across the foe and a spray of sparks |
+| Greatswords | a great cleave, sparks, and dust thrown up round the foe's feet |
+| Hammers, maces, clubs | a shock wave rolling out from the foe's feet, a flash, a cloud of dust |
+| Daggers | two quick cuts |
+| Spears, polearms, scythes | a streak driven clean through the foe |
+| Fists and gauntlets | a burst of force where the blow lands |
+| Staves | a burst of the staff's magic |
+| Whips | the crack of the lash |
+
+How the foe reacts:
+- **Cuts:** it twists away from them, one way and then the other as your chain goes on.
+- **Thrusts and punches:** they rock it back.
+- **Crushing blows and finishers:** it reels, arms thrown out. The heaviest also shake the ground.
+- **Bosses:** they only brace.
+
+Finishers and awakened weapons hit harder and look it. Vanilla weapons have impacts too (a sword cuts, an axe or a mace
+crushes, a trident pierces, a bare fist punches), and so do your companions' blows.
+
 ### Weapon motions: every weapon moves its own way (v11.5)
 
 A universal animation system for weapons. Every weapon of the add-on now has its own **motions**: smooth, keyframed
