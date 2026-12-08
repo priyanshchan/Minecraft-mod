@@ -347,7 +347,7 @@ def whip(f):
     # the lash runs back from the ferrule and down into a coil that hangs at her hip
     lash = h.cube((x, 8.8, -7.0), (1, 4, 1), inflate=-0.3, rotation=(-28, 0, 0), pivot=(x + 0.5, 12.5, -6.6))
     toon_leather(lash, "#5a3a26", stitch=False)
-    for k, (dx, dy, dz, ry, size) in enumerate(((-0.6, 6.2, -6.4, 70, 5), (-0.2, 6.6, -6.0, 55, 4))):
+    for k, (dx, dy, dz, ry, size) in enumerate(((-0.6, 6.2, -6.4, 40, 5), (-0.2, 6.6, -6.0, 25, 4))):
         disc = h.cube((x + dx, dy, dz), (size, size, 1), rotation=(4, ry, 0), pivot=(x + dx, dy + size / 2, dz + 0.5))
         for face in disc.faces:
             with paint(face) as p:

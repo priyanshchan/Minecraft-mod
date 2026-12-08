@@ -51,7 +51,7 @@ def _r():
 
 
 # ------------------------------------------------------------------------------------------ painting
-def pinstripes(p, base=SUIT, every=0.75, x0=0.0):
+def pinstripes(p, base=SUIT, every=1.0, x0=0.0):
     """Fine light pinstripes down a face, one texel wide."""
     W, Hh = p.img.width, p.img.height
     step = max(2, int(round(every * _r())))
@@ -59,15 +59,16 @@ def pinstripes(p, base=SUIT, every=0.75, x0=0.0):
         for y in range(Hh):
             c = p.img.getpixel((x, y))
             if c[3] and abs(c[0] - rgba(base)[0]) < 70 and c[2] < 120:  # only on the suit's own orange
-                p.img.putpixel((x, y), mix(c, STRIPE, 0.45))
+                p.img.putpixel((x, y), mix(c, STRIPE, 0.3))
     return p
 
 
-def flames(p, height=1.6, seed=0, at_bottom=True):
+def flames(p, height=1.6, seed=0, bottom=None):
     """Hellfire licking up from the bottom edge of a face: tongues of dark red, orange and yellow, white at the root."""
     W, Hh = p.img.width, p.img.height
     r = _r()
-    rnd = np.random.default_rng(seed)
+    base = Hh if bottom is None else int(round(bottom * r))
+    rnd = np.random.default_rng(abs(int(seed)))
     for x in range(W):
         u = x / r
         h = height * (0.55 + 0.45 * abs(math.sin(u * 1.9 + seed))) + (0.35 if (x // r + seed) % 3 == 0 else 0)
@@ -76,7 +77,7 @@ def flames(p, height=1.6, seed=0, at_bottom=True):
         for k in range(n):
             t = k / max(1, n)
             col = FIRE_W if t < 0.12 else FIRE_L if t < 0.35 else FIRE if t < 0.7 else FIRE_D
-            y = Hh - 1 - k if at_bottom else k
+            y = base - 1 - k
             if 0 <= y < Hh:
                 p.img.putpixel((x, y), rgba(col))
     return p
@@ -153,14 +154,9 @@ def suit(f):
         for face in sides(cube):
             with paint(face) as p:
                 cut = limb.y1 - limb.y0 - 1.5
-                pinstripes(p)
                 p.rect(0, cut - 0.5, p.w, cut, SHIRT)
                 p.rect(0, cut - 1.3, p.w, cut - 0.5, SUIT)
-                pinstripes(p)
-                with_fire = companions.Paint(face)
-                with_fire.img = p.img.crop((0, 0, p.img.width, int((cut - 0.5) * _r())))
-                flames(with_fire, 0.9, seed=int(limb.x0) + 3)
-                p.img.paste(with_fire.img, (0, 0))
+                flames(p, 0.9, seed=int(limb.x0) + 3, bottom=cut - 0.5)
                 p.rect(0, 0, p.w, 0.3, shade(SUIT, 1.1))
         with paint(cube.top) as p:
             p.fill(shade(SUIT, 1.08))
@@ -175,9 +171,9 @@ def suit(f):
                     flames(p, 1.4, seed=int(cube.origin[0] * 3) + 7)
     boots(f, SHOE, 2)
     # the lapels: peaked, darker, stitched, laid over the chest in a V
-    zf = f.front - inf - 0.55
+    zf = f.front - inf - 0.12
     for sx in (-1, 1):
-        lp = f.body.cube((sx * 1.6 - 0.5, 18.6, zf - 0.5), (1, 5, 1), -0.05, (0, sx * 12, sx * 16), (sx * 1.6, 23.6, zf))
+        lp = f.body.cube((sx * 1.9 - 1, 18.6, zf - 0.5), (2, 5, 1), -0.32, (0, 0, sx * 16), (sx * 1.9, 23.6, zf))
         toon(lp, SUIT)
         for face in lp.faces:
             with paint(face) as p:
@@ -186,7 +182,7 @@ def suit(f):
                     p.rect(0, 0, p.w, p.h, shade(SUIT, 0.92))
                     p.rect(0.1, 0.2, 0.25, p.h - 0.3, STRIPE)  # the pick-stitch
                     p.rect(0, p.h - 0.4, p.w, p.h, SUIT_D)
-        peak = f.body.cube((sx * 2.4 - 0.5, 22.4, zf - 0.45), (1, 1, 1), -0.1, (0, 0, sx * -35), (sx * 2.4, 22.9, zf))
+        peak = f.body.cube((sx * 2.9 - 0.5, 22.3, zf - 0.5), (1, 1, 1), -0.3, (0, 0, sx * -35), (sx * 2.9, 22.8, zf))
         toon(peak, shade(SUIT, 0.95))
         # the shirt's collar points
         cp = f.body.cube((sx * 0.6 - 0.5, 23.0, f.front - inf - 0.45), (1, 1, 1), -0.2, (0, 0, sx * 30), (sx * 0.6, 23.5, f.front))
@@ -240,12 +236,16 @@ def head(f):
     cap = hair_cap(f, "ear", "short", 0.3, bangs_base=0.9)
     for face in (cap.top, cap.left, cap.right, cap.back):
         with paint(face) as p:
-            for k in range(0, p.img.width, 3):
-                p.line([(k / _r(), 0), (k / _r() + 0.6, p.h)], shade(hair, 1.6))
+            W, Hh = p.img.width, p.img.height
+            for k in range(1, W, 4):  # combed lines, only where there is hair
+                for y in range(Hh):
+                    x = k + y // 6
+                    if x < W and p.img.getpixel((x, y))[3]:
+                        p.img.putpixel((x, y), rgba(shade(hair, 1.35)))
     with paint(cap.front) as p:  # the hairline, a widow's peak
         p.poly([(p.w / 2 - 1.2, 0.9), (p.w / 2 + 1.2, 0.9), (p.w / 2, 1.5)], hair)
-    for x, w, ln, rz in ((-2.6, 2, 5, -6), (0.0, 3, 6, 0), (2.6, 2, 5, 6)):  # swept-back locks over the crown
-        lock(f, (x, top + 0.9, -3.6), w, ln, 1, (-96, 0, rz), "point", inflate=0.05, grad=(0.0, 0.3))
+    for x, w, ln, rz in ((-2.2, 3, 5, -5), (0.0, 3, 6, 0), (2.2, 3, 5, 5)):  # swept-back locks over the crown
+        lock(f, (x, top + 0.85, -3.4), w, ln, 1, (93, 0, rz), "point", grad=(0.0, 0.3))
     for i, x in enumerate((-2.2, 0.0, 2.2)):  # the ends, flicking out at the nape
         lock(f, (x, top - 4.6, H / 2 + 0.5), 2, 2, 1, (30, 0, x * 6), "point", grad=(0.2, 0.5))
     for sx in (-1, 1):  # neat sides above the ears
@@ -324,9 +324,9 @@ def wings(f):
     clawed wrist, the fingers and the membrane between them folded down behind him."""
     for sx, name in ((-1, "rightWing"), (1, "leftWing")):
         bone = f.m.bone(name, (sx * 1.5, 21, f.back + 0.5), parent="body")
-        root = (sx * 1.6, 20.5, f.back + 0.6)
-        arm, elbow = beam(bone, root, (sx * 0.55, 0.75, 0.35), 5, 1, 1, 0.15)
-        fore, wrist = beam(bone, tuple(elbow), (sx * 0.15, 0.85, 0.15), 4, 1, 1, 0.1)
+        root = (sx * 1.4, 20.0, f.back + 0.5)
+        arm, elbow = beam(bone, root, (sx * 0.7, 0.65, 0.3), 5, 1, 1, 0.22)
+        fore, wrist = beam(bone, tuple(elbow), (sx * 0.22, 0.95, 0.1), 7, 1, 1, 0.15)
         for c in (arm, fore):
             toon(c, WING)
             with paint(c.front) as p:
@@ -338,7 +338,7 @@ def wings(f):
         knob = bone.cube((wrist[0] - 0.5, wrist[1] - 0.5, wrist[2] - 0.5), (1, 1, 1), 0.25)
         toon(knob, WING)
         # the fingers folded down behind him, fanned a little, with the membrane hanging between them
-        fingers = [(sx * 0.35, -1, 0.45, 15), (sx * 0.2, -1, 0.25, 17), (sx * 0.05, -1, 0.15, 14)]
+        fingers = [(sx * 0.12, -1, 0.2, 17), (-sx * 0.08, -1, 0.14, 18), (-sx * 0.28, -1, 0.1, 15)]
         ends = []
         for k, (vx, vy, vz, ln) in enumerate(fingers):
             fc, end = beam(bone, tuple(wrist), (vx, vy, vz), ln, 1, 1, -0.1 - 0.05 * k)
@@ -350,8 +350,8 @@ def wings(f):
         for k, (va, vb) in enumerate(((fingers[0], fingers[1]), (fingers[1], fingers[2]))):
             v = np.array(va[:3]) / np.linalg.norm(va[:3]) + np.array(vb[:3]) / np.linalg.norm(vb[:3])
             ln = int(min(va[3], vb[3]) - 1)
-            wd = 3 if k == 0 else 2
-            mem, _ = beam(bone, tuple(np.array(wrist) + np.array([0, 0, 0.2 + k * 0.15])), v, ln, wd, 1, -0.35)
+            wd = 4 if k == 0 else 3
+            mem, _ = beam(bone, tuple(np.array(wrist) + np.array([0.0, -1.0, 0.25 + k * 0.1])), v, ln, wd, 1, -0.35)
             for face in mem.faces:
                 with paint(face) as p:
                     pixel_shade(p, MEMBRANE, tip=shade(MEMBRANE, 0.55), grad=(0.0, 1.0), span=1.6, base=1.2, edge=0.5)
@@ -377,17 +377,16 @@ def hellfire(f):
         limb = f.arm_l[0 if sx < 0 else 1]
         out = limb.x0 + (limb.w if sx > 0 else 0)
         cx, cy, cz = out + sx * 1.9, limb.y0 - 0.4, -2.2
-        core = bone.cube((cx - 1, cy - 1, cz - 1), (2, 2, 2), 0.0)
-        glow(core, FIRE_L, FIRE, FIRE_W)
-        shell = bone.cube((cx - 1, cy - 1, cz - 1), (2, 2, 2), 0.45, (45, 45, 0), (cx, cy, cz))
-        for face in shell.faces:
-            with paint(face) as p:
-                pixel_shade(p, FIRE, tip=FIRE_D, grad=(0.0, 1.0), span=1.0, base=0.8, edge=1.0, dither=False)
-                W, Hh = p.img.width, p.img.height
-                for y in range(Hh):  # flickering: holes through which the heart shows
-                    for x in range(W):
-                        if (x * 3 + y * 5) % 7 == 0:
-                            p.img.putpixel((x, y), CLEAR)
+        for k, (rot, inf) in enumerate((((45, 45, 0), 0.25), ((0, 45, 45), -0.05), ((0, 0, 0), -0.2))):
+            orb = bone.cube((cx - 1, cy - 1, cz - 1), (2, 2, 2), inf, rot, (cx, cy, cz))
+            for face in orb.faces:  # a ball of flame: white-gold at the heart, through orange to red at the rim
+                with paint(face) as p:
+                    W, Hh = p.img.width, p.img.height
+                    for y in range(Hh):
+                        for x in range(W):
+                            e = max(abs(x + 0.5 - W / 2), abs(y + 0.5 - Hh / 2)) / (W / 2)
+                            col = (FIRE_W if e < 0.35 else FIRE_L if e < 0.6 else FIRE if e < 0.85 else FIRE_D) if k < 2 else FIRE_W
+                            p.img.putpixel((x, y), rgba(col))
         for k, (dx, dz, ln, lean) in enumerate(((0.3, 0.2, 3, 8), (-0.5, -0.3, 2, -14), (0.6, -0.5, 2, 20))):
             t = bone.cube((cx + dx - 0.5, cy + 0.6, cz + dz - 0.5), (1, ln, 1), -0.1 - k * 0.05, (lean * 0.5, 0, sx * lean), (cx + dx, cy + 0.6, cz + dz))
             for face in t.faces:

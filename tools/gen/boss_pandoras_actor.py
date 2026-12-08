@@ -254,22 +254,22 @@ def sash_and_medals(f):
     """A crimson sash over the right shoulder to the left hip, a great gold star on it; rows of ribbon bars and
     medals over the left breast."""
     z = f.front - 0.5
-    sash = f.body.cube((-1, 12.0, z - 0.55), (2, 14, 1), inflate=-0.05, rotation=(0, 0, 32), pivot=(0, 18.5, z))
+    sash = f.body.cube((-1, 12.0, z - 0.55), (2, 14, 1), inflate=-0.05, rotation=(0, 0, -32), pivot=(0, 18.5, z))
     toon(sash, CRIMSON)
     for face in (sash.front, sash.back):
         with paint(face) as p:
             piping(p, left=True, right=True, w=0.25)
             for y in np.arange(0.5, p.h, 1.2):
                 p.line([(0.3, y), (p.w - 0.3, y + 0.4)], CRIMSON_D)
-    sb = f.body.cube((-1, 12.0, f.back - 0.45), (2, 14, 1), inflate=-0.05, rotation=(0, 0, -32), pivot=(0, 18.5, f.back))
+    sb = f.body.cube((-1, 12.0, f.back + 0.25), (2, 14, 1), inflate=-0.05, rotation=(0, 0, 32), pivot=(0, 18.5, f.back + 0.75))
     toon(sb, CRIMSON)
     with paint(sb.back) as p:
         piping(p, left=True, right=True, w=0.25)
-    # the great star of an order, where the sash crosses the hip
+    # the great star of an order, on the sash at the waist
     for rz in (0, 45):
-        st = f.body.cube((1.2, 13.6, z - 1.1), (2, 2, 1), inflate=-0.05, rotation=(0, 0, rz), pivot=(2.2, 14.6, z - 0.6))
+        st = f.body.cube((0.6, 15.2, z - 1.1), (2, 2, 1), inflate=-0.05, rotation=(0, 0, rz), pivot=(1.6, 16.2, z - 0.6))
         toon_metal(st, GOLD if rz else GOLD_L)
-    cen = keep(f.body.cube((1.7, 14.1, z - 1.35), (1, 1, 1), inflate=0.0))
+    cen = keep(f.body.cube((1.1, 15.7, z - 1.35), (1, 1, 1), inflate=0.0))
     for face in cen.faces:
         with paint(face) as p:
             p.fill(CRIMSON).ellipse(0.2, 0.2, 0.8, 0.8, "#ff4a4a").px(1, 1, "#ffffff")
@@ -311,15 +311,19 @@ def belt_and_bandolier(f):
     toon_metal(bk, GOLD)
     with paint(bk.front) as p:
         p.rect(0.3, 0.2, p.w - 0.3, p.h - 0.2, GOLD_D).rect(0.45, 0.35, p.w - 0.45, p.h - 0.35, GOLD_L)
-    z = f.front - 0.55
-    ban = f.body.cube((-1, 12.6, z - 0.5), (2, 14, 1), inflate=-0.1, rotation=(0, 0, -34), pivot=(0, 19.0, z))
+    # the bandolier, slung low and aslant over the hips: brass cartridges in loops, front and back
+    z = f.front - 0.7
+    ban = f.body.cube((-5, 12.2, z - 0.5), (10, 2, 1), inflate=-0.05, rotation=(0, 0, 14), pivot=(0, 13.2, z))
     toon_leather(ban, LEATHER_D, stitch=False)
     with paint(ban.front) as p:
-        for y in np.arange(1.0, p.h - 1.0, 0.9):  # cartridges: brass cases with gold caps
-            p.rect(0.3, y, p.w - 0.3, y + 0.6, "#b08a3a").rect(0.3, y, p.w - 0.3, y + 0.2, GOLD_L)
-        piping(p, left=True, right=True, w=0.15, color=LEATHER_L)
-    bb = f.body.cube((-1, 12.6, f.back - 0.5), (2, 14, 1), inflate=-0.1, rotation=(0, 0, 34), pivot=(0, 19.0, f.back))
+        for x in np.arange(0.4, p.w - 0.4, 0.75):  # cartridges: brass cases with gold caps
+            p.rect(x, 0.25, x + 0.45, p.h - 0.35, "#b08a3a").rect(x, 0.25, x + 0.45, 0.5, GOLD_L)
+        piping(p, top=True, bottom=True, w=0.15, color=LEATHER_L)
+    bb = f.body.cube((-5, 12.2, f.back + 0.2), (10, 2, 1), inflate=-0.05, rotation=(0, 0, 14), pivot=(0, 13.2, f.back + 0.7))
     toon_leather(bb, LEATHER_D, stitch=False)
+    with paint(bb.back) as p:
+        for x in np.arange(0.4, p.w - 0.4, 0.75):
+            p.rect(x, 0.25, x + 0.45, p.h - 0.35, "#b08a3a").rect(x, 0.25, x + 0.45, 0.5, GOLD_L)
     pouch = f.body.cube((-4.6, 11.2, -1.2), (1, 2, 2), inflate=0.15, rotation=(0, 0, 4), pivot=(-4.1, 13, 0))
     toon_leather(pouch, BLACK)
     with paint(pouch.right) as p:
@@ -392,7 +396,7 @@ def officer_cap(f):
             for x in np.arange(0.8, p.w, 1.6):
                 oak(p, x, 1.0, 0.55, GOLD_D)
     soft(f.head, band, 1.0)
-    crown_ = f.head.cube((-H / 2 - 1, top - 0.6, -H / 2 - 1.2), (H + 2, 2, H + 2), inflate=0.3, rotation=(-8, 0, 0),
+    crown_ = f.head.cube((-H / 2 - 0.5, top - 0.6, -H / 2 - 0.8), (H + 1, 2, H + 1), inflate=0.35, rotation=(-12, 0, 0),
                          pivot=(0, top - 0.6, 0))
     toon(crown_, KHAKI)
     with paint(crown_.top) as p:
@@ -418,18 +422,17 @@ def officer_cap(f):
     for sx in (-1, 1):
         bt = keep(f.head.cube((sx * 3.6 - 0.5, top - 2.0, -H / 2 - 0.95), (1, 1, 1), inflate=-0.15))
         toon_metal(bt, GOLD_L)
-    # the badge: wings spread from a star with a crimson stone
-    for sx in (-1, 1):
-        wing = f.head.cube((-1.2 + (0 if sx < 0 else 0.2), top + 0.1, -H / 2 - 1.8), (3, 1, 1), inflate=-0.08,
-                           rotation=(-8, 0, sx * -18), pivot=(sx * 0.4, top + 0.6, -H / 2 - 1.3))
-        toon_metal(wing, GOLD)
-        with paint(wing.front) as p:
-            for x in np.arange(0.2, p.w, 0.5):
-                p.line([(x, 0.15), (x + 0.2, p.h - 0.1)], GOLD_D)
-    for rz in (0, 45):
-        st = f.head.cube((-0.75, top - 0.2, -H / 2 - 2.15), (1, 1, 1), inflate=0.25, rotation=(-8, 0, rz), pivot=(-0.25, top + 0.3, -H / 2 - 1.65))
-        toon_metal(st, GOLD_L)
-    gem_ = f.head.cube((-0.75, top - 0.2, -H / 2 - 2.45), (1, 1, 1), inflate=-0.1, rotation=(-8, 0, 0), pivot=(-0.25, top + 0.3, -H / 2 - 1.65))
+    # the badge on the crown's front: a winged star in gold with a crimson stone at its heart
+    with paint(crown_.front) as p:
+        cx, cy = p.w / 2, p.h / 2
+        for sx in (-1, 1):  # spread wings, feathered
+            for k in range(5):
+                x0 = cx + sx * (0.7 + k * 0.4)
+                p.rect(min(x0, x0 + sx * 0.45), cy - 0.7 + k * 0.12, max(x0, x0 + sx * 0.45), cy + 0.7 - k * 0.18,
+                       (GOLD_L, GOLD, GOLD_D)[k % 3])
+        p.poly([(cx, 0.0), (cx + 0.35, cy - 0.3), (cx + 0.9, cy), (cx + 0.35, cy + 0.3), (cx, p.h),
+                (cx - 0.35, cy + 0.3), (cx - 0.9, cy), (cx - 0.35, cy - 0.3)], GOLD_L)
+    gem_ = f.head.cube((-0.5, top - 0.1, -H / 2 - 1.85), (1, 1, 1), inflate=-0.1, rotation=(-12, 0, 0), pivot=(0, top - 0.6, 0))
     for face in gem_.faces:
         with paint(face) as p:
             p.fill(CRIMSON).rect(0.15, 0.15, 0.6, 0.55, "#ff6a6a").px(1, 1, "#ffffff")
