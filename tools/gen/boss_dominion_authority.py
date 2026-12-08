@@ -94,23 +94,6 @@ def glow(c, core=GLOW_H, halo=GLOW):
     return c
 
 
-def ray(bone, centre, length, angle_deg, width=1, depth=1, plane="xy", base=None):
-    """A thin spike of light starting `base` from the centre and running out `length`, turned by `angle` (0 = up)."""
-    cx, cy, cz = centre
-    a = math.radians(angle_deg)
-    off = base or 0
-    # the spike's own centre, along the direction (sin a, cos a)
-    mid = off + length / 2
-    px, py = cx - math.sin(a) * mid, cy + math.cos(a) * mid  # z-rotation turns +y towards -x for positive angles
-    c = bone.cube((px - width / 2, py - length / 2, cz - depth / 2), (width, length, depth), 0.0, (0, 0, angle_deg), (px, py, cz))
-    for f in c.faces:
-        with paint(f) as p:
-            p.vgrad(GLOW_H, GLOW)
-            if f in sides(c):
-                p.rect(0, p.h * 0.6, p.w, p.h, GLOW_D)
-    return c
-
-
 # ------------------------------------------------------------------------------------------ the head
 def head(rig):
     sk = rig.skull
@@ -180,14 +163,14 @@ def halo(rig):
     for k in range(n):
         a = 2 * math.pi * k / n
         mx, my = cx + r * math.cos(a), cy + r * math.sin(a)
-        c = rig.head.cube((mx - 0.5, my - 1.5, cz - 0.5), (1, 3, 1), 0.0, (0, 0, math.degrees(a)), (mx, my, cz))
+        c = rig.head.cube((mx - 0.5, my - 1.5, cz - 0.5), (1, 3, 1), 0.0, (0, 0, -math.degrees(a)), (mx, my, cz))
         glow(c, GLOW_H, GLOW)
     for k in range(n):  # short rays between and beyond the arcs
         a = 2 * math.pi * (k + 0.5) / n
         mid = r + 1.0 + (0.6 if k % 2 else 0.0)
         ln = 2 if k % 2 else 1
         mx, my = cx + mid * math.cos(a), cy + mid * math.sin(a)
-        c = rig.head.cube((mx - 0.5, my - ln / 2, cz - 0.5), (1, ln, 1), 0.0, (0, 0, math.degrees(a) - 90), (mx, my, cz))
+        c = rig.head.cube((mx - 0.5, my - ln / 2, cz - 0.5), (1, ln, 1), 0.0, (0, 0, 90 - math.degrees(a)), (mx, my, cz))
         for fc in c.faces:
             with paint(fc) as p:
                 p.vgrad(GLOW_H, GLOW_D)
@@ -288,7 +271,7 @@ def arms(rig):
         # pauldron: three lames fanning down over the arm, a ridged crown, a gold spike and a glowing rune
         for i in range(3):
             y = limb.y1 - 2.4 - i * 1.3
-            c = b.cube((limb.x0 - 1.0, y, limb.z0 - 1.0), (5, 2 if i == 0 else 1, 5), 0.3 - 0.04 * i, (0, 0, sx * (12 + 8 * i)), (cx, y + 2, 0))
+            c = b.cube((limb.x0 - 1.0, y, limb.z0 - 1.0), (5, 2 if i == 0 else 1, 5), 0.3 - 0.04 * i, (0, 0, -sx * (12 + 8 * i)), (cx, y + 2, 0))
             plate(c, ARMOUR if i != 1 else PLATE_D, GOLD, 0.3)
             if i == 0:
                 with paint(c.top) as p:
@@ -370,7 +353,7 @@ def legs(rig):
         ksp = b.cube((cx - 0.5, 8.2, limb.z0 - 1.4), (1, 2, 1), -0.05, (-35, 0, 0), (cx, 8.2, limb.z0 - 0.6))
         gold(ksp)
         for s2 in (-1, 1):
-            kw = b.cube((cx + s2 * 2.2 - 0.5, 5.9, -0.6), (1, 3, 2), 0.0, (0, 0, s2 * 22), (cx + s2 * 2.0, 8.2, 0))
+            kw = b.cube((cx + s2 * 2.2 - 0.5, 5.9, -0.6), (1, 3, 2), 0.0, (0, 0, -s2 * 22), (cx + s2 * 2.0, 8.2, 0))
             plate(kw, WHITE, GOLD, 0.25)
         # greave: a tapered plate down the shin, glowing runes up the front; ankle cuff
         gr = b.cube((limb.x0, 1.6, limb.z0), (4, 4, 4), 0.35)
@@ -404,18 +387,18 @@ def legs(rig):
 def wings(rig):
     """Four layers of white feathers fanned from a gold wing arm, every tip glowing gold."""
     z0 = rig.back + 0.5
-    tip = mix(GLOW, "#ffffff", 0.35)
+    tip = GLOW
     # (feathers, shortest, longest, first angle, last angle, depth behind, y-tilt)
     rows = (
-        (5, 7, 9, 12, 66, 0.0),     # coverts
-        (6, 10, 13, 8, 78, 0.6),    # secondaries
-        (6, 13, 17, 6, 88, 1.2),    # primaries
-        (5, 11, 15, 22, 96, 1.8),   # the long under-feathers
+        (5, 7, 9, 8, 58, 0.0),     # coverts
+        (6, 10, 13, 6, 68, 0.6),    # secondaries
+        (6, 13, 17, 6, 76, 1.2),    # primaries
+        (5, 11, 15, 18, 84, 1.8),   # the long under-feathers
     )
     for sx in (-1, 1):
         wing = rig.rwing if sx < 0 else rig.lwing
         root = np.array([sx * 2.2, rig.top - 3.0, z0])
-        arm_rot = (0, 0, sx * 52)
+        arm_rot = (0, 0, sx * 44)
         arm = wing.cube((root[0] - 0.5, root[1], root[2] - 0.5), (1, 9, 2), 0.1, arm_rot, tuple(root))
         gold(arm)
         wrist = root + _rot(*arm_rot) @ np.array([0, 9.0, 0])
@@ -428,11 +411,11 @@ def wings(rig):
                 length = max(short, min(long_, length))
                 f = wing.cube((root[0] - 1, root[1] - 0.5, root[2] - 0.5 + dz), (2, length, 1), 0.0,
                               (-6 - row * 2, sx * -14, sx * ang), (root[0], root[1], root[2] + dz))
-                toon_hair(f, WHITE if row % 2 == 0 else ARMOUR, "point", False, row * 9 + i + (4 if sx > 0 else 0), tip, (0.25, 1.0))
+                toon_hair(f, WHITE if row % 2 == 0 else ARMOUR, "point", False, row * 9 + i + (4 if sx > 0 else 0), tip, (0.45, 1.0))
                 for fc in (f.front, f.back):
                     with paint(fc) as p:
                         p.line([(p.w / 2, 0.3), (p.w / 2, p.h - 1.0)], shade(ARMOUR, 0.82))
-                        p.rect(0, p.h - 1.2, p.w, p.h - 0.7, GLOW)
+                        p.rect(0, p.h - 1.6, p.w, p.h - 0.9, GLOW_H)
         # a ridge of gold plates along the wing arm
         for k in range(3):
             pt = root + _rot(*arm_rot) @ np.array([0, 2.0 + k * 2.6, 0])
@@ -445,7 +428,7 @@ def sceptre(rig):
     """A great sceptre: a white haft banded in gold, a gold socket and a cradle of prongs, a holy sun ringed with rays."""
     wb = rig.weapon
     x, zc = rig.hx, rig.hz - 1.0  # the haft's centre line, held in the right hand
-    height = 30
+    height = 29
 
     def cube(cx, y, cz, size, inflate=0.0, rotation=None, pivot=None):
         return wb.cube((cx - size[0] / 2, y, cz - size[2] / 2), size, inflate, rotation, pivot)
@@ -475,7 +458,7 @@ def sceptre(rig):
     for dx, dz in ((-1, 0), (1, 0), (0, -1), (0, 1)):  # the cradle: four prongs curving out and in again
         for j, (ln, off, rot, y0) in enumerate(((3, 0.9, 20, 0.5), (3, 1.9, -22, 2.9))):
             px, pz = x + dx * off, zc + dz * off
-            gold(cube(px, top + y0, pz, (1, ln, 1), 0.0, (dz * rot, 0, -dx * rot), (px, top + y0, pz)))
+            gold(cube(px, top + y0, pz, (1, ln, 1), 0.0, (-dz * rot, 0, dx * rot), (px, top + y0, pz)))
     core = cube(x, cy - 1.5, zc, (3, 3, 3), 0.1)
     glow(core, GLOW_H, GLOW)
     for k in range(8):  # eight rays, long and short alternately (the one towards the helm is left out)
@@ -485,7 +468,7 @@ def sceptre(rig):
         ln = 4 if k % 2 == 0 else 3
         r = math.radians(a)
         mid = 2.3 + ln / 2
-        px, py = x - math.sin(r) * mid, cy + math.cos(r) * mid
+        px, py = x + math.sin(r) * mid, cy + math.cos(r) * mid
         c = cube(px, py - ln / 2, zc, (1, ln, 1), 0.0, (0, 0, a), (px, py, zc))
         for fc in c.faces:
             with paint(fc) as p:
@@ -495,7 +478,7 @@ def sceptre(rig):
     for k in range(8):  # a ring of gold about the core
         a = k * 45 + 22.5
         r = math.radians(a)
-        px, py = x - math.sin(r) * 2.9, cy + math.cos(r) * 2.9
+        px, py = x + math.sin(r) * 2.9, cy + math.cos(r) * 2.9
         gold(cube(px, py - 1.0, zc + 0.9, (1, 2, 1), -0.1, (0, 0, a + 90), (px, py, zc + 0.9)))
     for sxn, syn in ((-5.2, 4.2), (5.2, 4.2), (-5.2, -4.2), (5.2, -4.2)):  # sparks drifting round the sun
         glow(cube(x + sxn, cy + syn - 0.5, zc, (1, 1, 1), -0.2))

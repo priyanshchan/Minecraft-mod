@@ -24,12 +24,15 @@ from monsters import Rig, wings_on, horns_on
 
 KEY = "evil_lord_greed"
 
-SKIN = "#5a4a1a"       # the old model's colour: dark tarnished gold hide
+SKIN = "#6a5018"       # the old model's dark tarnished gold hide (#5a4a1a), a little richer so the form reads
 GOLDC = "#d9a92b"      # polished gold
 GOLDL = "#f6d968"
 GOLDD = "#96701a"      # the old armour colour
+BRONZE = "#8a6416"      # the big plates: old gold, so the bright gold reads on top of it
+BROWN = "#3a2412"
+CRIMSON = "#6a1620"
 DEEP = "#3a2a10"       # the old horn / wing colour
-MOLTEN = "#ffb81c"     # glowing molten gold
+MOLTEN = "#ff9a14"     # glowing molten gold
 MOLTEN_L = "#fff3a8"
 GLOW = "#ffd23d"       # the old glow colour
 IRON = "#2a2830"
@@ -187,7 +190,7 @@ def drip(bone, at, length=3, w=1, bulb=True):
     t = bone.cube((x - w / 2, y - length, z - w / 2), (w, length, w), -0.1)
     molten(t)
     if bulb:
-        b = bone.cube((x - w / 2 - 0.4, y - length - 1.2, z - w / 2 - 0.4), (w + 1, 2, w + 1), -0.15)
+        b = bone.cube((x - w / 2, y - length - 1.0, z - w / 2), (w, 1, w), 0.3)
         molten(b)
     return t
 
@@ -200,70 +203,70 @@ def head(rig):
     hide(sk, SKIN)
     with paint(sk.front) as p:
         w, h = p.w, p.h
-        # heavy brow ridge, slanting
-        p.poly([(0.4, 1.4), (w / 2 - 0.2, 2.2), (w / 2 - 0.2, 2.9), (0.4, 2.2)], DEEP)
-        p.poly([(w - 0.4, 1.4), (w / 2 + 0.2, 2.2), (w / 2 + 0.2, 2.9), (w - 0.4, 2.2)], DEEP)
-        for sx in (-1, 1):  # eyes: molten slits with a gold coin glint
-            cx = w / 2 + sx * 1.65
-            p.rect(cx - 0.95, 2.35, cx + 0.95, 3.5, DEEP)
-            p.rect(cx - 0.75, 2.55, cx + 0.75, 3.3, GLOW)
-            p.rect(cx - 0.2, 2.5, cx + 0.2, 3.35, "#7a3a00")
-            p.px(p.p(cx - 0.7), p.p(2.6), "#ffffff")
-        p.rect(w / 2 - 0.3, 3.7, w / 2 + 0.3, 4.9, shade(SKIN, 0.6))  # nose slit
-        # the mouth: a wide dark grin full of gold teeth and a glow within
-        p.rect(0.9, 5.0, w - 0.9, 6.4, "#1a0a04")
-        p.rect(1.3, 5.5, w - 1.3, 6.0, "#ff8a1a")
-        for k in range(6):
-            x = 1.2 + k * ((w - 2.6) / 5.0)
-            p.poly([(x - 0.3, 5.0), (x + 0.3, 5.0), (x, 5.9)], GOLDL)
-            p.poly([(x - 0.3, 6.4), (x + 0.3, 6.4), (x, 5.6)], GOLD_L)
+        for sx in (-1, 1):  # heavy slanting brow and a molten, slit-pupilled eye under it
+            cx = w / 2 + sx * 1.9
+            p.poly([(cx - sx * 1.2, 1.8), (cx + sx * 1.3, 2.4), (cx + sx * 1.3, 3.0), (cx - sx * 1.2, 2.3)], DEEP)
+            p.rect(cx - 1.25, 3.0, cx + 1.25, 4.5, DEEP)
+            p.rect(cx - 1.05, 3.2, cx + 1.05, 4.3, GLOW)
+            p.rect(cx - 0.25, 3.15, cx + 0.25, 4.35, "#7a3a00")
+            p.rect(cx - 0.95, 3.2, cx - 0.4, 3.6, "#ffffff")
+        p.rect(0, h - 1.5, p.w, h, shade(SKIN, 0.75))
     with paint(sk.top) as p:
         for k in range(1, 4):
             p.line([(0.5, k * p.h / 4), (p.w - 0.5, k * p.h / 4)], shade(SKIN, 0.7))
-    # tusks curling up from the lower jaw, gold-capped
-    for sx in (-1, 1):
-        tk, e = beam(hd, (sx * 2.2, top + 1.3, z0 - 0.2), (sx * 0.2, 1.0, -0.35), 3, 1, 1, 0.0)
+    # the snout: a short blunt muzzle with nostrils, and a heavy lower jaw full of gold teeth and a molten glow within
+    mz = hd.cube((-1.0, top + 2.4, z0 - 1.2), (2, 2, 2), 0.1)
+    hide(mz, shade(SKIN, 1.1))
+    with paint(mz.front) as p:
+        p.rect(0.3, p.h - 0.9, 0.7, p.h - 0.3, "#1a0a04")
+        p.rect(p.w - 0.7, p.h - 0.9, p.w - 0.3, p.h - 0.3, "#1a0a04")
+    jaw = hd.cube((-2.5, top + 0.2, z0 - 1.6), (5, 2, 2), 0.2)
+    hide(jaw, shade(SKIN, 0.85))
+    with paint(jaw.front) as p:
+        p.rect(0.4, 0.2, p.w - 0.4, 1.2, "#1a0a04")
+        p.rect(0.7, 0.5, p.w - 0.7, 1.0, "#ff8a1a")
+        for k in range(5):
+            x = 0.7 + k * (p.w - 1.4) / 4
+            p.poly([(x - 0.3, 0.2), (x + 0.3, 0.2), (x, 1.1)], GOLDL)
+    for sx in (-1, 1):  # tusks curling up from the lower jaw, gold-capped
+        tk, e = beam(hd, (sx * 2.2, top + 1.0, z0 - 1.3), (sx * 0.6, 0.55, -1.0), 2, 1, 1, 0.0)
         for f in tk.faces:
             with paint(f) as p:
                 pixel_shade(p, "#f1ead0", tip=GOLDL, grad=(0.0, 1.0), span=1.2, base=1.0, metal=True)
-        cap, _ = beam(hd, tuple(e - np.array([0, 0.2, 0.05])), (sx * 0.1, 1.0, -0.2), 1, 1, 1, 0.12)
+        cap, _ = beam(hd, tuple(e - np.array([0, 0.1, 0.1])), (sx * 0.3, 0.5, -1.0), 1, 1, 1, 0.12)
         plain_gold(cap, GOLDC)
     # brow plates, ears, cheek jewels
     for sx in (-1, 1):
-        br = hd.cube((sx * 1.7 - 1.5, top + 4.1, z0 - 0.5), (3, 1, 1), 0.2, (0, 0, sx * -14), (sx * 1.7, top + 4.5, z0))
+        br = hd.cube((sx * 1.7 - 1.5, top + 5.0, z0 - 0.4), (3, 1, 1), 0.15, (0, 0, sx * -14), (sx * 1.7, top + 5.5, z0))
         plain_gold(br, GOLDD)
         ear, _ = beam(hd, (sx * 3.4, top + 3.8, -0.2), (sx * 1.0, 0.5, 0.15), 3, 1, 2, 0.0)
         hide(ear, shade(SKIN, 1.1))
         jewel(hd, (sx * 3.7, top + 1.8, -1.4 + 0.0), 1, (RUBY, EMERALD)[(sx + 1) // 2], (0, 0, 45), False)
-        # lip rings of gold
-        ring = hd.cube((sx * 2.3 - 0.5, top + 1.0, z0 - 0.6), (1, 1, 1), 0.0)
-        plain_gold(ring, GOLDL)
     # the crown: a gold band, then tall stacks of coins all round it, set with jewels
-    band = hd.cube((-3.5, top + 6.2, z0), (7, 1, 7), 0.55)
+    band = hd.cube((-3.5, top + 6.0, z0), (7, 1, 7), 0.55)
     gold(band, GOLDC, 5, True)
     hollow(band)
-    brim = hd.cube((-3.5, top + 5.6, z0), (7, 1, 7), 0.3)
+    brim = hd.cube((-3.5, top + 5.4, z0), (7, 1, 7), 0.3)
     plain_gold(brim, GOLDD, GOLDL)
     hollow(brim)
-    stacks = [(-3.5, -3.6, 3), (0.0, -4.0, 4), (3.5, -3.6, 3), (-4.1, 0.0, 3), (4.1, 0.0, 3), (-3.5, 3.6, 3), (0.0, 4.0, 4), (3.5, 3.6, 3)]
+    stacks = [(-3.4, -3.5, 2), (0.0, -4.0, 4), (3.4, -3.5, 2), (-4.1, 0.0, 2), (4.1, 0.0, 2), (-3.4, 3.5, 2), (0.0, 4.0, 3), (3.4, 3.5, 2)]
     for i, (sx_, sz_, ht) in enumerate(stacks):
         for k in range(ht):
             tilt = ((k * 7 + i * 3) % 5 - 2) * 3
-            cn = hd.cube((sx_ - 1.1, top + 6.6 + k, sz_ - 1.1), (2, 1, 2), 0.05, (0, tilt, 0), (sx_, top + 7, sz_))
+            cn = hd.cube((sx_ - 1.1, top + 6.5 + k, sz_ - 1.1), (2, 1, 2), 0.05, (0, tilt, 0), (sx_, top + 7.5, sz_))
             gold(cn, GOLDC if k % 2 else GOLDL, 6 + k, False, False)
             with paint(cn.top) as p:
                 p.fill(GOLDL)
                 p.rect(0.4, 0.4, p.w - 0.4, p.h - 0.4, GOLDC)
         if ht >= 4:
-            jewel(hd, (sx_, top + 6.6 + ht + 0.9, sz_), 2, (RUBY, SAPPHIRE)[i % 2], (0, 0, 45), False)
+            jewel(hd, (sx_, top + 6.5 + ht + 0.9, sz_), 2, (RUBY, SAPPHIRE)[i % 2], (0, 0, 45), False)
     # molten drips down from the crown over the brow
-    for dx, dz, ln in ((-2.6, -3.9, 3), (1.4, -4.0, 2), (3.9, -1.6, 3)):
-        drip(hd, (dx, top + 6.4, dz), ln, 1, True)
+    for dx, dz, ln in ((-3.9, -3.2, 3), (3.9, -3.2, 2), (3.9, 1.6, 3), (-3.9, 2.0, 2)):
+        drip(hd, (dx, top + 5.5, dz), ln, 1, True)
     # horns: the old ones (dark gold to bright tips) with gold bands
     horns_on(rig, DEEP, GLOW, 1.2, 1.0, 3.2)
-    for sx in (-1, 1):  # molten drips from the mouth corners and chin
-        drip(hd, (sx * 2.1, top + 1.2, z0 - 0.4), 3, 1, True)
-    drip(hd, (0.0, top + 0.6, z0 - 0.2), 4, 1, True)
+    for sx in (-1, 1):  # molten drips from the mouth corners
+        drip(hd, (sx * 2.0, top + 0.3, z0 - 1.0), 2, 1, True)
 
 
 # ------------------------------------------------------------------------------------------ the body
@@ -274,9 +277,9 @@ def body(rig):
     hide(rig.torso, SKIN)
     # the great paunch: a swollen belly pushing out before him, a sagging lower swell, and the chest above it
     paunch = b.cube((-5.5, 14.0, -7.0), (11, 9, 5), 0.25)
-    gold(paunch, GOLDD, 1, True)
-    sag = b.cube((-4.5, 11.5, -6.2), (9, 3, 4), 0.25)
-    gold(sag, GOLDD, 2, True)
+    gold(paunch, BRONZE, 1, True)
+    sag = b.cube((-4.5, 12.5, -6.2), (9, 2, 4), 0.25)
+    gold(sag, BRONZE, 2, True)
     # hide showing through between the plates at the navel: a gem-studded naval ring
     jewel(b, (0, 18.3, -7.6), 2, EMERALD, (0, 0, 45), True)
     for k, (gx, gy, col) in enumerate(((-3.2, 20.5, RUBY), (3.2, 20.5, SAPPHIRE), (-2.4, 15.5, AMETHYST), (2.6, 15.8, EMERALD))):
@@ -287,14 +290,14 @@ def body(rig):
     keel = b.cube((-1, 23.0, z0 - 1.2), (2, 4, 1), 0.2)
     plain_gold(keel, GOLDL)
     back = b.cube((-4.5, 14.0, 1.0), (9, 13, 2), 0.55)
-    gold(back, GOLDD, 4, True)
+    gold(back, BRONZE, 4, True)
     # a gorget of gold coins about the neck and a fur-less gold ruff
     gor = b.cube((-4.0, 26.4, -3.0), (8, 1, 6), 0.5)
     gold(gor, GOLDL, 6, True)
     hollow(gor)
     # the belt: a broad gold band round the paunch, a huge coin buckle in front, pouches of coin
     belt = b.cube((-5.5, 16.2, -7.0), (11, 2, 5), 0.55)
-    plain_gold(belt, GOLDD, GOLDL)
+    plain_gold(belt, BROWN, GOLDC)
     hollow(belt)
     with paint(belt.front) as p:
         for k in range(8):
@@ -315,11 +318,15 @@ def body(rig):
         tie = b.cube((sx * 5.3 - 0.5, 15.6, -3.2), (1, 1, 2), 0.2)
         plain_gold(tie, GOLDL)
         coin(b, (sx * 5.3, 15.9, -2.3), (20, 0, 0), 1)
-    # a faulds of gold plates hanging before the thighs
-    for sx in (-1, 1):
-        fd = b.cube((sx * 2.4 - 1.5, 8.5, -6.0), (3, 4, 1), 0.15, (-8, 0, 0), (sx * 2.4, 12.5, -5.2))
-        gold(fd, GOLDC, 8 + sx, True)
-        jewel(b, (sx * 2.4, 10.2, -6.6), 1, (EMERALD, RUBY)[(sx + 1) // 2], (0, 0, 45), False)
+    # a crimson loincloth with a gold hem: a tongue before, a long cloth behind
+    for z, wd, ln, rx in ((-4.4, 4, 7, -5), (2.6, 7, 9, 4)):
+        lc = b.cube((-wd / 2, 14.0 - ln, z), (wd, ln, 1), 0.15, (rx, 0, 0), (0, 14.0, z))
+        toon(lc, CRIMSON)
+        with paint(lc.front if z < 0 else lc.back) as p:
+            p.rect(0, p.h - 1.0, p.w, p.h, GOLDC)
+            for k in range(int(p.w)):
+                p.poly([(k + 0.1, p.h - 1.0), (k + 0.9, p.h - 1.0), (k + 0.5, p.h - 0.3)], GOLDD)
+            p.rect(p.w / 2 - 0.3, 1.0, p.w / 2 + 0.3, p.h - 2.0, shade(CRIMSON, 0.7))
     # the chains: two black iron chains crossing the chest and paunch like bandoliers, meeting at a gold padlock
     cx, cy, cz = 0.0, 20.0, -8.4
     for sx in (-1, 1):
@@ -382,24 +389,20 @@ def arms(rig):
         cuff = bone.cube((x0, y0 + 6.2, z0), (w, 1, d), 0.65)
         plain_gold(cuff, GOLDL)
         hollow(cuff)
-        up = bone.cube((x0, y0 + 8.5, z0), (w, 4, d), 0.4)
-        gold(up, GOLDD, 22 + sx, True)
         elbow = bone.cube((x0, y0 + 7.2, z0), (w, 1, d), 0.55)
         plain_gold(elbow, GOLDL)
         hollow(elbow)
         spike, _ = beam(bone, (cx, y0 + 8.0, z0 + d), (0, 0.15, 1.0), 3, 1, 1, 0.1)
         plain_gold(spike, GOLDL)
-        # the pauldron: three coin-scaled plates stepping out from the shoulder, jewelled and spiked
-        for i in range(3):
-            y = y1 - 0.7 + i * -0.0
-            wd = (6, 5, 4)[i]
-            plate = bone.cube((cx - wd / 2 + sx * (0.6 + i * 0.3), y1 - 1.4 + (i * 0.7) - 0.6 + (2 - i) * 0.0 + (1.2 if i == 0 else (0.0 if i == 1 else -1.2)), z0 - 1.0 - (0.0 if i else 0.3)),
-                              (wd, 2, d + 2.0 + (0.6 if i == 0 else 0)), 0.2 + 0.1 * (2 - i), (0, 0, sx * (10 + i * 12)), (cx, y1 + 1, 0))
-            gold(plate, (GOLDC, GOLDD, GOLDC)[i], 24 + i, True)
-        jewel(bone, (cx + sx * 1.8, y1 + 2.0, z0 - 1.6), 2, (SAPPHIRE, RUBY)[(sx + 1) // 2], (0, 0, 45), True)
-        for k, (dz, ln) in enumerate(((-0.8, 3), (1.0, 4))):
-            sp2, _ = beam(bone, (cx + sx * 0.9, y1 + 2.3, dz), (sx * 0.5, 1.0, dz * 0.1), ln, 1, 1, 0.05)
-            plain_gold(sp2, GOLDL)
+        # the pauldron: two coin-scaled plates stepping out from the shoulder, jewelled and spiked
+        for i in range(2):
+            wd = (5, 4)[i]
+            plate = bone.cube((cx - wd / 2 + sx * (0.8 + i * 0.6), y1 - 1.6 + i * 0.4, z0 - 0.9), (wd, 2, d + 1.8), 0.25 + 0.1 * (1 - i),
+                              (0, 0, sx * (12 + i * 14)), (cx, y1 + 1, 0))
+            gold(plate, (GOLDD, GOLDC)[i], 24 + i, True)
+        jewel(bone, (cx + sx * 1.2, y1 + 0.9, z0 - 1.5), 1, (SAPPHIRE, RUBY)[(sx + 1) // 2], (0, 0, 45), True)
+        sp2, _ = beam(bone, (cx + sx * 0.9, y1 + 0.6, 0.0), (sx * 0.5, 1.0, 0.0), 3, 1, 1, 0.05)
+        plain_gold(sp2, GOLDL)
         # molten gold dripping from the pauldron's lower edge
         drip(bone, (out + sx * 1.4, y1 - 2.5, 0.8), 3, 1, True)
         # a heavy chain coiled round the forearm and the upper arm, a padlock hanging from the wrist
@@ -432,21 +435,19 @@ def legs(rig):
         bone, x0, w, z0, d = limb.bone, limb.x0, limb.w, limb.z0, limb.d
         cx = x0 + w / 2
         hide(rig.legs_c[(sx + 1) // 2], SKIN)
-        thigh = bone.cube((x0, 8.0, z0), (w, 6, d), 0.4)
-        gold(thigh, GOLDD, 30 + sx, True)
         knee = bone.cube((x0 + 0.5, 6.0, z0 - 0.9), (3, 3, 1), 0.3, (-6, 0, 0), (cx, 7.5, z0))
         gold(knee, GOLDC, 32, False)
         jewel(bone, (cx, 7.5, z0 - 1.5), 2, (RUBY, SAPPHIRE)[(sx + 1) // 2], (0, 0, 45), False)
         kspike, _ = beam(bone, (cx, 8.4, z0 - 1.2), (0, 0.5, -1.0), 2, 1, 1, 0.0)
         plain_gold(kspike, GOLDL)
         greave = bone.cube((x0, 2.6, z0), (w, 4, d), 0.45)
-        gold(greave, GOLDC, 33 + sx, True)
+        gold(greave, BRONZE, 33 + sx, True)
         for yy in (1.4, 6.4):
             band_ = bone.cube((x0, yy, z0), (w, 1, d), 0.6)
             plain_gold(band_, GOLDL)
             hollow(band_)
         boot = bone.cube((x0, 0.0, z0 - 0.8), (w, 2, d + 1.6), 0.4)
-        gold(boot, GOLDD, 34 + sx, False)
+        plain_gold(boot, BROWN, GOLDC)
         for k in range(3):  # three hooked gold toes
             x = x0 + 0.4 + k * 1.3
             toe = bone.cube((x - 0.5, 0.0, z0 - 3.4), (1, 1, 3), -0.05, (0, (k - 1) * -10, 0), (x, 0.5, z0 - 0.8))
@@ -460,7 +461,7 @@ def legs(rig):
 
 # ------------------------------------------------------------------------------------------ wings and tail
 def wings(rig):
-    wings_on(rig, "bat", "#4a3512", GOLDC, GLOW, 1.1, lift=22)
+    wings_on(rig, "bat", "#4a3512", GOLDC, "#a8761c", 1.1, lift=22)
     z = rig.back + 0.5
     span = 1.1
     for sx in (-1, 1):
@@ -506,26 +507,26 @@ def sceptre(rig):
     x = rig.hx
     z = rig.hz - 1.2
     wb = rig.m.bone("sceptre", (x, rig.hy, z), parent="weapon", rotation=(8, 0, 0))
-    shaft = wb.cube((x - 0.5, 1.0, z - 0.5), (1, 30, 1), 0.28)
+    shaft = wb.cube((x - 0.5, 1.0, z - 0.5), (1, 26, 1), 0.28)
     for f in shaft.faces:
         with paint(f) as p:
             pixel_shade(p, GOLDC, span=1.0, base=1.2, metal=True)
             if f in sides(shaft):
                 for k in range(0, int(p.h), 2):  # twisted rope of gold
                     p.line([(0, k), (p.w, k + 1)], GOLDD)
-    for y, h, inf, col in ((1.0, 1, 0.55, GOLDL), (7.0, 1, 0.55, GOLDL), (13.0, 3, 0.5, GOLDD), (24.0, 1, 0.6, GOLDL), (29.0, 2, 0.65, GOLDC), (31.4, 1, 0.55, GOLDL)):
+    for y, h, inf, col in ((1.0, 1, 0.55, GOLDL), (7.0, 1, 0.55, GOLDL), (13.0, 3, 0.5, GOLDD), (22.0, 1, 0.6, GOLDL), (25.0, 2, 0.65, GOLDC), (27.4, 1, 0.55, GOLDL)):
         r = wb.cube((x - 0.5, y, z - 0.5), (1, h, 1), inf)
         gold(r, col, int(y), False)
-    for k, y in enumerate((9.5, 20.0, 26.5)):  # jewels set in the shaft
+    for k, y in enumerate((9.5, 17.0, 23.0)):  # jewels set in the shaft
         jewel(wb, (x, y, z - 1.0), 1, (EMERALD, SAPPHIRE, AMETHYST)[k], (0, 0, 45), False)
     sp, _ = beam(wb, (x, 1.0, z), (0, -1, 0), 3, 1, 1, 0.1)
     plain_gold(sp, GOLDL)
     # the cage: four gold prongs curving up round a great ruby, a crown of spikes on top
-    cy = 36.0
+    cy = 32.0
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
         dx, dz = math.cos(a), math.sin(a)
-        p0 = np.array([x + dx * 0.6, 33.0, z + dz * 0.6])
+        p0 = np.array([x + dx * 0.6, 29.0, z + dz * 0.6])
         c1, e1 = beam(wb, tuple(p0), (dx * 0.8, 1.0, dz * 0.8), 3, 1, 1, 0.05)
         plain_gold(c1, GOLDC, GOLDL)
         c2, e2 = beam(wb, tuple(e1), (dx * 0.25, 1.0, dz * 0.25), 3, 1, 1, 0.0)
@@ -536,13 +537,13 @@ def sceptre(rig):
     gem(ruby, RUBY)
     core = wb.cube((x - 1.0, cy - 0.5, z - 1.0), (2, 2, 2), 0.0, (45, 0, 45), (x, cy, z))
     molten(core, "#ff6a5a", "#ffd0c0")
-    crown_top = wb.cube((x - 1.0, 39.0, z - 1.0), (2, 2, 2), 0.0, (0, 0, 45), (x, 40, z))
+    crown_top = wb.cube((x - 1.0, 35.0, z - 1.0), (2, 2, 2), 0.0, (0, 0, 45), (x, 36, z))
     gem(crown_top, DIAMOND)
     for k in range(4):
         a = k * math.pi / 2
-        c, _ = beam(wb, (x + math.cos(a) * 0.8, 39.4, z + math.sin(a) * 0.8), (math.cos(a) * 0.5, 1.0, math.sin(a) * 0.5), 2, 1, 1, 0.0)
+        c, _ = beam(wb, (x + math.cos(a) * 0.8, 35.4, z + math.sin(a) * 0.8), (math.cos(a) * 0.5, 1.0, math.sin(a) * 0.5), 2, 1, 1, 0.0)
         plain_gold(c, GOLDL)
-    drip(wb, (x, 31.0, z - 0.6), 2, 1, True)
+    drip(wb, (x, 28.0, z - 0.6), 2, 1, True)
 
 
 # ------------------------------------------------------------------------------------------ the sack of treasure

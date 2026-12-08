@@ -220,12 +220,11 @@ def goat_eyes(sk):
         cx = p.w / 2
         for sx in (-1, 1):
             x = cx + sx * 2.0
-            p.rect(x - 0.85, 1.9, x + 0.85, 3.5, DARK)
-            p.rect(x - 0.65, 2.1, x + 0.65, 3.3, GLOW_D)
-            p.rect(x - 0.55, 2.2, x + 0.55, 3.1, GLOW)
-            p.rect(x - 0.5, 2.5, x + 0.5, 2.8, DARK)  # the horizontal slit
-            p.rect(x - 0.5, 2.2, x - 0.2, 2.45, GLOW_L)
-            p.poly([(x - sx * 1.0, 1.5), (x + sx * 0.8, 2.0), (x - sx * 1.0, 2.2)], shade(FUR, 0.55))  # the scowling brow
+            p.rect(x - 0.9, 2.3, x + 0.9, 4.1, DARK)
+            p.rect(x - 0.7, 2.5, x + 0.7, 3.9, GLOW_D)
+            p.rect(x - 0.6, 2.6, x + 0.6, 3.7, GLOW)
+            p.rect(x - 0.55, 3.0, x + 0.55, 3.35, DARK)  # the horizontal slit
+            p.rect(x - 0.55, 2.6, x - 0.2, 2.85, GLOW_L)
 
 
 # ------------------------------------------------------------------------------------------ head
@@ -237,9 +236,9 @@ def head_gear(rig):
     with paint(sk.front) as p:  # a face of lighter fur and a scar across the cheek
         p.line([(0.6, 3.8), (2.2, 5.6)], shade(FUR_L, 1.05), 1)
     # the long goat muzzle: bridge, nose pad, flared nostrils, a lower jaw and a split upper lip
-    bridge = hd.cube((-1.5, top + 3.0, -7.6), (3, 2, 4.2), 0.05)
+    bridge = hd.cube((-1, top + 3.0, -7.6), (2, 2, 4), 0.05)
     fur(bridge, shade(FUR, 1.1))
-    muz = hd.cube((-2, top + 0.2, -8.2), (4, 3, 4.6), 0.0)
+    muz = hd.cube((-1.5, top + 0.4, -8.6), (3, 3, 5), 0.0)
     fur(muz, shade(FUR, 1.08))
     with paint(muz.front) as p:
         p.rect(0.3, 0.2, p.w - 0.3, 1.5, "#2a1a1a")  # the nose pad
@@ -248,7 +247,7 @@ def head_gear(rig):
         p.rect(0.2, 2.5, p.w - 0.2, 2.85, DARK)
         for x in (0.8, 3.0):  # fangs showing over the lip
             p.poly([(x, 2.7), (x + 0.5, 2.7), (x + 0.25, 3.0)], BONE)
-    jaw = hd.cube((-1.5, top - 0.6, -7.8), (3, 1.2, 4.2), 0.0)
+    jaw = hd.cube((-1.5, top - 0.6, -8.0), (3, 1, 4), 0.0)
     fur(jaw, shade(FUR, 0.9))
     with paint(jaw.front) as p:
         x = 0.4
@@ -258,7 +257,7 @@ def head_gear(rig):
     with paint(muz.bottom) as p:
         p.rect(0.5, 0.3, p.w - 0.5, p.h - 0.5, "#4a1a1a")
     # heavy brow ridge and cheek tufts
-    brow = hd.cube((-3.2, top + 4.2, -4.2), (6.4, 1.2, 2.2), 0.1)
+    brow = hd.cube((-3.2, top + 4.6, -4.2), (6, 1, 2), 0.1)
     fur(brow, shade(FUR, 0.78))
     for sx in (-1, 1):
         ch = hd.cube((sx * 3.1 - 0.7, top + 0.8, -3.6), (1.4, 2.6, 2.0), 0.1, (0, sx * 12, 0), (sx * 3.1, top + 2, -2.6))
@@ -388,6 +387,13 @@ def torso_gear(rig):
         pelt = body.cube((x - 1.6, lt - 1, 3.4), (3.2, 9, 0.9), 0.1, (7, 0, (x / 4.8) * -4), (x, top - 1, 3.4))
         tufts(pelt, shade(FUR, 1.1 + 0.1 * (k % 2)), 60 + k)
         ragged(pelt, 2.0, 60 + k)
+    # a necklace of fangs and a ridge of bone spines down the mane
+    for k in range(7):
+        a = (k - 3) / 3.0
+        t = body.cube((a * 3.4 - 0.5, top - 1.6 - 0.9 * (1 - a * a) - 0.8 * abs(a) * 0, -3.7 + 0.5 * a * a), (1, 2, 1), 0.0, (0, 0, a * -15), (a * 3.4, top - 0.4, -3.2))
+        bone_(t)
+    for k in range(5):
+        spike(body, (0, top - 3.0 - k * 2.6, 3.9 + 0.2 * k), 3 - (k > 2), (30, 0, 0), 1, BONE, shade(BONE, 0.7))
     for sx in (-1, 1):  # bone clasps pinning the mantle
         cl = body.cube((sx * 4.8 - 1, top - 4.6, -3.8), (2, 2, 0.9), 0.1)
         skull_face(cl)
@@ -475,33 +481,29 @@ GLYPH = ["X...X", ".X.X.", "..X..", ".XXX.", "X.X.X", "..X.."]
 STEEL = "#8a8c98"
 
 
-def blade_face(f, fx, flip, seed):
-    """One side of a crescent blade: a fan of steel, a bright honed rim, the edge chipped, a rune glowing in red."""
+def blade_face(f, flip, seed):
+    """One side of a crescent blade: a fan of steel, a bright honed rim, the edge chipped, a rune glowing in red.
+    `flip`: the cutting rim is at the bottom of the face (the lower blade) rather than the top."""
     rnd = random.Random(seed)
     with paint(f) as p:
         W, H = p.w, p.h
-        fy = (lambda y: H - y) if flip else (lambda y: y)  # fy(0) is the haft end, fy(H) the cutting rim
+        fy = (lambda y: y) if flip else (lambda y: H - y)  # fy(0) is the haft end, fy(H) the cutting rim
         pixel_shade(p, STEEL, span=2.4, metal=True)
         for _ in range(9):  # grime, pits and old blood
             x, y = rnd.uniform(0, W), rnd.uniform(0, H)
             p.rect(x, y, x + 0.5, y + 0.5, shade(STEEL, 0.62)).rect(x, y + 0.5, x + 0.25, y + 1.1, mix(GLOW_D, STEEL, 0.4))
-        # the haft end narrows the fan: cut the corners nearest the haft
-        for sd in (0, 1):
-            xs = 0 if sd == 0 else W
-            dx = 1 if sd == 0 else -1
-            p.poly([(xs, fy(0)), (xs + dx * 3.6, fy(0)), (xs, fy(H * 0.55))], CLEAR)
-        # the great concave bite of the crescent, a bright rim along it
+        for sd in (0, 1):  # the corners nearest the haft are cut away: the blade fans out from its root
+            xs, dx = (0, 1) if sd == 0 else (W, -1)
+            p.poly([(xs, fy(0)), (xs + dx * 3.2, fy(0)), (xs, fy(H * 0.5))], CLEAR)
         cx = W / 2
-        p.ellipse(cx - W * 0.36 - 0.5, fy(H) - 3.4 - 0.5 if not flip else fy(H) - 0.5 - 0.0, cx + W * 0.36 + 0.5, fy(H) + 3.4 + 0.5 if not flip else fy(H) + 3.4, "#e8e8f4") if False else None
-        ey0, ey1 = (H - 3.0, H + 3.4) if not flip else (-3.4, 3.0)
-        p.ellipse(cx - W * 0.34 - 0.5, ey0 - 0.5 if not flip else ey0 - 0.5, cx + W * 0.34 + 0.5, ey1 + 0.5, "#e8e8f4")
+        ey0, ey1 = (-3.2, 2.6) if not flip else (H - 2.6, H + 3.2)  # the concave bite, a bright rim along it
+        p.ellipse(cx - W * 0.34 - 0.5, ey0 - 0.5, cx + W * 0.34 + 0.5, ey1 + 0.5, "#eef0fa")
         p.ellipse(cx - W * 0.34, ey0, cx + W * 0.34, ey1, CLEAR)
-        # chips knocked from the edge
-        for d in (1.6, W - 2.0, W * 0.5 - 0.5):
+        for d in (1.3, W - 1.5):  # the horns of the crescent, chipped
             y = fy(H)
-            p.poly([(d - 0.5, y), (d + 0.5, y), (d, y - (0.9 if not flip else -0.9))], CLEAR) if False else None
-        # the rune in a dark etched ring
-        ry = fy(H * 0.36)
+            sg = 1 if flip else -1
+            p.poly([(d - 0.4, y), (d + 0.4, y), (d, y + sg * 0.9)], CLEAR)
+        ry = fy(H * 0.5)  # the rune in a dark etched ring
         p.ellipse(cx - 2.3, ry - 2.3, cx + 2.3, ry + 2.3, GLOW_D)
         p.ellipse(cx - 1.9, ry - 1.9, cx + 1.9, ry + 1.9, DARK)
         cell = 0.5
@@ -510,8 +512,7 @@ def blade_face(f, fx, flip, seed):
                 if ch == "X":
                     gx, gy = cx - 1.25 + i * cell, ry - 1.5 + j * cell
                     p.rect(gx, gy, gx + cell, gy + cell, GLOW_L if (i + j) % 3 == 0 else GLOW)
-        # rivets down the root of the blade
-        for k in range(3):
+        for k in range(3):  # rivets across the root of the blade
             xx = cx - 2.4 + k * 2.4
             p.rect(xx - 0.25, fy(0.8) - 0.25, xx + 0.25, fy(0.8) + 0.25, RIVET)
 
@@ -550,8 +551,8 @@ def war_axe(rig):
         for f in bl.faces:
             with paint(f) as p:
                 pixel_shade(p, STEEL, span=2.2, metal=True)
-        blade_face(bl.right, None, flip, 5 + k)
-        blade_face(bl.left, None, flip, 7 + k)
+        blade_face(bl.right, flip, 5 + k)
+        blade_face(bl.left, flip, 7 + k)
         for f in (bl.front, bl.back, bl.top, bl.bottom):
             with paint(f) as p:
                 p.fill(mix(STEEL, "#ffffff", 0.35))
