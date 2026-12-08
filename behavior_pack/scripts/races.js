@@ -641,8 +641,8 @@ function confirmRace(player, key) {
 registerMenu((player) => {
   const p = profileOf(player);
   const race = raceOf(p);
-  return race === "none" ? "Race\n§8Choose a race of Yggdrasil" : `Race: ${RACES[race].color}${rankName(p)}\n§8${RACES[race].name}, race level ${p.raceLv}`;
-}, openRaces, false, { key: "race", group: "hero", order: 40, icon: "textures/items/overlord/soul_fragment", alert: (player) => (raceOf(profileOf(player)) === "none" ? "§bChoose your race" : "") });
+  return race === "none" ? "Race\n§8Choose a race of Yggdrasil" : `Race: ${rankName(p)}\n§8${RACES[race].name}, race level ${p.raceLv}`;
+}, openRaces, false, { key: "race", group: "hero", order: 40, icon: "textures/items/overlord/soul_fragment", alert: (player) => (raceOf(profileOf(player)) === "none" ? "§3Choose your race" : "") });
 
 /** Sets a race's level outright (the creative tome). @param {Player} player @param {number} level */
 export function setRaceLevel(player, level) {

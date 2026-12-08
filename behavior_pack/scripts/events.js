@@ -484,5 +484,5 @@ registerMenu((player) => {
   return event ? `World Events\n§c${EVENTS[event.kind].name}!` : "World Events\n§8Medals and what they buy";
 }, openEvents, false, {
   key: "events", group: "adventure", order: 30, icon: "textures/items/overlord/medal_of_valor", urgent: true,
-  alert: () => (state.current ? `§cWorld Event: ${EVENTS[state.current.kind].name}!` : ""),
+  alert: () => (state.current ? `§4World Event: ${EVENTS[state.current.kind].name}!` : ""),
 });

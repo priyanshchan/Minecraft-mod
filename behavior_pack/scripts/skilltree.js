@@ -651,7 +651,7 @@ function openGuide(player) {
 registerMenu(
   (player) => {
     const free = skills.available(profileOf(player));
-    return `Skill Tree${free > 0 ? ` §a(${free} SP)` : ""}\n§8Paths of lasting skills`;
+    return `Skill Tree${free > 0 ? ` §2(${free} SP)` : ""}\n§8Paths of lasting skills`;
   },
   openSkills,
   false,
@@ -659,7 +659,7 @@ registerMenu(
     key: "skills", group: "hero", order: 30, icon: "textures/items/overlord/codex_of_skills",
     alert: (player) => {
       const free = skills.available(profileOf(player));
-      return free > 0 ? `§a${free} skill point${free === 1 ? "" : "s"} to spend` : "";
+      return free > 0 ? `§2${free} skill point${free === 1 ? "" : "s"} to spend` : "";
     },
   }
 );

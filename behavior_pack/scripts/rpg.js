@@ -1214,12 +1214,12 @@ const plateIcon = (rank) => `textures/ui/overlord/plate_${RANKS[rank].name.toLow
 /** The sections of the plate, in the order the home page shows them. */
 const GROUPS = [
   { key: "hero", name: "Character", colour: "§6", icon: "", about: "Stats, class, skills, race, titles, arts" },
-  { key: "guild", name: "Guild Hall", colour: "§e", icon: tex("yggdrasil_gold_coin"), about: "Requests, bounty, bestiary, standing, travel" },
-  { key: "adventure", name: "Adventures", colour: "§c", icon: tex("tomb_key"), about: "Chronicle, sagas, world events" },
-  { key: "allies", name: "Companions", colour: "§a", icon: tex("command_banner"), about: "Party, familiars, the undead" },
-  { key: "craft", name: "Forge & Workshop", colour: "§7", icon: tex("runic_hammer"), about: "Reinforce, runes, refine, gems" },
+  { key: "guild", name: "Guild Hall", colour: "§3", icon: tex("yggdrasil_gold_coin"), about: "Requests, bounty, bestiary, standing, travel" },
+  { key: "adventure", name: "Adventures", colour: "§4", icon: tex("tomb_key"), about: "Chronicle, sagas, world events" },
+  { key: "allies", name: "Companions", colour: "§2", icon: tex("command_banner"), about: "Party, familiars, the undead" },
+  { key: "craft", name: "Forge & Workshop", colour: "§8", icon: tex("runic_hammer"), about: "Reinforce, runes, refine, gems" },
   { key: "realm", name: "Realm", colour: "§5", icon: tex("royal_seal"), about: "Your kingdom" },
-  { key: "more", name: "More", colour: "§f", icon: tex("data_crystal"), about: "Everything else" },
+  { key: "more", name: "More", colour: "§0", icon: tex("data_crystal"), about: "Everything else" },
 ];
 const MAX_PINS = 4;
 const SHOW_RANGE = 16;
@@ -1241,9 +1241,14 @@ function plateOf(p) {
  * A bar of `width` strokes, `fraction` of them lit.
  * @param {number} fraction @param {number} width @param {string} colour
  */
-export function bar(fraction, width, colour) {
+export function bar(fraction, width, colour, unlit = "§8") {
   const lit = Math.max(0, Math.min(width, Math.round((Number.isFinite(fraction) ? fraction : 0) * width)));
-  return `${colour}${"|".repeat(lit)}§8${"|".repeat(width - lit)}§r`;
+  return `${colour}${"|".repeat(lit)}${unlit}${"|".repeat(width - lit)}§r`;
+}
+
+/** The darker shade of a bright colour code, for text on the game's light grey buttons. @param {string} code */
+function onButton(code) {
+  return { "§a": "§2", "§b": "§3", "§c": "§4", "§d": "§5", "§e": "§6", "§f": "§0", "§7": "§8" }[code] ?? code;
 }
 
 /** "a" or "an" before a name. @param {string} name */
@@ -1348,7 +1353,7 @@ function plateText(player, p) {
   }
   return (
     `§l${player.name}§r\n` +
-    `${RANKS[rank].color}${RANKS[rank].name} Plate§r §8- ${p.done} request${p.done === 1 ? "" : "s"} done` +
+    `${RANKS[rank].color}${RANKS[rank].name} Plate§r §7- ${p.done} request${p.done === 1 ? "" : "s"} done` +
     (next ? `, ${next.quests - p.done} more to ${next.name}` : ", the highest rank") +
     `\n§6Level ${p.level}§r §f${className(p)}§r` +
     (extra.length > 0 ? `\n${extra.join("§8  ")}` : "") +
@@ -1393,7 +1398,7 @@ export function openMenu(player) {
     for (const page of /** @type {PlatePage[]} */ (pins)) add(labelOf(page, player), page.icon, () => openPage(player, page));
   }
   form.header("Sections");
-  add(`${RANKS[rank].color}Your plate and deeds\n§8Ranks, records, show it to others`, plateIcon(rank), () => openCard(player));
+  add(`§lYour ${RANKS[rank].name} Plate§r\n§8Ranks, deeds, show it to others`, plateIcon(rank), () => openCard(player));
   for (const group of GROUPS) {
     if (pagesOf(group.key).length === 0) continue;
     add(`${group.colour}${group.name}§r\n${groupLine(player, p, group)}`, group.icon || plateIcon(rank), () => openGroup(player, group.key));
@@ -1415,13 +1420,13 @@ function openGroup(player, key) {
   const p = profileOf(player);
   const pages = pagesOf(key);
   const pins = plateOf(p).pins;
-  const form = new ActionFormData().title(`${group.colour}${group.name}`).body(`§7${group.about}.\n§8Pin the pages you use most in Settings to see them on the home page.`);
+  const form = new ActionFormData().title(`${group.colour}${group.name}`).body(`§f${group.about}.\n§7Pin the pages you use most in Settings to see them on the home page.`);
   for (const page of pages) {
     const alert = alertOf(page, player);
     const label = labelOf(page, player);
     const text = alert && !label.includes("\n") ? `${label}\n${alert}` : label;
-    if (page.icon) form.button(`${pins.includes(page.key) ? "§e* §r" : ""}${text}`, page.icon);
-    else form.button(`${pins.includes(page.key) ? "§e* §r" : ""}${text}`);
+    if (page.icon) form.button(`${pins.includes(page.key) ? "§6* §r" : ""}${text}`, page.icon);
+    else form.button(`${pins.includes(page.key) ? "§6* §r" : ""}${text}`);
   }
   form.button("Back", ICON.back);
   chime(player, "item.book.page_turn", 1.3);
@@ -1441,7 +1446,7 @@ function openCard(player) {
   const p = profileOf(player);
   const rank = rankOf(p);
   const next = RANKS[rank + 1];
-  const ladder = RANKS.map((r, i) => (i < rank ? `${r.color}${r.name}` : i === rank ? `§l${r.color}[${r.name}]§r` : `§8${r.name}`)).join("§8 > ");
+  const ladder = RANKS.map((r, i) => (i < rank ? `${r.color}${r.name}` : i === rank ? `§l${r.color}[${r.name}]§r` : `§7${r.name}`)).join("§8 > ");
   const slain = Object.values(p.kills).reduce((sum, n) => sum + n, 0);
   const body =
     plateText(player, p) +
@@ -1555,12 +1560,12 @@ function openStats(player) {
   const p = profileOf(player);
   const form = new ActionFormData()
     .title("§dStat points")
-    .body(`Unspent points: §d${p.points}§r  §8(each stat up to ${STAT_CAP}; tap a stat to raise it by one)\n\n${statSheet(p)}`);
+    .body(`Unspent points: §d${p.points}§r  §7(each stat up to ${STAT_CAP}; tap a stat to raise it by one)\n\n${statSheet(p)}`);
   /** @type {(() => void)[]} */
   const actions = [];
   for (const key of STAT_KEYS) {
     const value = p[key];
-    form.button(`${STATS[key].color}${STATS[key].name} ${value}/${STAT_CAP}§r ${bar(value / STAT_CAP, 12, STATS[key].color)}\n§8${STATS[key].help}`, ICON[key]);
+    form.button(`${onButton(STATS[key].color)}${STATS[key].name} ${value}/${STAT_CAP}§r ${bar(value / STAT_CAP, 12, onButton(STATS[key].color), "§7")}\n§8${STATS[key].help}`, ICON[key]);
     actions.push(() => {
       if (p.points <= 0) notify(player, "§7No stat points to spend - level up first");
       else if (p[key] >= STAT_CAP) notify(player, `§7${STATS[key].name} is already at its limit`);
@@ -1762,18 +1767,21 @@ function openQuests(player) {
   const active = p.quest ? QUESTS.find((q) => q.key === p.quest?.quest) : undefined;
   const open = QUESTS.filter((q) => q.rank <= rank);
   const best = open.reduce((top, q) => (q.xp > (top?.xp ?? -1) && q.key !== active?.key ? q : top), /** @type {typeof QUESTS[number] | undefined} */ (undefined));
-  const list = [...open, ...QUESTS.filter((q) => q.rank > rank)];
+  const soon = QUESTS.filter((q) => q.rank === rank + 1); // the next rank's requests are shown, locked; the rest wait
+  const later = QUESTS.filter((q) => q.rank > rank + 1).length;
+  const list = [...open, ...soon];
   const form = new ActionFormData()
     .title("§eGuild Requests")
     .body(
-      `Your rank: ${RANKS[rank].color}${RANKS[rank].name}§r §8(${p.done} requests done)` +
+      `Your rank: ${RANKS[rank].color}${RANKS[rank].name}§r §7(${p.done} requests done)` +
         (next ? `\n§7To ${next.color}${next.name}§7: ${bar((p.done - RANKS[rank].quests) / (next.quests - RANKS[rank].quests), 16, next.color)} §7${p.done}/${next.quests}` : "") +
-        (active && p.quest ? `\n\n§eCurrent:§r ${active.title}\n${bar(p.quest.progress / active.count, 20, "§e")} §7${p.quest.progress}/${active.count} ${active.what}` : "\n\n§7You hold no request. Pick one; you can hold one at a time.")
+        (active && p.quest ? `\n\n§eCurrent:§r ${active.title}\n${bar(p.quest.progress / active.count, 20, "§e")} §7${p.quest.progress}/${active.count} ${active.what}` : "\n\n§7You hold no request. Pick one; you can hold one at a time.") +
+        (later > 0 ? `\n§7${later} more requests open at higher ranks.` : "")
     );
   /** @type {(() => void)[]} */
   const actions = [];
   if (active && p.quest) {
-    form.button(`§eCurrent: ${active.title}§r ${p.quest.progress}/${active.count}\n§8Tap to see it or give it up`, foeIcon(active.target));
+    form.button(`§6Current: ${active.title}§r ${p.quest.progress}/${active.count}\n§8Tap to see it or give it up`, foeIcon(active.target));
     actions.push(() => openRequest(player, active));
   }
   for (const quest of list) {
@@ -1782,7 +1790,7 @@ function openQuests(player) {
     form.button(
       locked
         ? `§8${quest.title}\n§8Needs ${RANKS[quest.rank].name} rank`
-        : `${quest.title}${quest === best ? " §2(best pay)" : ""}\n§8${quest.count} x ${quest.what} - §6${quest.coins}§8 coins, §a${quest.xp}§8 XP`,
+        : `${quest.title}${quest === best ? " §2(best pay)" : ""}\n§8${quest.count} x ${quest.what} - §6${quest.coins}§8 coins, §2${quest.xp}§8 XP`,
       foeIcon(quest.target)
     );
     actions.push(() => {
@@ -1816,7 +1824,7 @@ function openRequest(player, quest) {
         (current ? `\n\n§eProgress:§r ${bar(current.progress / quest.count, 20, "§e")} §7${current.progress}/${quest.count}` : "") +
         (held && p.quest ? `\n\n§cTaking it gives up "${held.title}" (${p.quest.progress}/${held.count}).` : "")
     );
-  if (current) form.button("Keep going", ICON.quests).button("§cGive it up", ICON.back);
+  if (current) form.button("Keep going", ICON.quests).button("§4Give it up", ICON.back);
   else form.button("§2Take this request", foeIcon(quest.target)).button("Back", ICON.back);
   show(form, player, (choice) => {
     if (current) {
@@ -1860,7 +1868,7 @@ function openBestiary(player, pageNo = 0) {
     const rank = knowledgeOf(p, typeId);
     const next = KNOWLEDGE[rank];
     const from = rank > 0 ? KNOWLEDGE[rank - 1] : 0;
-    form.button(`${rank >= 3 ? "§6" : "§f"}${prettyName(typeId)}§r §8- ${kills} slain\n${next ? `${bar((kills - from) / (next - from), 12, "§a")} §8rank ${rank}/3` : "§6Fully known (+15%)"}`, foeIcon(typeId));
+    form.button(`${rank >= 3 ? "§6" : ""}${prettyName(typeId)}§r §8- ${kills} slain\n${next ? `${bar((kills - from) / (next - from), 12, "§2", "§7")} §8rank ${rank}/3` : "§6Fully known (+15%)"}`, foeIcon(typeId));
     actions.push(() => openFoe(player, typeId, at));
   }
   if (at + 1 < pages) {
@@ -1892,7 +1900,7 @@ function openFoe(player, typeId, pageNo) {
     .body(
       `§7Slain: §f${kills}\n§7Knowledge: §f${rank}/3§7 (§a+${rank * 5}%§7 damage against it)` +
         (next ? `\n§7Next rank at ${next}: ${bar((kills - from) / (next - from), 16, "§a")} §7${kills}/${next}` : "\n§6You know this foe as well as anyone can.") +
-        (rank >= 1 && TIPS[typeId] ? `\n\n§eWhat veterans know§r\n${TIPS[typeId]}` : TIPS[typeId] ? "\n\n§8Slay 5 to learn what veterans know of it." : "")
+        (rank >= 1 && TIPS[typeId] ? `\n\n§eWhat veterans know§r\n${TIPS[typeId]}` : TIPS[typeId] ? "\n\n§7Slay 5 to learn what veterans know of it." : "")
     )
     .button("Back", ICON.back);
   show(form, player, () => openBestiary(player, pageNo));
@@ -1944,8 +1952,8 @@ function openSettings(player) {
   const form = new ActionFormData()
     .title("Settings and help")
     .body("§7How the plate looks and sounds, which pages it pins, and how the world works.")
-    .button(`Status bar: ${p.hud ? "§2shown" : "§chidden"}\n§8Level, mana and XP above the hotbar`, ICON.hud)
-    .button(`Plate sounds: ${prefs.sound ? "§2on" : "§coff"}\n§8Page turns and chimes`, ICON.sound)
+    .button(`Status bar: ${p.hud ? "§2shown" : "§4hidden"}\n§8Level, mana and XP above the hotbar`, ICON.hud)
+    .button(`Plate sounds: ${prefs.sound ? "§2on" : "§4off"}\n§8Page turns and chimes`, ICON.sound)
     .button(`Pinned pages (${prefs.pins.length}/${MAX_PINS})\n§8Shown on the home page`, ICON.pin)
     .button("How it works\n§8Topics, one at a time", ICON.help)
     .button("Back", ICON.back);
@@ -2071,7 +2079,7 @@ function show(form, player, onChoice) {
 registerMenu(
   (player) => {
     const p = profileOf(player);
-    return `Stat points${p.points > 0 ? ` §d(${p.points} to spend)` : ""}\n§8STR ${p.str}  VIT ${p.vit}  INT ${p.int}  AGI ${p.agi}`;
+    return `Stat points${p.points > 0 ? ` §5(${p.points} to spend)` : ""}\n§8STR ${p.str}  VIT ${p.vit}  INT ${p.int}  AGI ${p.agi}`;
   },
   openStats,
   false,
@@ -2079,7 +2087,7 @@ registerMenu(
     key: "stats", group: "hero", order: 10, icon: ICON.str,
     alert: (player) => {
       const p = profileOf(player);
-      return p.points > 0 ? `§d${p.points} stat point${p.points === 1 ? "" : "s"} to spend` : "";
+      return p.points > 0 ? `§5${p.points} stat point${p.points === 1 ? "" : "s"} to spend` : "";
     },
   }
 );
@@ -2105,7 +2113,7 @@ registerMenu(
     alert: (player) => {
       const p = profileOf(player);
       const quest = p.quest ? QUESTS.find((q) => q.key === p.quest?.quest) : undefined;
-      return quest && p.quest ? `§eRequest: ${quest.title} ${p.quest.progress}/${quest.count}` : "§eTake a guild request";
+      return quest && p.quest ? `§6Request: ${quest.title} ${p.quest.progress}/${quest.count}` : "§6Take a guild request";
     },
   }
 );

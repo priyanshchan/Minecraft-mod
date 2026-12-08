@@ -3077,7 +3077,7 @@ assert.notStrictEqual(again, pa); assert.equal(again.level, 100); assert.equal(a
   pp.quest.progress = 4;
   script.push(tap("Guild Hall"), tap("Guild requests"), tap("Bone Collectors")); rpg.openMenu(pl); await flush();
   assert.ok(shown.at(-1).body.includes('gives up "Restless Dead" (4/10)'), shown.at(-1).body);
-  const board = shown.findLast((f) => f.title === "§eGuild Requests"); assert.ok(board.body.includes("Restless Dead") && board.buttons[0].startsWith("§eCurrent:"), board.buttons[0]);
+  const board = shown.findLast((f) => f.title === "§eGuild Requests"); assert.ok(board.body.includes("Restless Dead") && board.buttons[0].startsWith("§6Current:"), board.buttons[0]);
   assert.ok(board.icons.includes("textures/items/overlord/egg_old_guarder") && board.icons.includes("textures/items/rotten_flesh"), "foes' icons");
   // a promotion shows the new plate
   pp.quest = { quest: "zombies", progress: 9 }; kill(pl, mob("minecraft:zombie"));
@@ -3099,7 +3099,7 @@ assert.notStrictEqual(again, pa); assert.equal(again.level, 100); assert.equal(a
   // showing the plate to the players nearby, not twice in a row
   assert.equal(rpg.showPlate(pl), 1); assert.ok(fr.msgs.some((m) => m.includes("plato shows you their plate") && m.includes("Iron Plate")));
   assert.equal(rpg.showPlate(pl), 0, "once every ten seconds");
-  script.push(tap("Your plate")); rpg.openMenu(pl); await flush();
+  script.push(tap("Ranks, deeds")); rpg.openMenu(pl); await flush();
   const card = shown.at(-1); assert.equal(card.title, "§7Iron Plate"); assert.ok(card.body.includes("[Iron]") && card.body.includes("Foes slain") && card.body.includes("Next: "), card.body);
   // the help, a topic at a time
   script.push(tap("Settings"), tap("How it works"), 0, tap("Next:")); rpg.openMenu(pl); await flush();
