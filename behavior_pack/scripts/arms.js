@@ -58,6 +58,11 @@ export const WEAPONS = {
   tsukuyomi_blade: { kind: "blade", element: "ice", trait: "every blow chills the foe, and a blow on a chilled foe shatters the frost for a third more", art: "Void Moon: a crescent of moonlight sweeps 14 blocks before you, cutting and freezing every foe in it - by night it cuts twice" },
   echidna_lash: { kind: "whip", element: "acid", trait: "every lash poisons the foe, and a poisoned foe takes a fifth more", art: "Brood of Echidna: the lash splits into nine serpents that bite up to nine foes within 12 blocks, poisoning, withering and weakening each one; every bite closes your wounds" },
   seraphim_judgement: { kind: "heavy", element: "holy", trait: "undead and demons take a third more, and one blow in five calls down holy light that heals you", art: "Judgement of the Seraphim: six pillars of holy fire fall round you and every foe within 10 blocks is smitten (undead and demons twice as hard) while you and your allies are healed and warded" },
+  // v11.8: two common arms for the road, and two legendary ones (level 50) forged from Garmr's Ember Heart
+  adventurer_longsword: { kind: "blade", element: "none", trait: "-", art: "-" },
+  kingdom_spear: { kind: "polearm", element: "none", trait: "-", art: "-" },
+  wyrmsbane: { kind: "greatsword", element: "lightning", trait: "dragons, beasts and demons take half again as much, and one blow in four calls down a thunderbolt", art: "Dragonfall: a leaping two-handed cleave that brings lightning down along a 10-block line before you, hurling foes back" },
+  seven_flames_staff: { kind: "staff", element: "fire", trait: "+20% spell power while held, and every blow sets the foe ablaze", art: "Seven Flames: seven pillars of fire rise round you one after another, each burning every foe within 3 blocks of it" },
   // v10: Neia's bow, the gift of the Sorcerer King
   shooting_star_bow: { kind: "staff", element: "holy", trait: "a fifth of blows loose a star at another foe", art: "Shooting Star: a volley of five stars, each falling on a foe within 24 blocks" },
   // v9.7: the divine arms - super-tier (level 70) and god-tier (level 80); see DIVINE below
@@ -115,6 +120,8 @@ export const NEW_ARTS = {
   ragnarok_blade: ["overlord_end_of_days", 45],
   genesis_hammer: ["overlord_genesis", 40],
   gungnir: ["overlord_never_missing", 30],
+  wyrmsbane: ["overlord_dragonfall", 16],
+  seven_flames_staff: ["overlord_seven_flames", 18],
   polaris_staff: ["overlord_seven_stars", 22],
   raiju_fang: ["overlord_thunder_pounce", 14],
   tsukuyomi_blade: ["overlord_void_moon", 18],
@@ -479,6 +486,17 @@ export function divineTrait(player, victim, damage, key) {
       fx.pillar(d, victim.location, "fire", 6, 1.2);
       sound(player, "mob.blaze.shoot", 0.8);
     }
+  } else if (key === "wyrmsbane") {
+    if (isGreatBeast(victim)) strike(player, victim, damage / 2); // forged to slay dragons
+    const n = (divineBlows.get(player.id) ?? 0) + 1;
+    divineBlows.set(player.id, n % 4);
+    if (n % 4 === 0) {
+      strike(player, victim, 8 + damage * 0.4);
+      fx.pillar(d, victim.location, "lightning", 6, 1);
+      sound(player, "ambient.weather.lightning.impact", 1.3);
+    }
+  } else if (key === "seven_flames_staff") {
+    victim.setOnFire(4, true);
   } else if (key === "polaris_staff") {
     const n = (divineBlows.get(player.id) ?? 0) + 1;
     divineBlows.set(player.id, n % 4);
@@ -522,6 +540,16 @@ export function divineTrait(player, victim, damage, key) {
       fx.implode(d, above(victim, 1), "arcane", 1.6);
       notify(player, "§dErased");
     }
+  }
+}
+
+/** Whether a creature is a dragon, a beast or a demon (Wyrmsbane's prey). @param {Entity} e */
+export function isGreatBeast(e) {
+  if (isDemon(e)) return true;
+  try {
+    return e.matches({ families: ["dragon"] }) || e.matches({ families: ["beast"] });
+  } catch {
+    return false;
   }
 }
 
@@ -1056,6 +1084,38 @@ function performArt(player, key) {
     }, 4 + marked.length * 4 + 4);
     sound(player, "random.bow", 0.6);
     notify(player, `§6Gungnir${marked.length > 0 ? `§7: ${marked.length} marked - it never misses` : ""}`);
+  } else if (key === "wyrmsbane") {
+    for (const foe of foesInLine(player, 10)) {
+      strike(player, foe, 22 * (isGreatBeast(foe) ? 1.5 : 1));
+      try {
+        foe.applyKnockback({ x: dir.x * 1.4, z: dir.z * 1.4 }, 0.35);
+      } catch {
+        // too heavy to move
+      }
+      fx.pillar(d, foe.location, "lightning", 6, 1.1);
+    }
+    for (let n = 2; n <= 10; n += 2) fx.pillar(d, add({ x: player.location.x, y: player.location.y, z: player.location.z }, dir, n), "lightning", 5, 0.9);
+    fx.slash(d, ahead(3), "lightning", 2);
+    fx.shake(d, player.location, 10, 0.4, 0.35);
+    sound(player, "ambient.weather.lightning.impact", 1.0);
+  } else if (key === "seven_flames_staff") {
+    for (let i = 0; i < 7; i++) {
+      system.runTimeout(() => {
+        try {
+          const a = (i / 7) * Math.PI * 2;
+          const at = { x: player.location.x + Math.cos(a) * 4, y: player.location.y, z: player.location.z + Math.sin(a) * 4 };
+          for (const foe of foesNear(player, at, 3)) {
+            strike(player, foe, 9);
+            foe.setOnFire(4, true);
+          }
+          fx.pillar(d, at, "fire", 5, 1.1);
+          sound(player, "mob.blaze.shoot", 0.9 + i * 0.05);
+        } catch {
+          // the wielder left
+        }
+      }, i * 4);
+    }
+    fx.circle(d, player.location, "fire", 4);
   } else if (key === "polaris_staff") {
     const foes = foesNear(player, player.location, 16);
     for (let i = 0; i < 7; i++) {
@@ -1772,12 +1832,13 @@ export const DIVINE = {
   tsukuyomi_blade: 80, echidna_lash: 80, seraphim_judgement: 80, frost_sovereign: 80, // v11.4, the second forging
   polaris_staff: 80, raiju_fang: 80,
   genesis_hammer: 100, forty_one: 100, gungnir: 100,
+  wyrmsbane: 50, seven_flames_staff: 50, // v11.8: legendary arms
 };
 
-/** "Unknown tier", "Super-tier", "God-tier" or "" for a weapon or set key. @param {string} key */
+/** "Unknown tier", "God-tier", "Super-tier", "Legendary" or "" for a weapon or set key. @param {string} key */
 export function rankName(key) {
   const need = DIVINE[key];
-  return need === undefined ? "" : need >= 100 ? "Unknown tier" : need >= 80 ? "God-tier" : "Super-tier";
+  return need === undefined ? "" : need >= 100 ? "Unknown tier" : need >= 80 ? "God-tier" : need >= 70 ? "Super-tier" : "Legendary";
 }
 
 /** Whether a player may wield a weapon or wear a set to the full. @param {Player} player @param {string} key */

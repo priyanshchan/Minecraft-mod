@@ -2706,6 +2706,43 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   A.dimension.mobs = []; players.splice(players.indexOf(A), 1);
 }
 
+// ---- v11.8: Garmr, two common arms and two legendary ones ----
+{
+  const arms = await import("./arms.js");
+  const bosses = await import("./bosses.js");
+  const director = await import("./director.js");
+  const motions = await import("./motions.js");
+  // the common arms fight as their kinds do; the legendary ones answer only to level 50
+  assert.equal(arms.WEAPONS.adventurer_longsword.kind, "blade"); assert.equal(arms.WEAPONS.kingdom_spear.kind, "polearm");
+  assert.equal(arms.rankName("adventurer_longsword"), ""); assert.equal(arms.DIVINE.kingdom_spear, undefined);
+  for (const key of ["wyrmsbane", "seven_flames_staff"]) { assert.equal(arms.rankName(key), "Legendary", key); assert.equal(arms.DIVINE[key], 50); assert.ok(arms.NEW_ARTS[key], key); }
+  assert.equal(arms.rankName("twilight_greatsword"), "Super-tier", "the tiers above are unchanged");
+  for (const key of ["adventurer_longsword", "kingdom_spear", "wyrmsbane", "seven_flames_staff"]) assert.ok(motions.motionFor(key, arms.WEAPONS[key].kind, "combo", 0), `${key} moves as its kind does`);
+  const W = mkPlayer("wyrm-hunter"); const pw = rpg.profileOf(W); W.dimension.mobs = [];
+  let hand = "overlord:wyrmsbane";
+  W.getComponent = ((base) => (c) => (c === "minecraft:equippable" ? { getEquipment: (slot) => (slot === "Mainhand" && hand ? { typeId: hand } : undefined) } : base(c)))(W.getComponent);
+  W.applyKnockback = () => {}; W.startItemCooldown = () => {}; W.isSneaking = false;
+  const beast = (x, z, hp = 300, fam = ["monster"]) => { const m = mob("minecraft:zombie", hp, fam); Object.assign(m, { id: `w${Math.random()}`, location: { x, y: 64, z }, tags: new Set(), burning: 0, thrown: 0,
+    hasTag: (tt) => m.tags.has(tt), addEffect() {}, getEffect: () => undefined, setOnFire(n) { m.burning = n; }, applyKnockback() { m.thrown += 1; }, applyImpulse() {}, playAnimation() {} }); return m; };
+  pw.level = 49; const first = beast(0, 4); W.dimension.mobs = [first];
+  assert.equal(arms.useWeaponArt(W, hand), true); assert.ok(W.bar.includes("level 50"), W.bar); assert.equal(first.health.currentValue, 300);
+  // Dragonfall: a cleave down a 10-block line, half again as hard on dragons, beasts and demons, hurling them back
+  pw.level = 50; const wyrm = beast(0, 6, 300, ["monster", "dragon"]); W.dimension.mobs = [first, wyrm]; arms.useWeaponArt(W, hand);
+  assert.equal(first.health.currentValue, 300 - 22); assert.equal(wyrm.health.currentValue, 300 - 33); assert.ok(first.thrown >= 1 && wyrm.thrown >= 1);
+  // its blows: half again on great beasts, and every fourth calls down a thunderbolt
+  const drake = beast(0, 2, 400, ["monster", "beast"]); W.dimension.mobs = [drake];
+  for (let i = 0; i < 4; i++) arms.divineTrait(W, drake, 20, "wyrmsbane"); assert.equal(drake.health.currentValue, 400 - 4 * 10 - (8 + 8));
+  // the Staff of Seven Flames: +20% spell power, burning blows, and seven pillars of fire round the caster
+  hand = "overlord:razor_edge"; const plain = rpg.spellPower(W); hand = "overlord:seven_flames_staff";
+  assert.ok(Math.abs(rpg.spellPower(W) - plain - 0.2) < 1e-9, "+20% spell power");
+  const kindling = beast(0, 2); arms.divineTrait(W, kindling, 10, "seven_flames_staff"); assert.equal(kindling.burning, 4);
+  const ring = beast(4, 0, 300); W.dimension.mobs = [ring]; arms.useWeaponArt(W, hand); advance(4 * 7 + 2);
+  assert.equal(ring.health.currentValue, 300 - 7 * 9, "each of the seven pillars burns it"); assert.equal(ring.burning, 4);
+  // Garmr: a world boss of three phases for the strong, with the heart that forges the legendary arms
+  assert.equal(bosses.BOSSES.garmr.moves.length, 3); assert.ok(director.WORLD_BOSSES[1].includes("overlord:garmr") && director.WORLD_BOSSES[2].includes("overlord:garmr"));
+  hand = undefined; W.dimension.mobs = []; players.splice(players.indexOf(W), 1);
+}
+
 // ---- v10: one or more new things for everything ----
 {
   const arms = await import("./arms.js");

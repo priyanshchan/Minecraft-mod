@@ -2352,6 +2352,7 @@ BLOCK_TEXTURES = {
 
 EGG_COLORS = {
     "kharzul": ("#5f6e58", "#ff7a2a"),  # v11.4
+    "garmr": ("#16100e", "#ff6a1a"),  # v11.8
     "nyxara": ("#1e1830", "#7fd8ff"),
     "vorghast": ("#14101a", "#ff6a1a"),
     "brain_eater": ("#3a1a4a", "#ff4ad0"),
@@ -2541,6 +2542,7 @@ def all_item_icons():
         **{f"seraph_{p}": fn(SERAPH_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
         **{f"supreme_{p}": fn(SUPREME_PAL) for p, fn in (("helmet", helmet), ("chestplate", chestplate), ("leggings", leggings), ("boots", boots))},
         "yggdrasil_core": crystal("#7dffb0", "#e8fff0", "#ffffff", "#1f7a4a"),  # v11.4
+        "garmr_ember_heart": crystal("#ff6a1a", "#ffc46a", "#fff2c0", "#7a1a08"),  # v11.8
         "mark_of_ruin": herald_sigil("#6a3a22", "#1a1614", "#5f6e58", "#ff7a2a"),
         "mark_of_sorrow": herald_sigil("#b8bcc8", "#14101e", "#3a3450", "#7fd8ff"),
         "withered_seal": herald_sigil("#8a6a2a", "#0c0a10", "#5a1418", "#ff6a1a"),
