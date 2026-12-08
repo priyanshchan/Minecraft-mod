@@ -829,6 +829,33 @@ def venomclaw_gauntlets():
         # a bone boss at the root of each claw
         kn = w.box(xc - 1, -2.9, -3.25, 2, 2, 1, BN, inflate=-0.12)
         bone_plate(kn, 6)
+    # small barbs under each claw
+    for xc, _sp in CLAWS:
+        for (za, ya, zb, yb) in ((-4.6, -2.3, -4.35, -3.5), (-5.8, -3.3, -5.4, -4.4)):
+            segp(w, (xc * 1.25, ya, za), (xc * 1.25, yb, zb), 1,
+                 lambda name, u, x, y, P: ramp([(0, BN), (0.5, AC_L), (1, AC)], u) if name != "bottom" else AC,
+                 inflate=-0.2, extra=0.15, r0=0.3, r1=0.03)
+    # studs along the knuckle guard
+    for xc, _sp in CLAWS:
+        st = w.box(xc - 0.5, -1.2, -3.2, 1, 1, 1, BN, inflate=-0.12)
+        bone_plate(st, 8)
+    # side plates of scale on either side of the hand, rimmed in bone
+    for z in (-1, 1):
+        sp = w.box(-1.5, -2.8, 2.55 if z > 0 else -3.55, 3, 2, 1, SC, inflate=0.0)
+        scaled(sp, oy=0, trim=(BN_L, BN_D))
+    # venom feed-tubes running up the back of the forearm from the vials
+    for z in (-1.0, 1.0):
+        tube = w.box(-3.5, 0.8, z - 0.5, 1, 3, 1, AC, glow=True, inflate=-0.3)
+        tube.fill(AC)
+        tube.left.vline(1, AC_L)
+        tube.right.vline(1, AC_L)
+        j = w.box(-3.5, 3.6, z - 0.5, 1, 1, 1, BN, inflate=-0.05)
+        bone_plate(j, 9)
+    # small bone ridges along the back of the forearm
+    for y in (1.0, 2.4):
+        for z in (-1.9, 0.0, 1.9):
+            segp(w, (-2.7, y, z), (-3.5, y + 0.9, z * 1.15), 1,
+                 lambda name, u, x, yy, P: ramp([(0, BN_D), (1, BN_L)], u), inflate=-0.2, extra=0.1, r0=0.3, r1=0.04)
     # the venom, dripping from the tips
     for (x, y, z) in ((0.0, -5.9, -7.1), (-1.8, -5.5, -7.0), (1.9, -6.6, -6.9), (0.2, -7.4, -7.3)):
         d = w.box(x - 0.5, y - 0.5, z - 0.5, 1, 1, 1, AC, glow=True, inflate=-0.34)

@@ -708,12 +708,12 @@ def mace_icon():
            "A": "#e1cc9f", "a": "#a98658", "T": "#b08a5c", "t": "#5f3b1e", "r": "#3a2412"}
     head = [
         "...L...",
-        "...S...",
-        ".LSSSD.",
-        "LSLSSMD",
-        "LSSSMMD",
-        "LSSMMDD",
-        ".DMMDD.",
+        "..LSD..",
+        ".LSSSMD",
+        "LSkSkMD",
+        "LSkLkMD",
+        ".SkSkMD",
+        ".DMMMD.",
         "..ikki.",
     ]
     s = Sprite().stamp(head, pal, 7, 0)
@@ -728,27 +728,30 @@ def mace_icon():
 
 
 def knuckles_icon():
-    """A leather-wrapped hand seen from the back: an iron bar of four studs across the knuckles, small plates, a buckled strap."""
-    pal = {"L": "#e4eaf2", "S": "#aab3bf", "D": "#60616e", "d": "#3b3b46", "k": "#26262e",
-           "W": "#9c7648", "w": "#7d5a38", "v": "#4a3219", "P": "#b08a5c", "t": "#5f3b1e", "T": "#3a2412"}
-    rows = [
-        "................",
-        "..LS.LS.LS.LS...",
-        "..SD.SD.SD.SD...",
-        ".kDLDDLDDLDDLDk.",
-        "..WWwWWPWWwWWv..",
-        "..vDLDDDDDDLDw..",
-        "..vddddddddddw..",
-        "..WWwWPWWwWWWw..",
-        "..vDLDDDDDDLDw..",
-        "..vddddddddddw..",
-        "..WwWWPWWwWWWv..",
-        ".kttttttttttttk.",
-        ".kTtSLLStttttTk.",
-        ".kTtSddStttttTk.",
-        ".kttttttttttttk.",
-        "................",
+    """A wrapped fist seen from the front: four studs on an iron knuckle bar, four fingers of leather wrap, small iron
+    plates on the back of the hand and a narrower wrist strap with its buckle."""
+    pal = {"L": "#f1f5fa", "S": "#b4bec9", "D": "#60616e", "d": "#3b3b46", "k": "#26262e",
+           "W": "#a98152", "w": "#7d5a38", "v": "#3a2412", "P": "#c29a68", "t": "#5f3b1e", "T": "#3a2412", "B": "#e6c25a"}
+    spec = [
+        (3, "LS.LS.LS.LS"),
+        (3, "SD.SD.SD.SD"),
+        (2, "kDLDDLDDLDDk"),
+        (2, "vWWvWWvWWvWWv"),
+        (2, "vWPvWPvWPvWPv"),
+        (2, "vwwvwwvwwvwwv"),
+        (2, "vwwvwwvwwvwwv"),
+        (3, "vwwwPwwwwwv"),
+        (3, "vSLSSSSSLSv"),
+        (3, "vddddddddddv"[:11]),
+        (4, "kttPtttPk"),
+        (4, "kTtBBtttk"),
+        (4, "kTtBTtttk"),
+        (4, "kTtttttTk"),
     ]
+    rows = ["." * 16]
+    for x0, text in spec:
+        rows.append(("." * x0 + text).ljust(16, "."))
+    rows.append("." * 16)
     return sprite16(rows, pal)
 
 
