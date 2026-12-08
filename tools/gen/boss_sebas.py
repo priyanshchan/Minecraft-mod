@@ -336,7 +336,7 @@ def moustache(f):
     H = _cmp.Figure.HEAD
     z = -H / 2 - 0.62
     for sx in (-1, 1):  # two wings, swept out and up past the mouth, thinner towards the tips
-        for i, (x, y, w, rz, inf) in enumerate(((0.0, 24.85, 2, sx * -3, -0.2), (1.5, 25.0, 2, sx * -24, -0.3))):
+        for i, (x, y, w, rz, inf) in enumerate(((0.0, 25.1, 2, sx * 2, -0.2), (1.6, 24.95, 2, sx * 16, -0.3))):
             c = f.head.cube((sx * x - (0 if sx > 0 else w), y, z), (w, 1, 1), inflate=inf, rotation=(0, 0, rz),
                             pivot=(sx * x, y + 0.5, z))
             toon_hair(c, HAIR, "point", False, 11 + i, "#b8b8c2")
