@@ -158,6 +158,31 @@ export const BOSSES = {
       [{ name: "Maw of the Abyss", shape: "pull", power: 1.3, radius: 13 }, { name: "The Last Howl", shape: "slam", power: 2.1, radius: 11, delay: 50, hazard: 6, element: "fire" }],
     ],
   },
+  grakhul: { // v11.10: the side bosses of the wilds (sidebosses.js)
+    name: "Grakhul, the Bog Troll King", element: "acid", damage: 15, adds: [[id("war_troll"), 1]],
+    moves: [
+      [{ name: "Bog-Club Smash", shape: "slam", power: 1.1, radius: 5 }, { name: "Mire Hurl", shape: "barrage", power: 1.0, radius: 3, count: 4, hazard: 5, element: "acid" }],
+      [{ name: "Swamp Grasp", shape: "pull", power: 1.1, radius: 11 }, { name: "Rotting Charge", shape: "line", power: 1.2, length: 12 }],
+      [{ name: "Troll King's Fury", shape: "slam", power: 1.8, radius: 8, delay: 45, element: "acid" },
+        { name: "Call of the Bog", shape: "summon", power: 1, radius: 6, type: id("war_troll"), count: 2 }],
+    ],
+  },
+  ixtapha: {
+    name: "Ixtapha, the Dune Scorpion Queen", element: "acid", damage: 14,
+    moves: [
+      [{ name: "Stinger Lash", shape: "line", power: 1.3, length: 10, element: "acid" }, { name: "Pincer Sweep", shape: "slam", power: 1.0, radius: 5 }],
+      [{ name: "Burrowing Ambush", shape: "blink", power: 1.4, radius: 4 }, { name: "Venom Spray", shape: "barrage", power: 1.0, radius: 3, count: 5, hazard: 6, element: "acid" }],
+      [{ name: "Quicksand Maw", shape: "pull", power: 1.2, radius: 12 }, { name: "The Queen's Last Sting", shape: "ring", power: 1.7, inner: 2, radius: 9, hazard: 6, element: "acid" }],
+    ],
+  },
+  frostmane: {
+    name: "Frostmane, the Yeti Chieftain", element: "ice", damage: 16,
+    moves: [
+      [{ name: "Avalanche Slam", shape: "slam", power: 1.1, radius: 6, element: "ice" }, { name: "Hurled Ice Boulder", shape: "barrage", power: 1.1, radius: 3, count: 3, element: "ice" }],
+      [{ name: "Glacial Roar", shape: "ring", power: 1.2, inner: 2, radius: 9, hazard: 5, element: "ice" }, { name: "Mountain Charge", shape: "line", power: 1.3, length: 14 }],
+      [{ name: "Blizzard", shape: "barrage", power: 1.0, radius: 3, count: 7, hazard: 6, element: "ice" }, { name: "Chieftain's Wrath", shape: "slam", power: 1.9, radius: 9, delay: 45, element: "ice" }],
+    ],
+  },
   vorghast: { // v11.4: the Demon God of the Withered Crown (heralds.js)
     name: "Vor'ghast, the Demon God", element: "fire", damage: 22, adds: [[id("shadow_demon"), 2]],
     moves: [

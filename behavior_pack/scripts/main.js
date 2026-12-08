@@ -45,6 +45,7 @@ import "./familiars.js";
 import "./divine.js";
 import "./soulbound.js";
 import "./heralds.js"; // v11.4: the Demon God of the Withered Crown and his heralds
+import "./sidebosses.js"; // v11.10: the side bosses of the wilds
 
 const NS = "overlord";
 const id = (/** @type {string} */ name) => `${NS}:${name}`;

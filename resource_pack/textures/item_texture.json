@@ -38,6 +38,9 @@
     "overlord_basilisk_eye": {
       "textures": "textures/items/overlord/basilisk_eye"
     },
+    "overlord_beast_caller_horn": {
+      "textures": "textures/items/overlord/beast_caller_horn"
+    },
     "overlord_beast_hide": {
       "textures": "textures/items/overlord/beast_hide"
     },
@@ -206,8 +209,17 @@
     "overlord_dragonscale_leggings": {
       "textures": "textures/items/overlord/dragonscale_leggings"
     },
+    "overlord_drover_whip": {
+      "textures": "textures/items/overlord/drover_whip"
+    },
     "overlord_dryad_blossom": {
       "textures": "textures/items/overlord/dryad_blossom"
+    },
+    "overlord_dune_queen_lash": {
+      "textures": "textures/items/overlord/dune_queen_lash"
+    },
+    "overlord_dune_queen_stinger": {
+      "textures": "textures/items/overlord/dune_queen_stinger"
     },
     "overlord_ebon_crescent": {
       "textures": "textures/items/overlord/ebon_crescent"
@@ -329,6 +341,9 @@
     "overlord_egg_frost_giant": {
       "textures": "textures/items/overlord/egg_frost_giant"
     },
+    "overlord_egg_frostmane": {
+      "textures": "textures/items/overlord/egg_frostmane"
+    },
     "overlord_egg_gargantua": {
       "textures": "textures/items/overlord/egg_gargantua"
     },
@@ -350,6 +365,9 @@
     "overlord_egg_goblin": {
       "textures": "textures/items/overlord/egg_goblin"
     },
+    "overlord_egg_grakhul": {
+      "textures": "textures/items/overlord/egg_grakhul"
+    },
     "overlord_egg_guard": {
       "textures": "textures/items/overlord/egg_guard"
     },
@@ -361,6 +379,9 @@
     },
     "overlord_egg_imperial_knight": {
       "textures": "textures/items/overlord/egg_imperial_knight"
+    },
+    "overlord_egg_ixtapha": {
+      "textures": "textures/items/overlord/egg_ixtapha"
     },
     "overlord_egg_jaldabaoth": {
       "textures": "textures/items/overlord/egg_jaldabaoth"
@@ -554,6 +575,9 @@
     "overlord_frostfang": {
       "textures": "textures/items/overlord/frostfang"
     },
+    "overlord_frostmane_pelt": {
+      "textures": "textures/items/overlord/frostmane_pelt"
+    },
     "overlord_garmr_ember_heart": {
       "textures": "textures/items/overlord/garmr_ember_heart"
     },
@@ -697,6 +721,9 @@
     },
     "overlord_mercenary_greatsword": {
       "textures": "textures/items/overlord/mercenary_greatsword"
+    },
+    "overlord_militia_falchion": {
+      "textures": "textures/items/overlord/militia_falchion"
     },
     "overlord_nazarick_barding": {
       "textures": "textures/items/overlord/nazarick_barding"
@@ -1022,6 +1049,9 @@
     "overlord_troll_elixir": {
       "textures": "textures/items/overlord/troll_elixir"
     },
+    "overlord_troll_king_heart": {
+      "textures": "textures/items/overlord/troll_king_heart"
+    },
     "overlord_tsukuyomi_blade": {
       "textures": "textures/items/overlord/tsukuyomi_blade"
     },
@@ -1051,6 +1081,9 @@
     },
     "overlord_warrior_captains_sigil": {
       "textures": "textures/items/overlord/warrior_captains_sigil"
+    },
+    "overlord_wildheart_falchion": {
+      "textures": "textures/items/overlord/wildheart_falchion"
     },
     "overlord_wise_kings_acorn": {
       "textures": "textures/items/overlord/wise_kings_acorn"
