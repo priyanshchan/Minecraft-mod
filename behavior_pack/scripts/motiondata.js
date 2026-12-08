@@ -35,27 +35,42 @@ export const MOTION_TIMES = {
   "hv_awaken": [1.05, 0.64],
   "hv_draw": [0.74, 0.38],
   "hv_earthbreaker": [0.88, 0.52],
-  "hv_overhead_slam": [0.62, 0.3],
+  "hv_overhead_slam": [0.62, 0.28],
   "hv_parry": [0.46, 0.07],
   "hv_quake": [1.2, 0.68],
-  "hv_rising_heave": [0.58, 0.27],
+  "hv_rising_heave": [0.58, 0.25],
   "pl_awaken": [1.0, 0.6],
-  "pl_draw": [0.7, 0.5],
+  "pl_draw": [0.72, 0.46],
   "pl_low_sweep": [0.52, 0.22],
   "pl_parry": [0.45, 0.06],
   "pl_piercing_thrust": [0.78, 0.38],
   "pl_thrust": [0.48, 0.19],
   "pl_twirl": [1.2, 0.86],
+  "sig_dragon_awaken": [1.0, 0.5],
   "sig_dragon_roar": [1.3, 0.36],
   "sig_echidna_brood": [1.4, 0.9],
+  "sig_genesis": [2.1, 1.04],
+  "sig_genesis_awaken": [1.3, 0.7],
+  "sig_genesis_finisher": [0.86, 0.42],
+  "sig_gungnir_awaken": [1.3, 0.72],
+  "sig_gungnir_finisher": [0.76, 0.34],
+  "sig_gungnir_throw": [2.2, 0.94],
   "sig_longinus_erasure": [1.2, 0.42],
   "sig_nidhogg_world_eater": [1.2, 0.46],
   "sig_polaris_seven_stars": [1.5, 0.86],
+  "sig_ragnarok_awaken": [1.3, 0.72],
+  "sig_ragnarok_end_of_days": [2.1, 1.06],
+  "sig_ragnarok_finisher": [0.9, 0.46],
   "sig_raiju_pounce": [0.9, 0.38],
   "sig_seraphim_judgement": [1.5, 0.98],
+  "sig_thanatos_awaken": [1.0, 0.55],
   "sig_thanatos_harvest": [1.2, 0.52],
+  "sig_tsukuyomi_awaken": [1.0, 0.55],
   "sig_tsukuyomi_void_moon": [1.0, 0.5],
   "sig_world_breaker_severance": [1.2, 0.5],
+  "sig_worldtree_awaken": [1.3, 0.72],
+  "sig_worldtree_finisher": [0.8, 0.42],
+  "sig_worldtree_roots": [2.2, 1.02],
   "st_arcane_burst": [0.74, 0.38],
   "st_awaken": [1.0, 0.55],
   "st_cast": [1.1, 0.66],
@@ -169,10 +184,21 @@ export const KIND_MOVES = {
 /** @type {Record<string, Record<string, string | string[]>>} */
 export const WEAPON_MOVES = {
   "dragon_emperor_gauntlets": {
-    "art": "sig_dragon_roar"
+    "art": "sig_dragon_roar",
+    "awaken": "sig_dragon_awaken"
   },
   "echidna_lash": {
     "art": "sig_echidna_brood"
+  },
+  "genesis_hammer": {
+    "art": "sig_genesis",
+    "awaken": "sig_genesis_awaken",
+    "finisher": "sig_genesis_finisher"
+  },
+  "gungnir": {
+    "art": "sig_gungnir_throw",
+    "awaken": "sig_gungnir_awaken",
+    "finisher": "sig_gungnir_finisher"
   },
   "longinus_reforged": {
     "art": "sig_longinus_erasure"
@@ -183,6 +209,11 @@ export const WEAPON_MOVES = {
   "polaris_staff": {
     "art": "sig_polaris_seven_stars"
   },
+  "ragnarok_blade": {
+    "art": "sig_ragnarok_end_of_days",
+    "awaken": "sig_ragnarok_awaken",
+    "finisher": "sig_ragnarok_finisher"
+  },
   "raiju_fang": {
     "art": "sig_raiju_pounce"
   },
@@ -190,12 +221,19 @@ export const WEAPON_MOVES = {
     "art": "sig_seraphim_judgement"
   },
   "thanatos_scythe": {
-    "art": "sig_thanatos_harvest"
+    "art": "sig_thanatos_harvest",
+    "awaken": "sig_thanatos_awaken"
   },
   "tsukuyomi_blade": {
-    "art": "sig_tsukuyomi_void_moon"
+    "art": "sig_tsukuyomi_void_moon",
+    "awaken": "sig_tsukuyomi_awaken"
   },
   "world_breaker": {
     "art": "sig_world_breaker_severance"
+  },
+  "world_tree_staff": {
+    "art": "sig_worldtree_roots",
+    "awaken": "sig_worldtree_awaken",
+    "finisher": "sig_worldtree_finisher"
   }
 };

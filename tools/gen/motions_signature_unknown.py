@@ -54,7 +54,7 @@ def motion(*a, **k):
 
 # finisher, Cleaving Arc: the blade carried round to the right, then a whole-body spin with the arms flung out,
 # the blade level through every foe around, ending low and braced
-(motion("sig_ragnarok_finisher", 0.92, impact=0.46, fp=0.35, note="Cleaving Arc: a whole-body spin, blade level")
+(motion("sig_ragnarok_finisher", 0.9, impact=0.46, fp=0.35, note="Cleaving Arc: a whole-body spin, blade level")
  .key(0.16, root_pos=(0, -1.6, 0), root=(0, 40, 0), rightArm=(-80, 76, 30), rightItem=(112, 0, -20),
       leftArm=(-60, 50, 0), body=(10, 40, 0), head=(0, -30, 0), rightLeg=(-14, 0, 0), leftLeg=(14, 0, 0))
  .key(0.30, root_pos=(0, -1.4, 0), root=(0, -90, 0), rightArm=(-90, 60, 20), rightItem=(122, 0, 0),
@@ -65,7 +65,7 @@ def motion(*a, **k):
       leftArm=(-24, 0, -40), body=(10, -30, 0), head=(0, 14, 0), rightLeg=(-22, 0, 0), leftLeg=(20, 0, 0))
  .key(0.74, root_pos=(0, -1.8, -1), root=(0, -360, 0), rightArm=(-78, -56, -4), rightItem=(118, 0, 12),
       leftArm=(-20, 0, -36), body=(10, -34, 0), head=(0, 16, 0), rightLeg=(-20, 0, 0), leftLeg=(18, 0, 0))
- .key(0.92, root=(0, -360, 0)))
+ .key(0.9, root=(0, -360, 0)))
 
 # awakening: the blade planted point-down before the wielder, both hands on the pommel and the head bowed; then
 # wrenched up out of the ground and thrust to the sky in both hands, rising onto the toes
@@ -91,21 +91,21 @@ for i, (t, twist) in enumerate(((0.16, 0), (0.28, 180), (0.40, 360), (0.52, 540)
                body=(-6, 10 - 8 * i, 0), head=(-18, 0, 0), root_pos=(0, 0.3 * i, 0))
 (_ROOTS
  # caught in both hands, raised high and upright, point down, the caster on tiptoe
- .key(0.74, root_pos=(0, 1.6, 0.5), rightArm=(-172, -14, 0), rightItem=(-40, 720, 0), leftArm=(-176, 26, 0),
+ .key(0.74, root_pos=(0, 1.6, 0.5), rightArm=(-172, -14, 0), rightItem=(144, 720, 0), leftArm=(-176, 26, 0),
       body=(-14, 0, 0), head=(-24, 0, 0), rightLeg=(4, 0, 0), leftLeg=(-4, 0, 0))
- .key(0.86, root_pos=(0, 1.8, 0.6), rightArm=(-178, -14, 0), rightItem=(-46, 720, 0), leftArm=(-182, 26, 0),
+ .key(0.86, root_pos=(0, 1.8, 0.6), rightArm=(-178, -14, 0), rightItem=(152, 720, 0), leftArm=(-182, 26, 0),
       body=(-16, 0, 0), head=(-26, 0, 0), rightLeg=(4, 0, 0), leftLeg=(-4, 0, 0))
  # driven down into the earth before the feet
- .key(0.96, root_pos=(0, -1.6, -1.0), rightArm=(-80, -18, 0), rightItem=(-44, 720, 0), leftArm=(-86, 30, 0),
+ .key(0.96, root_pos=(0, -1.6, -1.0), rightArm=(-80, -18, 0), rightItem=(18, 720, 0), leftArm=(-86, 30, 0),
       body=(20, 0, 0), head=(-8, 0, 0), rightLeg=(-24, 0, 0), leftLeg=(18, 0, 0))
- .key(1.02, root_pos=(0, -3.8, -1.6), rightArm=(-50, -18, 0), rightItem=(-40, 720, 0), leftArm=(-56, 32, 0),
+ .key(1.02, root_pos=(0, -3.8, -1.6), rightArm=(-50, -18, 0), rightItem=(-30, 720, 0), leftArm=(-56, 32, 0),
       body=(36, 0, 0), head=(-14, 0, 0), rightLeg=(-40, 0, 0), leftLeg=(30, 0, 0))
- .key(1.30, root_pos=(0, -4.0, -1.6), rightArm=(-46, -18, 0), rightItem=(-40, 720, 0), leftArm=(-52, 32, 0),
+ .key(1.30, root_pos=(0, -4.0, -1.6), rightArm=(-46, -18, 0), rightItem=(-34, 720, 0), leftArm=(-52, 32, 0),
       body=(38, 0, 0), head=(-12, 0, 0), rightLeg=(-42, 0, 0), leftLeg=(32, 0, 0))
- # the caster rises tall as the roots burst out, one hand on the staff, the other arm opened to the sky
- .key(1.56, root_pos=(0, 1.2, 0), rightArm=(-120, -6, 8), rightItem=(-50, 720, 0), leftArm=(-150, -10, -40),
+ # the caster rises tall as the roots burst out, the staff lifted high, the other arm opened to the sky
+ .key(1.56, root_pos=(0, 1.2, 0), rightArm=(-150, -6, 20), rightItem=(124, 720, 0), leftArm=(-30, 0, -125),
       body=(-16, 0, 0), head=(-30, 0, 0), rightLeg=(4, 0, 0), leftLeg=(-4, 0, 0))
- .key(1.86, root_pos=(0, 1.6, 0), rightArm=(-126, -6, 10), rightItem=(-52, 720, 0), leftArm=(-160, -10, -46),
+ .key(1.86, root_pos=(0, 1.6, 0), rightArm=(-160, -6, 24), rightItem=(138, 720, 0), leftArm=(-34, 0, -135),
       body=(-20, 0, 0), head=(-34, 0, 0), rightLeg=(4, 0, 0), leftLeg=(-4, 0, 0))
  .key(2.2, rightItem=(0, 720, 0)))
 
@@ -127,14 +127,14 @@ _BURST = motion("sig_worldtree_finisher", 0.8, impact=0.42, fp=0.4,
 
 # awakening: the staff held upright before the face in both hands, head bowed in prayer; then lifted high in the
 # right hand as the caster rises, the left arm opened wide, face to the sky
-(motion("sig_worldtree_awaken", 1.3, impact=0.72, fp=0.45, note="awakening: a prayer, then lifted high, arms open")
+(motion("sig_worldtree_awaken", 1.3, impact=0.72, fp=0.32, note="awakening: a prayer, then lifted high, arms open")
  .key(0.20, root_pos=(0, -1.4, 0), rightArm=(-70, -18, 0), rightItem=(-24, 0, 0), leftArm=(-74, 34, 0),
       body=(10, 0, 0), head=(24, 0, 0))
  .hold(0.30, 0.50, root_pos=(0, -1.8, 0), rightArm=(-72, -20, 0), rightItem=(-26, 0, 0), leftArm=(-76, 36, 0),
        body=(12, 0, 0), head=(30, 0, 0))
- .key(0.72, root_pos=(0, 1.6, 0), rightArm=(-174, 0, 8), rightItem=(-40, 0, 0), leftArm=(-140, 0, -60),
+ .key(0.72, root_pos=(0, 1.6, 0), rightArm=(-174, 0, 8), rightItem=(140, 0, 0), leftArm=(-140, 0, -60),
       body=(-14, 0, 0), head=(-34, 0, 0))
- .key(1.04, root_pos=(0, 1.8, 0), rightArm=(-176, 0, 8), rightItem=(-42, 0, 0), leftArm=(-146, 0, -64),
+ .key(1.04, root_pos=(0, 1.8, 0), rightArm=(-176, 0, 8), rightItem=(142, 0, 0), leftArm=(-146, 0, -64),
       body=(-16, 0, 0), head=(-36, 0, 0)))
 
 # ============================================================================ Genesis Hammer (heavy)
@@ -145,7 +145,7 @@ _GEN = motion("sig_genesis", 2.1, impact=1.04, fp=0.32,
               note="Genesis: a leap, the hammer overhead, a world-shaking slam, crouched on landing")
 (_GEN
  # the crouch, the hammer dragged low behind
- .key(0.30, root_pos=(0, -3.4, 1.0), rightArm=(36, 10, 6), rightItem=(30, 0, 0), leftArm=(30, 36, 0),
+ .key(0.30, root_pos=(0, -3.4, 1.0), rightArm=(36, 10, 6), rightItem=(118, 0, 0), leftArm=(30, 36, 0),
       body=(30, 10, 0), head=(-24, 0, 0), rightLeg=(-30, 0, 0), leftLeg=(-30, 0, 0))
  # the leap, the hammer swung up over the head
  .key(0.56, root_pos=(0, 7.0, -1.0), rightArm=(-150, -10, 4), rightItem=(40, 0, 0), leftArm=(-156, 26, 4),
@@ -156,14 +156,14 @@ _GEN = motion("sig_genesis", 2.1, impact=1.04, fp=0.32,
  .key(0.84, root_pos=(0, 8.6, -2.0), rightArm=(-194, -10, 4), rightItem=(26, 0, 0), leftArm=(-200, 24, 4),
       body=(-26, 0, 0), head=(-26, 0, 0), rightLeg=(-58, 0, 0), leftLeg=(-12, 0, 0))
  # the fall and the slam
- .key(0.96, root_pos=(0, 3.0, -3.0), rightArm=(-120, -14, 0), rightItem=(70, 0, 0), leftArm=(-126, 30, 0),
+ .key(0.96, root_pos=(0, 3.0, -3.0), rightArm=(-120, -14, 0), rightItem=(60, 0, 0), leftArm=(-126, 30, 0),
       body=(10, 0, 0), head=(-10, 0, 0), rightLeg=(-50, 0, 0), leftLeg=(10, 0, 0))
- .key(1.04, root_pos=(0, -4.6, -3.4), rightArm=(-44, -16, 0), rightItem=(120, 0, 0), leftArm=(-50, 34, 0),
+ .key(1.04, root_pos=(0, -4.6, -3.4), rightArm=(-44, -16, 0), rightItem=(96, 0, 0), leftArm=(-50, 34, 0),
       body=(44, 0, 0), head=(-30, 0, 0), rightLeg=(-60, 0, 0), leftLeg=(40, 0, 0)))
 # crouched over the haft as the ground shudders
 for i, t in enumerate((1.10, 1.16, 1.22, 1.28, 1.36, 1.46)):
     j = (0.7, -0.6, 0.5, -0.4, 0.2, 0.0)[i]
-    _GEN.key(t, root_pos=(j, -4.8 + 0.1 * i, -3.4), rightArm=(-40, -16, 0), rightItem=(124, 0, 0),
+    _GEN.key(t, root_pos=(j, -4.8 + 0.1 * i, -3.4), rightArm=(-40, -16, 0), rightItem=(98, 0, 0),
              leftArm=(-46, 34, 0), body=(46, 0, j * 4), head=(-32, 0, 0), rightLeg=(-60, 0, 0), leftLeg=(40, 0, 0))
 # rising, the hammer heaved up onto the right shoulder
 _GEN.key(1.76, root_pos=(0, -1.0, -1.2), rightArm=(-130, 10, 6), rightItem=(0, 0, 0), leftArm=(-70, 30, 0),
