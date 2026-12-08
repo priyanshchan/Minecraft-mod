@@ -14,6 +14,7 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { healPlayer, notify, profileOf, registerMenu, restoreMana } from "./rpg.js";
 import * as fx from "./vfx.js";
 import * as motions from "./motions.js"; // v11.5: every moment of a fight has its motion
+import * as impacts from "./impacts.js"; // v11.7: every blow lands on the foe with an impact, and it recoils
 
 const NS = "overlord";
 const id = (/** @type {string} */ name) => `${NS}:${name}`;
@@ -554,7 +555,17 @@ export function onBlow(player, victim, damage) {
   if (drink > 0) heal(player, damage * drink);
 
   const key = heldWeapon(player);
-  if (!key) return;
+  if (!key) {
+    // a vanilla weapon or a bare fist still lands with an impact of its own
+    let item;
+    try {
+      item = player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand)?.typeId;
+    } catch {
+      // nothing in hand
+    }
+    impacts.impact(player, victim, impacts.kindOfItem(item), "none");
+    return;
+  }
   const weapon = WEAPONS[key];
   const d = player.dimension;
   if (key === "demonbane_halberd" && isDemon(victim)) strike(player, victim, damage / 3);
@@ -566,7 +577,6 @@ export function onBlow(player, victim, damage) {
     }
   }
   if (DIVINE[key] !== undefined && worthy(player, key)) divineTrait(player, victim, damage, key);
-  fx.slash(d, above(victim), weapon.element, 1);
   techniques(player, victim, damage, weapon.element);
 
   // An awakened weapon hits harder and bursts in its element around the target.
@@ -581,6 +591,8 @@ export function onBlow(player, victim, damage) {
   const last = chains.get(player.id);
   const count = last && now - last.tick <= CHAIN_TICKS ? last.count + 1 : 1;
   chains.set(player.id, { count: count >= 3 ? 0 : count, tick: now });
+  // the blow lands: its kind's impact on the foe, harder for a finisher or an awakened weapon, and the foe recoils
+  impacts.impact(player, victim, weapon.kind, weapon.element, { step: count - 1, power: (count >= 3 ? 1.45 : 1) * (isAwake(player) ? 1.2 : 1) });
   if (count >= 3) {
     const motion = motions.cue(player, key, weapon.kind, "finisher");
     const wait = motion && motions.timing.sync ? motions.impactTicks(motion) : 0;

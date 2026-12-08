@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 NS = "overlord"
-VERSION = [11, 6, 0]
+VERSION = [11, 7, 0]
 MIN_ENGINE = [1, 21, 90]
 UUID_BP = "e6440d11-49cb-4a78-994b-2621743284c3"
 UUID_BP_DATA = "92b407c1-2afe-47be-96e5-2ca63d6e95e3"
@@ -3866,6 +3866,40 @@ def party_life_animations(pose, Z):
             head=[(0, Z), (0.08, (-20, 0, 0)), (0.4, Z)],
             rightArm=[(0, Z), (0.08, (20, 0, 25)), (0.4, Z)],
             leftArm=[(0, Z), (0.08, (20, 0, -25)), (0.4, Z)]),
+        # ---- v11.7: how a foe recoils from a blow (impacts.js); only the bones every humanoid shares
+        # struck from the right: the chest twists away to the left, the head snaps after it
+        "animation.overlord.hit_twist_l": pose(
+            0.34,
+            body=[(0, Z), (0.06, (-6, -16, 0)), (0.16, (-3, -8, 0)), (0.34, Z)],
+            head=[(0, Z), (0.06, (-10, -18, 0)), (0.18, (-4, -8, 0)), (0.34, Z)],
+            rightArm=[(0, Z), (0.06, (12, 0, 18)), (0.34, Z)],
+            leftArm=[(0, Z), (0.06, (10, 0, -10)), (0.34, Z)]),
+        # struck from the left: the same, mirrored
+        "animation.overlord.hit_twist_r": pose(
+            0.34,
+            body=[(0, Z), (0.06, (-6, 16, 0)), (0.16, (-3, 8, 0)), (0.34, Z)],
+            head=[(0, Z), (0.06, (-10, 18, 0)), (0.18, (-4, 8, 0)), (0.34, Z)],
+            rightArm=[(0, Z), (0.06, (10, 0, 10)), (0.34, Z)],
+            leftArm=[(0, Z), (0.06, (12, 0, -18)), (0.34, Z)]),
+        # a straight blow (a thrust, a punch, a staff): rocked back
+        "animation.overlord.hit_light": pose(
+            0.3,
+            body=[(0, Z), (0.05, (-10, 0, 0)), (0.3, Z)],
+            head=[(0, Z), (0.05, (-16, 0, 0)), (0.3, Z)],
+            rightArm=[(0, Z), (0.05, (14, 0, 16)), (0.3, Z)],
+            leftArm=[(0, Z), (0.05, (14, 0, -16)), (0.3, Z)]),
+        # a crushing blow or a finisher: reeling, arms thrown out, a beat before it gathers itself
+        "animation.overlord.hit_heavy": pose(
+            0.55,
+            body=[(0, Z), (0.07, (-22, 4, 0)), (0.22, (-16, 2, 0)), (0.55, Z)],
+            head=[(0, Z), (0.07, (-28, 6, 0)), (0.24, (-18, 2, 0)), (0.55, Z)],
+            rightArm=[(0, Z), (0.07, (34, 0, 40)), (0.26, (20, 0, 26)), (0.55, Z)],
+            leftArm=[(0, Z), (0.07, (34, 0, -40)), (0.26, (20, 0, -26)), (0.55, Z)]),
+        # a boss barely gives: a brace against the blow
+        "animation.overlord.hit_brace": pose(
+            0.24,
+            body=[(0, Z), (0.05, (-4, 0, 0)), (0.24, Z)],
+            head=[(0, Z), (0.05, (-6, 0, 0)), (0.24, Z)]),
         "animation.overlord.party_think": pose(
             1.6,
             rightArm=[(0, Z), (0.25, (-112, 40, 0)), (1.3, (-112, 40, 0)), (1.6, Z)],
