@@ -6,11 +6,11 @@
         "identifier": "geometry.overlord.shalltear",
         "texture_width": 128,
         "texture_height": 128,
-        "visible_bounds_width": 4.0,
+        "visible_bounds_width": 4.72,
         "visible_bounds_height": 4.2,
         "visible_bounds_offset": [
           0,
-          1.5,
+          2.1,
           0
         ]
       },
