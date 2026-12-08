@@ -20,7 +20,7 @@ import random
 
 from modelkit import shade, mix
 from weapons3d import Weapon
-from icons import Sprite
+from icons import Sprite, sprite16
 
 # ------------------------------------------------------------------ palette
 STEEL, STEEL_L, STEEL_M, STEEL_D, STEEL_DD = "#aab3bf", "#e6ecf4", "#c6ced9", "#7d8794", "#59626f"
@@ -678,18 +678,78 @@ def brawler_knuckles():
 
 # ------------------------------------------------------------------ icons
 def knife_icon():
-    s = Sprite()
-    return s.outline(0.35).img
+    """A broad hunting knife: a clip-point steel blade with a bright edge, a brass bolster, an antler grip and a thong."""
+    pal = {"L": "#f1f5fa", "S": "#b4bec9", "D": "#6a7482", "d": "#4a525f", "B": "#e6c25a", "b": "#ae8230",
+           "A": "#ece3cc", "a": "#a8977a", "k": "#6f5f45", "R": "#7b5a34", "r": "#4f3820"}
+    rows = [
+        "................",
+        "..............L.",
+        ".............LS.",
+        "............LSS.",
+        "...........LSSD.",
+        ".........LSSSD..",
+        "........LSSSD...",
+        ".......LSSSD....",
+        "......LSSSD.....",
+        "......LSSD......",
+        ".....BBBBb......",
+        "....BbbbB.......",
+        "...AAAa.........",
+        "..AbAak.........",
+        ".AAAak..........",
+        "RAkk............",
+    ]
+    return sprite16(rows, pal)
 
 
 def mace_icon():
-    s = Sprite()
+    """An ash-hafted flanged mace: a steel head of flanges round a core with a point on top, an iron collar, a leather grip."""
+    pal = {"L": "#f1f5fa", "S": "#b4bec9", "M": "#8791a0", "D": "#5b6472", "i": "#60616e", "k": "#26262e",
+           "A": "#e1cc9f", "a": "#a98658", "T": "#b08a5c", "t": "#5f3b1e", "r": "#3a2412"}
+    head = [
+        "...L...",
+        "...S...",
+        ".LSSSD.",
+        "LSLSSMD",
+        "LSSSMMD",
+        "LSSMMDD",
+        ".DMMDD.",
+        "..ikki.",
+    ]
+    s = Sprite().stamp(head, pal, 7, 0)
+    for i in range(2, 10):  # the haft, up and to the right: ash, with a leather-wrapped grip
+        grip = 3 <= i <= 6
+        s.px(i, 17 - i, pal["T"] if grip else pal["A"]).px(i + 1, 17 - i, pal["t"] if grip else pal["a"])
+    for i in (4, 6):
+        s.px(i, 17 - i, pal["r"])
+    s.px(0, 15, "#80818e").px(1, 15, "#3b3b46").px(1, 14, "#60616e")  # the iron knob
+    s.px(9, 8, pal["i"]).px(10, 8, pal["k"])  # the collar's foot
     return s.outline(0.35).img
 
 
 def knuckles_icon():
-    s = Sprite()
-    return s.outline(0.35).img
+    """A leather-wrapped hand seen from the back: an iron bar of four studs across the knuckles, small plates, a buckled strap."""
+    pal = {"L": "#e4eaf2", "S": "#aab3bf", "D": "#60616e", "d": "#3b3b46", "k": "#26262e",
+           "W": "#9c7648", "w": "#7d5a38", "v": "#4a3219", "P": "#b08a5c", "t": "#5f3b1e", "T": "#3a2412"}
+    rows = [
+        "................",
+        "..LS.LS.LS.LS...",
+        "..SD.SD.SD.SD...",
+        ".kDLDDLDDLDDLDk.",
+        "..WWwWWPWWwWWv..",
+        "..vDLDDDDDDLDw..",
+        "..vddddddddddw..",
+        "..WWwWPWWwWWWw..",
+        "..vDLDDDDDDLDw..",
+        "..vddddddddddw..",
+        "..WwWWPWWwWWWv..",
+        ".kttttttttttttk.",
+        ".kTtSLLStttttTk.",
+        ".kTtSddStttttTk.",
+        ".kttttttttttttk.",
+        "................",
+    ]
+    return sprite16(rows, pal)
 
 
 WEAPONS = {"hunters_knife": hunters_knife, "footman_mace": footmans_mace, "brawler_knuckles": brawler_knuckles}

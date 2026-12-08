@@ -224,7 +224,6 @@ def dawnhammer():
     for i, f in enumerate(shaft.sides):
         for ty in range(f.h):
             for tx in range(f.w):
-                col = mix(IVORY, IVORY_D, 0.15 + 0.35 * (tx % 2 == 1 if f.w > 4 else 0)) if False else None
                 base = mix("#f7f1e0", IVORY_D, 0.1 + 0.25 * ((tx + (i % 2)) % 4 == 3))
                 f.px(tx, ty, noisy(rnd, base, 4))
                 # the gold thread: a diagonal that wraps round the four sides
@@ -599,7 +598,7 @@ def ebon_crescent():
     for i, f in enumerate(shaft.sides):
         for ty in range(f.h):
             for tx in range(f.w):
-                col = mix(IRON_L, IRON, 0.3 + 0.35 * (tx % 3 == 0)) if False else mix(IRON, IRON_D, 0.25 + 0.5 * (tx % 4 == 3))
+                col = mix(IRON, IRON_D, 0.25 + 0.5 * (tx % 4 == 3))
                 if (ty + tx * 3 + i * 5) % 13 == 0:
                     col = mix(col, IRON_L, 0.55)
                 f.px(tx, ty, noisy(rnd, col, 5))
@@ -755,50 +754,72 @@ WEAPONS = {"dawnhammer": dawnhammer, "ebon_crescent": ebon_crescent}
 
 # ------------------------------------------------------------------ icons
 def dawnhammer_icon():
+    """A white-and-gold haft rising to a block head whose striking face shows a gold sunburst with a glowing heart,
+    little stone wings under it, a short spike at the back."""
     s = Sprite()
-    s.shaft(1, 14, 9, "#f2e9d2", "#c9bd9e")
-    for i in (1, 4, 6):  # gold bands
-        s.px(1 + i, 14 - i, GOLD_L).px(2 + i, 14 - i, GOLD_D)
-    s.px(0, 15, GOLD_L).px(1, 15, GOLD_D).px(0, 14, GOLD)
+    s.shaft(0, 15, 9, "#f6efdc", "#c9bd9e")
+    for i in (1, 4):  # gold bands
+        s.px(0 + i, 15 - i, GOLD_L).px(1 + i, 15 - i, GOLD_D)
+    s.px(0, 15, GOLD_L).px(1, 15, GOLD_D).px(0, 14, GOLD)  # the pommel
+    s.stamp([  # the head: a gold plate, the sun on it
+        ".GGGGGG.",
+        "GwwYYwwg",
+        "GwsYYswg",
+        "GYYWWYYg",
+        "GYYWWYYg",
+        "GwsYYswg",
+        "GwwYYwwg",
+        ".GggggG.",
+    ], {"G": GOLD, "g": GOLD_D, "w": GOLD_L, "Y": "#ffe27a", "s": "#c48a1c", "W": SUN_W}, 7, 0)
+    s.stamp([  # the wings under the head, either side of the haft
+        "SS.",
+        ".wS",
+    ], {"S": "#fffdf4", "w": "#cfc4a8"}, 5, 8)
     s.stamp([
-        "..G.......",
-        ".GgGGGGGG.",
-        "GGwYWYwGGg",
-        "GwYWWWYwGg",
-        "GwWWWWWwGg",
-        "GwYWWWYwGg",
-        "GGwYWYwGGg",
-        ".GgGGGGGg.",
-    ], {"G": GOLD, "g": GOLD_D, "w": GOLD_L, "Y": SUN_Y, "W": SUN_W}, 6, 0)
-    s.px(5, 9, "#f4ecd8").px(4, 10, "#f4ecd8").px(4, 9, "#ffffff").px(3, 10, "#ffffff")  # a wing under the head
+        ".SS",
+        "Sw.",
+    ], {"S": "#fffdf4", "w": "#cfc4a8"}, 10, 8)
+    s.px(15, 0, "#ffe27a").px(15, 1, "#ffffff")  # the spike
     return s.outline(0.32).img
 
 
 def ebon_crescent_icon():
+    """A black-iron shaft wound with chain, a great crescent of black steel with a glowing violet inner edge and
+    faint runes, a small skull at the joint and a bone charm hanging below."""
     s = Sprite()
-    s.shaft(1, 14, 9, "#3a3a4a", "#17171f")
-    for i in (2, 5):
-        s.px(1 + i, 14 - i, "#6b6a82").px(2 + i, 14 - i, "#2a2a36")
-    s.px(0, 15, "#6b6a82")
-    # the crescent: a big hook, its outer rim black steel, its inner edge glowing violet
+    s.shaft(0, 15, 9, "#3a3a4a", "#17171f")
+    for i in (3, 5):  # the chain wound on, in light links
+        s.px(0 + i, 15 - i, "#a6a2c0").px(1 + i, 15 - i, "#5a5770")
+    s.px(0, 15, "#6b6a82").px(1, 15, "#2a2a36")
+    # the crescent, standing upright and opening to the left, its long horn sweeping low: inside the outer circle,
+    # outside the inner one
     for y in range(16):
         for x in range(16):
-            do = math.hypot(x + 0.5 - 11.0, y + 0.5 - 6.5)
-            di = math.hypot(x + 0.5 - 5.2, y + 0.5 - 8.0)
-            if do <= 7.4 and di > 6.6:
-                if do > 6.4:
-                    col = "#4c4966"
-                elif di < 7.6:
-                    col = "#e4c8ff" if (x + y) % 2 == 0 else "#a45cff"
+            do = math.hypot(x + 0.5 - 10.0, y + 0.5 - 6.6)
+            di = math.hypot(x + 0.5 - 5.6, y + 0.5 - 5.2)
+            if do <= 5.6 and di > 4.9:
+                d_in = di - 4.9
+                d_out = 5.6 - do
+                if d_out < 0.8:
+                    col = "#5a5778"
+                elif d_in < 0.8:
+                    col = "#f2e4ff"
+                elif d_in < 1.7:
+                    col = "#a45cff"
+                elif d_in < 2.4:
+                    col = "#5a2aa0"
                 else:
-                    col = "#262436" if (x + y) % 3 else "#34324a"
+                    col = "#2c2a3e" if (x + y) % 3 else "#201f2e"
                 s.px(x, y, col)
+    for x, y in ((12, 4), (13, 6), (12, 8)):  # runes
+        s.px(x, y, "#9b6bff")
+    # the skull at the joint, glowing violet eyes
     s.stamp([
         "BBB",
-        "BeB",
-        ".B.",
-    ], {"B": "#e2d8bc", "e": "#a45cff"}, 8, 8)
-    s.px(3, 10, "#e2d8bc").px(3, 11, "#a45cff")  # the charm
+        "eBe",
+        ".b.",
+    ], {"B": "#ece3c8", "b": "#a8997a", "e": "#b36bff"}, 4, 11)
+    s.px(8, 13, "#ece3c8").px(8, 14, "#a45cff")  # the charm below the blade
     return s.outline(0.34).img
 
 

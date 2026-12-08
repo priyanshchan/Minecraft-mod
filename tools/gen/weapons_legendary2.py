@@ -144,12 +144,21 @@ def segp(w, p, q, t, fn, glow=False, inflate=0.0, extra=0.2, r0=None, r1=None):
     L2 = float(d @ d)
     dn = d / math.sqrt(L2)
 
+    mid = (p0 + p1) / 2
+
     def g(name, P, q_, x, y):
         v = np.array(P) - p0
         u = max(0.0, min(1.0, float(v @ d) / L2))
         if r0 is not None:
-            off = float(np.linalg.norm(v - (v @ dn) * dn))
-            if off > r0 + (r1 - r0) * u + 0.02 or float(v @ d) / L2 > 1.0 + 0.02 and r1 < 0.2:
+            if name in ("right", "left"):
+                off = abs(q_[2] - mid[2])
+            elif name in ("front", "back"):
+                off = abs(q_[0] - mid[0])
+            else:
+                off = 0.0
+                if name == "top" and r1 < 0.2:
+                    return CLEAR
+            if off > r0 + (r1 - r0) * u + 0.02:
                 return CLEAR
         return fn(name, u, x, y, P)
     paintw(w, c, g)
@@ -324,22 +333,24 @@ def frostfang():
             return SILV_D if y < 6 else SILV_DD
         z, yy = p[2], p[1]
         az = abs(z)
-        # the eyes: slanting, the inner end lower
-        ec, ey = 1.35, 2.15 - 0.0
-        dz = az - ec
-        eye_y = ey + 0.55 * dz * -1  # outer end higher
-        if abs(dz) < 0.58 and abs(yy - (2.0 - 0.45 * dz)) < 0.2:
+        # the face is upside down: ears at the bottom corners, the nose at the top, beside the blade's root.
+        # the eyes slant, the inner end higher (angry once seen from the right way up)
+        dz = az - 1.35
+        ey = 1.85 - 0.45 * dz
+        if abs(dz) < 0.58 and abs(yy - ey) < 0.2:
             return ("glow", EYE_W if abs(dz) < 0.2 else EYE)
-        if abs(dz) < 0.85 and abs(yy - (2.0 - 0.45 * dz)) < 0.45:
+        if abs(dz) < 0.85 and abs(yy - ey) < 0.45:
             return SILV_DD  # the dark socket
-        # a heavy brow slanting down to the nose
-        if abs(az - 1.3) < 0.95 and abs(yy - (2.75 - 0.5 * (az - 1.3))) < 0.2:
+        # a heavy brow below each eye
+        if abs(az - 1.3) < 0.95 and abs(yy - (ey - 0.75)) < 0.2:
             return SILV_L
-        # the muzzle: a bright ridge down the middle with a dark nose at the top... which meets the blade
-        if az < 0.48:
-            if yy < 0.9:
-                return SILV_DD if yy < 0.65 else SILV_D  # the nose
-            return SILV_L if az < 0.2 else SILV
+        # the muzzle: the nose at the top
+        if yy > 2.3 and az < 1.0:
+            if yy > 2.75 and az < 0.5:
+                return SILV_DD if yy > 3.0 else SILV_D
+            return SILV_L if az < 0.6 else SILV
+        if az < 0.3:
+            return SILV_L  # the bridge of the nose running down between the eyes
         # cheek fur: short engraved lines sweeping outwards
         if az > 1.9 and yy < 2.6:
             return SILV_D if (int((yy + az * 1.3) * 4)) % 4 == 0 else SILV
@@ -362,10 +373,10 @@ def frostfang():
              lambda name, u, x, y, P: BONE_L if name != "bottom" else BONE_D, inflate=-0.1, extra=0.2, r0=0.42, r1=0.05)
         # an ear laid flat at the lower corner of the mask, a pointed wedge swept out and down
         for x in (-1.0, 1.0):
-            segp(w, (x, 1.3, s * 2.2), (x, -0.5, s * 3.7), 2,
+            segp(w, (x, 1.4, s * 2.1), (x, -0.9, s * 3.7), 2,
                  lambda name, u, xx, yy, P: SILV_L if name == "top" else SILV_DD if name == "bottom" else
                  (SILV_D if (name in ("front", "back")) else (SILV_DD if 0.15 < u < 0.7 and abs(P[0]) > 0.3 else SILV)),
-                 inflate=-0.4, extra=0.3, r0=0.95, r1=0.08)
+                 inflate=-0.4, extra=0.3, r0=1.05, r1=0.08)
     # a collar of silver where the head meets the fur, and a gem-less brow band on top of the head
     col = w.box(-1, -0.45, -1.5, 2, 1, 3, SILV, inflate=0.4)
     flat(w, col, SILV, 3, top=SILV_L, bottom=SILV_DD, seed=2)
@@ -464,7 +475,7 @@ def frostfang():
 
 
 # ================================================================== Starlit Rapier
-MID, MID_L, MID_D, MID_DD = "#1e2a5c", "#32448a", "#111a3d", "#0a1029"
+MID, MID_L, MID_D, MID_DD = "#25347a", "#3d52a6", "#16214f", "#0b1232"
 VIO, VIO_L, VIO_D = "#b684ff", "#e6d2ff", "#7a48e0"
 STAR_W, STAR_B, STAR_G = "#fffbe6", "#cfe2ff", "#ffe9a0"
 GILT, GILT_L, GILT_D, GILT_DD = "#d8bc72", "#f8e8a6", "#9a8038", "#5c4b1a"
@@ -479,7 +490,7 @@ def starlit_rapier():
     w = FineWeapon("starlit_rapier", "blade")
     rnd = random.Random(8842)
 
-    def gilt(c, seed=0, rim=True):
+    def gilt(c, seed=0):
         flat(w, c, GILT, 4, top=GILT_L, bottom=GILT_DD, seed=seed)
         shine(c, GILT_L, GILT_D)
         return c
@@ -492,86 +503,83 @@ def starlit_rapier():
                 return GILT_DD
             col = GILT_L if y == 0 else GILT_D if y >= 3 else GILT
             if name in ("front", "left"):
-                col = mix(col, GILT_L, 0.25)
+                col = mix(col, GILT_L, 0.3)
             if name in ("back", "right"):
-                col = shade(col, 0.88)
+                col = shade(col, 0.86)
             if hsh(x, y, int(P[1] * 3)) < 0.06:
                 col = GILT_D
             return col
         return segp(w, p, q, t, fn, inflate=inflate, extra=extra)
 
-    # ---- the blade: midnight-blue steel, a violet edge line along both edges, stars scattered over it
-    y = RAP_A
-    row_info = []
-    for h, d in RAP_ROWS:
-        row_info.append((y, h, d))
-        y += h + 2 * RAP_I
-    for ri, (y0, h, d) in enumerate(row_info):
-        b = w.box(-0.5, y0 + RAP_I * 0 - 0.0, -d / 2, 1, h, d, MID, inflate=RAP_I)
+    def chain(path, **kw):
+        for (za, ya), (zb, yb) in zip(path, path[1:]):
+            gilt_seg((0, ya, za), (0, yb, zb), **kw)
 
-        def fn(name, p, q, x, yy, b=b, d=d, ri=ri, y0=y0):
+    # ---- the blade: midnight-blue steel, a violet edge line along both edges, stars scattered over it
+    TIP_Y = 22.4
+
+    def hw(yv):
+        return 0.8 if yv < 11.0 else max(0.1, 0.8 - 0.7 * (yv - 11.0) / (TIP_Y - 11.0))
+
+    for k in range(12):
+        y0 = 3.2 + 1.6 * k
+        b = w.box(-0.5, y0, -1, 1, 2, 2, MID, inflate=RAP_I)
+
+        def fn(name, p, q, x, yy, b=b, k=k):
             f = getattr(b, name)
-            if name == "top":
-                return ("glow", VIO) if ri == len(row_info) - 1 else MID_L
-            if name == "bottom":
+            Y, z = p[1], p[2]
+            if Y > TIP_Y + 0.05 and name not in ("top", "bottom"):
+                return CLEAR
+            if name in ("front", "back"):  # the edge seen end on: a thin violet line on a dark ground
+                if abs(z) > hw(Y) + 0.2:
+                    return CLEAR
+                return ("glow", VIO) if 1 <= x <= 2 else MID_D
+            if name in ("top", "bottom"):
+                if abs(z) > hw(Y) + 0.02:
+                    return CLEAR
+                if name == "top":
+                    return ("glow", VIO) if Y > TIP_Y - 0.3 else MID_L
                 return MID_DD
-            if name in ("front", "back"):
-                return ("glow", VIO)  # the edge seen end on: the violet line
-            W = f.w
-            xx = x if name == "left" else W - 1 - x
-            ex = min(xx, W - 1 - xx)
-            Y = p[1]
+            e = hw(Y) - abs(z)
+            if e < 0:
+                return CLEAR
+            xx = x if name == "left" else f.w - 1 - x
+            if e < 0.26:
+                return ("glow", VIO_L if hsh(xx, int(Y * 4)) > 0.78 else VIO)
             t = (Y - 4) / 18.0
-            base = mix(MID, MID_D, 0.35 + 0.2 * t) if W > 4 else MID_D
-            if ex == 0:
-                return ("glow", VIO_L if hsh(xx, int(Y * 4)) > 0.7 else VIO)
-            if ex == 1 and W > 4:
-                return mix(MID_L, VIO_D, 0.35)  # the bevel catching the violet
-            half = W / 2.0
-            if W > 4 and abs(xx + 0.5 - half) < 0.6:
-                base = MID_DD  # the shallow groove down the middle
-            # a faint nebula: broad soft streaks of lighter blue
-            neb = math.sin(Y * 1.1 + xx * 0.9) + 0.7 * math.sin(Y * 2.7 - xx * 1.3)
+            if e < 0.5:
+                return mix(MID_L, VIO_D, 0.3)  # the bevel catching the violet
+            base = mix(MID_L, MID, 0.25 + 0.5 * t)
+            if abs(z) < 0.13 and hw(Y) > 0.5:
+                base = shade(base, 0.72)  # the shallow groove down the middle
+            neb = math.sin(Y * 1.1 + z * 4.5) + 0.7 * math.sin(Y * 2.7 - z * 5.0)
             if neb > 1.0:
-                base = mix(base, MID_L, 0.35)
-            # stars: bright pixels, a few with little crosses
-            hh = hsh(int(Y * 4), xx, 77 + (1 if name == "left" else 2))
-            if W > 4 and 1 < xx < W - 2:
-                if hh > 0.9:
+                base = mix(base, MID_L, 0.4)
+            if e > 0.62:
+                hh = hsh(int(Y * 4), int(z * 4 + 8), 77 + (1 if name == "left" else 2))
+                if hh > 0.955:
                     return ("glow", STAR_W)
-                if hh > 0.845:
+                if hh > 0.93:
                     return ("glow", STAR_B)
-                if hh > 0.825:
+                if hh > 0.918:
                     return ("glow", VIO_L)
             return base
         paintw(w, b, fn)
-    # the larger stars, as little plus signs on the flats
-    for yy, zc, side in ((8.2, 0.0, 1), (13.0, -0.1, -1), (17.0, 0.0, 1), (10.8, 0.1, -1), (20.0, 0.0, -1)):
-        zc_x = 0
-    TIP_Y = y + 0.4
     w.tip = (0.0, TIP_Y, 0.0)
 
-    # ---- ricasso block with a gilt ferrule and a star engraved on it
-    ric = w.box(-1, 3.0, -1.5, 2, 2, 3, GILT, inflate=0.1)
+    # ---- the ricasso: a short gilt block with a star engraved on it
+    ric = w.box(-1, 3.0, -1, 2, 2, 2, GILT, inflate=0.15)
     gilt(ric, 3)
     for f in (ric.left, ric.right):
         f.hline(2, GILT_D)
-        f.hline(f.h - 3, GILT_D)
-        for (x, y_, c) in ((5, 3, GEM_L), (6, 3, GEM), (6, 2, GEM), (6, 4, GEM), (7, 3, GEM)):
-            pass
-    for f in (ric.left, ric.right):
-        for (x, y_, c) in ((5, 4, "glow"), (6, 3, "glow"), (6, 4, "glow"), (6, 5, "glow"), (7, 4, "glow")):
-            w.glow_px(ric, f, x, y_, VIO_L if (x, y_) == (6, 4) else VIO)
-    cap = w.box(-0.5, 5.0, -1.0, 1, 1, 2, GILT, inflate=0.0)
-    gilt(cap, 4)
+        for (x, y_) in ((4, 4), (3, 5), (4, 5), (5, 5), (4, 6)):
+            w.glow_px(ric, f, x, y_, VIO_L if (x, y_) == (4, 5) else VIO)
 
     # ---- the grip: dark violet leather wound with gilt wire
     grip = w.box(-1, -4, -1, 2, 7, 2, LEAT, inflate=-0.3)
 
     def gp(name, p, q, x, yy):
-        if name == "top":
-            return LEAT_D
-        if name == "bottom":
+        if name in ("top", "bottom"):
             return LEAT_D
         d = (x + yy) % 6
         if d == 0:
@@ -585,67 +593,55 @@ def starlit_rapier():
         c = w.box(-1, y_, -1, 2, 1, 2, GILT, inflate=inf)
         gilt(c, int(y_ * 3) % 7)
 
-    # ---- the hilt: a guard block, a quillon bar, a knuckle bow arching round the hand, curling scrolls
-    gb = w.box(-1.5, 3.0 + 0.2, -1.5, 3, 1, 3, GILT, inflate=0.0)
-    gb.origin = gb.origin
-    gilt(gb, 8)
-    for f in (gb.left, gb.right):  # a violet stone set in each face of the guard
-        for (x, y_) in ((5, 1), (6, 1), (5, 2), (6, 2)):
-            pass
-    zq = [(-3.4, 3.4), (-1.8, 3.1), (0.0, 3.3), (1.8, 3.1), (3.4, 3.5)]
-    for (za, ya), (zb, yb) in zip(zq, zq[1:]):
-        gilt_seg((0, ya, za), (0, yb, zb), 1, inflate=0.0, extra=0.4)
+    # ---- the hilt: a quillon, a knuckle bow arching round the hand and a swept ring
+    chain([(-3.3, 3.3), (-1.7, 3.1), (0.0, 3.3), (1.7, 3.1), (3.3, 3.5)], inflate=0.0, extra=0.4)
     for z in (-3.7, 3.7):  # bead finials on the quillon ends
-        bead = w.box(-1, 3.0, z - 1, 2, 2, 2, GILT, inflate=-0.45, rotation=(0, 0, 0))
+        bead = w.box(-1, 3.0, z - 1, 2, 2, 2, GILT, inflate=-0.45)
         flat(w, bead, GILT_L, 3, top="#ffffff", bottom=GILT_D, seed=2)
-    # the knuckle bow: from the end of the quillon, out and down round the hand, to the pommel
-    bow = [(-3.7, 3.4), (-4.3, 1.6), (-4.2, -0.6), (-3.4, -2.6), (-2.0, -4.0), (-0.9, -4.7)]
-    for (za, ya), (zb, yb) in zip(bow, bow[1:]):
-        gilt_seg((0, ya, za), (0, yb, zb), 1, inflate=-0.12, extra=0.3)
-    for (z, yb) in ((-4.3, 0.6), (-3.8, -1.8)):  # small gilt studs along the bow
+    chain([(-3.5, 3.4), (-4.3, 1.6), (-4.2, -0.6), (-3.4, -2.6), (-2.0, -4.0), (-0.9, -4.7)], inflate=-0.12, extra=0.3)
+    for (z, yb) in ((-4.25, 0.6), (-3.75, -1.8)):  # small gilt studs along the bow
         st = w.box(-1, yb - 0.5, z - 0.5, 2, 1, 1, GILT_L, inflate=-0.22)
         flat(w, st, GILT_L, 2, top="#ffffff", seed=6)
-    # the scroll curling up on the +Z side, a ring that closes back on the guard
-    sc = [(3.7, 3.6), (4.3, 4.9), (3.7, 6.2), (2.4, 6.4), (1.7, 5.4), (1.9, 4.4)]
-    for (za, ya), (zb, yb) in zip(sc, sc[1:]):
-        gilt_seg((0, ya, za), (0, yb, zb), 1, inflate=-0.2, extra=0.25)
-    # a smaller counter-scroll on the -Z side: the side ring of the guard
-    sc2 = [(-1.6, 3.9), (-2.7, 5.0), (-2.2, 6.2), (-1.2, 6.3), (-0.9, 5.4)]
-    for (za, ya), (zb, yb) in zip(sc2, sc2[1:]):
-        gilt_seg((0, ya, za), (0, yb, zb), 1, inflate=-0.2, extra=0.25)
-    for (z, yb) in ((2.4, 6.4), (-1.2, 6.3)):  # little violet stones at the scrolls' tips
-        gm = w.box(-0.5, yb - 0.5, z - 0.5, 1, 1, 1, GEM, glow=True, inflate=-0.1)
-        gm.fill(GEM_L)
+    # the swept ring on the +Z side: a teardrop of gilt that closes back on the blade's root
+    chain([(3.5, 3.6), (4.2, 4.8), (3.7, 6.0), (2.5, 6.5), (1.7, 5.7), (1.5, 4.5), (1.1, 3.7)], inflate=-0.2, extra=0.25)
+    # a short curl on the -Z side ending in a violet stone
+    chain([(-3.4, 3.4), (-3.9, 4.6), (-3.3, 5.7)], inflate=-0.2, extra=0.25)
+    for (z, yb) in ((-3.3, 5.9), (2.5, 6.7)):
+        gm = w.box(-0.5, yb - 0.5, z - 0.5, 1, 1, 1, GEM, glow=True, inflate=-0.12)
+        gm.fill(GEM)
+        gm.left.px(1, 1, GEM_L)
+        gm.right.px(1, 1, GEM_L)
 
     # ---- the pommel: a gilt cup holding a violet star-shaped gem
-    pc = w.box(-1, -5.4, -1, 2, 1, 2, GILT, inflate=0.4)
+    pc = w.box(-1, -5.5, -1, 2, 1, 2, GILT, inflate=0.4)
     gilt(pc, 5)
-    for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):  # four prongs
-        pr = seg(w, (sx * 0.8, -6.0, sz * 0.8), (sx * 1.15, -7.9, sz * 1.15), 1, GILT, inflate=-0.35, extra=0.1)
-        flat(w, pr, GILT, 3, top=GILT_L, seed=sx + 3 * sz)
-    SY = -7.2  # the star's heart
+    pc2 = w.box(-1, -6.4, -1, 2, 1, 2, GILT, inflate=-0.1)
+    gilt(pc2, 6)
+    SY = -9.0  # the star's heart
 
-    def star_bar(c, along):
+    def star_bar(c):
         def fn(name, p, q, x, y):
             f = getattr(c, name)
-            col = GEM_L if (x + y) % 5 == 0 and name in ("left", "right") else GEM
             if name in SIDES_X:
                 cx, cy = f.w / 2, f.h / 2
-                if abs(x + 0.5 - cx) < 1.2 and abs(y + 0.5 - cy) < 1.6:
+                if abs(x + 0.5 - cx) < 1.3 and abs(y + 0.5 - cy) < 1.3:
                     return GEM_L
-            return mix(GEM, GEM_D, 0.45) if name == "bottom" else col
+                if (x + y) % 4 == 0:
+                    return GEM_L if hsh(x, y, 8) > 0.5 else GEM
+            return mix(GEM, GEM_D, 0.5) if name == "bottom" else GEM
         paintw(w, c, fn)
-    vbar = w.box(-0.5, SY - 1.9, -0.5, 1, 4, 1, GEM, glow=True, inflate=-0.1)
-    star_bar(vbar, "y")
-    hbar = w.box(-0.5, SY - 0.5, -2.0, 1, 1, 4, GEM, glow=True, inflate=-0.1)
-    star_bar(hbar, "z")
+    vbar = w.box(-0.5, SY - 2.5, -0.5, 1, 5, 1, GEM, glow=True, inflate=-0.12)
+    star_bar(vbar)
+    hbar = w.box(-0.5, SY - 0.5, -2.5, 1, 1, 5, GEM, glow=True, inflate=-0.12)
+    star_bar(hbar)
     for rot in ((45, 0, 0), (-45, 0, 0)):
-        dg = w.box(-0.5, SY - 0.5, -1.0, 1, 1, 2, GEM, glow=True, inflate=-0.1, rotation=rot, pivot=(0, SY, 0))
-        star_bar(dg, "z")
-    core = w.box(-0.5, SY - 0.5, -0.5, 1, 1, 1, GEM_L, glow=True, inflate=0.1)
+        dg = w.box(-0.5, SY - 0.5, -1.5, 1, 1, 3, GEM, glow=True, inflate=-0.12, rotation=rot, pivot=(0, SY, 0))
+        star_bar(dg)
+    core = w.box(-0.5, SY - 0.5, -0.5, 1, 1, 1, GEM_L, glow=True, inflate=0.2)
     core.fill(GEM_L)
-    fin = w.box(-0.5, -10.2, -0.5, 1, 1, 1, GILT, inflate=-0.1)
-    gilt(fin, 9)
+    for sx in (-1, 1):  # a gilt claw either side holds the star to the cup
+        segp(w, (sx * 0.6, -6.9, 0), (sx * 0.8, -8.4, 0), 1,
+             lambda name, u, x, y, P: GILT if name not in ("top",) else GILT_L, inflate=-0.35, extra=0.1)
     # tiny star-motes in the air beside the blade
     for (x, yy, z, col) in ((1.1, 9.0, 0.8, STAR_W), (-1.0, 14.0, -0.9, VIO_L), (0.9, 18.5, 0.7, STAR_B),
                             (-1.1, 6.8, 0.6, STAR_G), (1.0, 12.0, -1.0, STAR_B)):
@@ -662,28 +658,19 @@ BN, BN_L, BN_D, BN_DD = "#e3d9bc", "#f8f1d8", "#a89d7c", "#6b6248"
 AC, AC_L, AC_W, AC_D, AC_DD = "#7ee830", "#c3ff6a", "#f0ffc8", "#3fa818", "#1d6410"
 
 
-def scales(x, y, ox=0, oy=0, base=SC, hi=SC_L, dark=SC_D, vein=False):
-    """Overlapping scales like roof tiles: rimmed dark, lit at the top and along a keel."""
-    X, Y = x + ox + 0.5, y + oy + 0.5
-    r0 = int(Y // 4)
-    for r in (r0 - 1, r0):
-        off = 2 * (r % 2)
-        c = round((X - off - 2) / 4) * 4 + off + 2
-        for cc in (c - 4, c, c + 4):
-            dx, dy = (X - cc) / 2.4, (Y - r * 4) / 4.6
-            d = dx * dx + dy * dy
-            if dy >= 0 and d <= 1:
-                rim = 1 - math.sqrt(d)
-                if rim < 0.16:
-                    return SC_DD if not vein else ("glow", AC_DD)
-                if rim < 0.3:
-                    return dark
-                if abs(dx) < 0.18:
-                    return hi if dy < 0.55 else mix(base, hi, 0.4)
-                if dx < -0.25 and dy < 0.5:
-                    return mix(base, hi, 0.55)
-                return base if dx < 0.3 else mix(base, dark, 0.4)
-    return SC_DD
+def scales(x, y, ox=0, oy=0, base=SC, hi=SC_L, dark=SC_D, seam=SC_DD):
+    """Overlapping scales like roof tiles, 4 x 4 texels: lit along the top of each, dark below, each row half a scale
+    over from the one above. Returns (colour, in_seam)."""
+    r = (y + oy) // 4
+    v = (y + oy) % 4
+    u = (x + ox + 2 * (r % 2)) % 4
+    if v == 3:
+        return seam, True
+    if v == 0:
+        return (hi if u in (1, 2) else mix(base, hi, 0.45)), False
+    if u == 0:
+        return dark, False
+    return (base if v == 1 else mix(base, dark, 0.45)), False
 
 
 def venomclaw_gauntlets():
@@ -699,40 +686,46 @@ def venomclaw_gauntlets():
                 return bottom
             if trim and y >= f.h - 2:
                 return trim[0] if y == f.h - 2 else trim[1]
-            s = scales(x, y, ox, oy)
-            if isinstance(s, tuple) and s[0] == "glow":
-                return s if hsh(x, y, 5) < 0.5 else SC_DD
-            if vein and hsh(x, y, 11) < vein and s == SC_DD:
-                return ("glow", AC_D)
-            return s
+            col, in_seam = scales(x, y, ox + (x // 16) * 2, oy)
+            if in_seam and vein and hsh(x, y, 11) < vein:
+                return ("glow", AC_D if hsh(x, y, 4) > 0.3 else AC_DD)
+            return jit(rnd, col, 4)
         paintw(w, c, fn)
 
-    # ---- the hand: a shell of black-green scale over the back of the hand and knuckles
-    hand = w.box(-2, -3, -2, 4, 3, 4, SC, inflate=0.55)
-    scaled(hand, trim=(BN_D, SC_DD), vein=0.5)
-    hand.bottom.fill(SC_D)
-    for x in range(0, hand.bottom.w, 2):  # the fist's end: seamed plates
-        hand.bottom.vline(x, SC_DD)
-    # knuckle plates: three raised bosses of dark steel on the front, a bone ridge on each
-    for xc in (-1.3, 0.0, 1.3):
-        kb = w.box(xc - 0.5, -3.0, -3.05, 1, 2, 1, PLATE, inflate=0.0)
+    def bone_plate(c, seed):
+        flat(w, c, BN, 3, top=BN_L, bottom=BN_D, seed=seed)
+        shine(c, BN_L, BN_D)
 
-        def kp(name, p, q, x, y, kb=kb):
-            f = getattr(kb, name)
-            if name == "top":
-                return PLATE_L
-            if name == "bottom":
-                return PLATE_D
-            if name == "front":
-                return BN if y < 3 else PLATE if y < 6 else PLATE_D
-            return PLATE_L if y < 2 else PLATE if x else PLATE_D
-        paintw(w, kb, kp)
+    # ---- the hand: a shell of black-green scale over the back of the hand and the knuckles
+    hand = w.box(-2, -3, -2, 4, 3, 4, SC, inflate=0.55)
+    scaled(hand, trim=(BN_D, SC_DD), vein=0.22)
+    hand.bottom.fill(SC_D)
+    for x in range(0, hand.bottom.w, 4):  # the fist's end: seamed finger plates
+        hand.bottom.vline(x, SC_DD)
+    for y in range(0, hand.bottom.h, 6):
+        hand.bottom.hline(y, SC_DD)
+    # a dark steel knuckle guard across the front, ridged over each claw
+    kg = w.box(-2, -2.4, -2, 4, 1, 1, PLATE, inflate=0.0)
+    kg.fill(PLATE)
+    kg.origin = kg.origin
+    kguard = w.box(-2.2, -2.7, -3.15, 5, 2, 1, PLATE, inflate=-0.05)
+
+    def kgp(name, p, q, x, y):
+        f = getattr(kguard, name)
+        if name == "top":
+            return PLATE_L
+        if name == "bottom":
+            return PLATE_D
+        if name == "front":
+            return PLATE_L if y < 2 else PLATE if y < 5 else PLATE_D
+        return PLATE if y < 4 else PLATE_D
+    paintw(w, kguard, kgp)
     # ---- the bracer: two overlapping lames of scale up the forearm, then the cuff
-    for k, (y0, hh, inf) in enumerate(((0.4, 2, 0.5), (2.0, 2, 0.58))):
+    for k, (y0, hh, inf) in enumerate(((0.4, 2, 0.5), (2.0, 2, 0.6))):
         lame = w.box(-2, y0, -2, 4, hh, 4, SC, inflate=inf)
-        scaled(lame, ox=k * 2, oy=1, trim=(PLATE_L, BN_D) if k == 0 else (BN, BN_D), vein=0.35)
+        scaled(lame, ox=k * 2, oy=1, trim=(BN_L, BN_D) if k == 0 else (PLATE_L, PLATE_D), vein=0.2)
         lame.bottom.fill(SC_DD)
-    cuff = w.box(-3, 3.6, -3, 6, 1, 6, PLATE, inflate=0.0)
+    cuff = w.box(-3, 3.7, -3, 6, 1, 6, PLATE, inflate=0.0)
 
     def cf(name, p, q, x, y):
         f = getattr(cuff, name)
@@ -746,35 +739,37 @@ def venomclaw_gauntlets():
             return PLATE_D
         return PLATE if (x // 3) % 2 else shade(PLATE, 1.1)
     paintw(w, cuff, cf)
-    # the ring of short spikes round the cuff
-    pts = [(-2.4, -3.0), (0.0, -3.1), (2.4, -3.0), (3.1, 0.0), (2.4, 3.0), (0.0, 3.1), (-2.4, 3.0), (-3.1, 0.0)]
+    # the ring of short spikes round the cuff, each a cone of bone leaning out
+    pts = [(-2.5, -3.0), (0.0, -3.1), (2.5, -3.0), (3.1, 0.0), (2.5, 3.0), (0.0, 3.1), (-2.5, 3.0), (-3.1, 0.0)]
     for (px, pz) in pts:
         n = math.hypot(px, pz)
         ux, uz = px / n, pz / n
-        sp = segp(w, (px, 4.4, pz), (px + ux * 1.4, 6.3, pz + uz * 1.4), 1,
-                  lambda name, u, x, y, P: ramp([(0, BN_D), (0.4, BN), (1, BN_L)], u) if name != "bottom" else BN_DD,
-                  inflate=-0.12, extra=0.2)
+        segp(w, (px, 4.4, pz), (px + ux * 0.8, 6.0, pz + uz * 0.8), 2,
+             lambda name, u, x, y, P: ramp([(0, BN_D), (0.4, BN), (1, BN_L)], u) if name != "bottom" else BN_DD,
+             inflate=-0.5, extra=0.2, r0=0.55, r1=0.04)
     # spurs swept back from the wrist
     for z in (-1.0, 1.0):
-        segp(w, (-2.4, 2.0, z), (-3.7, 3.9, z * 1.25), 1,
-             lambda name, u, x, y, P: ramp([(0, BN_D), (0.5, BN), (1, BN_L)], u), inflate=-0.12, extra=0.2)
+        segp(w, (-2.4, 1.8, z), (-4.0, 3.6, z * 1.3), 1,
+             lambda name, u, x, y, P: ramp([(0, BN_D), (0.5, BN), (1, BN_L)], u), inflate=-0.05, extra=0.2,
+             r0=0.5, r1=0.05)
 
     # ---- the back of the hand: a dorsal plate holding two glowing venom vials
-    dp = w.box(-3, -3.0, -1, 1, 4, 2, PLATE, inflate=0.1)
-    # the plate's flat face (-X) is 8 x 16 texels: gilt-less bone brackets and ribs
+    dp = w.box(-3, -3.0, -2, 1, 4, 4, PLATE, inflate=0.0)
+
     def dpp(name, p, q, x, y):
         f = getattr(dp, name)
         if name == "top":
             return PLATE_L
         if name == "bottom":
             return PLATE_D
-        if name in SIDES_X:
-            return PLATE if (x + y) % 5 else PLATE_D
-        return PLATE if (x + y) % 5 else PLATE_D
+        if name in ("front", "back"):
+            return PLATE_D
+        if x == 0 or x == f.w - 1 or y == 0 or y >= f.h - 1:
+            return PLATE_L if y == 0 else PLATE_D
+        return PLATE if (x + y) % 6 else PLATE_D
     paintw(w, dp, dpp)
     for z in (-1.0, 1.0):
-        # the vial: a tube of glowing venom between a bone cap and a bone foot
-        vial = w.box(-3.9, -2.3, z - 0.5, 1, 2, 1, AC, glow=True, inflate=0.05)
+        vial = w.box(-4.0, -2.5, z - 0.5, 1, 3, 1, AC, glow=True, inflate=0.05)
 
         def vp(name, p, q, x, y, vial=vial):
             f = getattr(vial, name)
@@ -787,62 +782,58 @@ def venomclaw_gauntlets():
             if name == "right":
                 col = shade(col, 1.12)
             if x == 1 and name in ("right", "front"):
-                col = AC_W  # the glass highlight
+                col = AC_W
             if name == "right" and hsh(x, y, 4) > 0.82:
-                col = AC_W  # a rising bubble
+                col = AC_W
             return col
         paintw(w, vial, vp)
-        cap = w.box(-3.9, -0.3, z - 0.5, 1, 1, 1, BN, inflate=0.18)
-        flat(w, cap, BN, 3, top=BN_L, bottom=BN_D, seed=3)
-        foot = w.box(-3.9, -3.2, z - 0.5, 1, 1, 1, BN_D, inflate=0.14)
+        cap = w.box(-4.0, 0.55, z - 0.5, 1, 1, 1, BN, inflate=0.18)
+        bone_plate(cap, 3)
+        foot = w.box(-4.0, -3.3, z - 0.5, 1, 1, 1, BN_D, inflate=0.14)
         flat(w, foot, BN_D, 3, top=BN, seed=4)
-        for ay in (-1.55, -0.85):  # glinting facets
-            pass
-    # ---- the three claws: curved bone, curling over and down from the knuckles, their tips alight with venom
-    claw_paths = {
-        -1.3: [(-2.5, -1.9), (-3.7, -1.55), (-5.0, -1.9), (-6.0, -2.8), (-6.5, -4.0)],
-        0.0: [(-2.5, -2.0), (-3.9, -1.55), (-5.4, -1.85), (-6.5, -2.8), (-7.0, -4.2)],
-        1.3: [(-2.5, -1.9), (-3.7, -1.55), (-5.0, -1.9), (-6.0, -2.8), (-6.5, -4.0)],
-    }
-    for xc, path in claw_paths.items():
-        n = len(path) - 1
-        for i, ((za, ya), (zb, yb)) in enumerate(zip(path, path[1:])):
-            last = i == n - 1
-            second = i == n - 2
-            thick = 2 if i == 0 else 1
-            infl = {0: -0.4, 1: -0.1, 2: -0.2, 3: -0.28}[i]
+    for z in (-2.0, 2.0):  # bone straps holding the vials' plate
+        strap = w.box(-3.35, -1.5, z - 0.5, 1, 3, 1, BN, inflate=-0.2)
+        flat(w, strap, BN_D, 3, top=BN, seed=2)
 
-            def clp(name, u, x, y, P, i=i, last=last, second=second):
+    # ---- the three claws: curved bone, curling over and down from the knuckles, their tips alight with venom
+    CLAWS = [(-1.75, 1.2), (0.0, 1.0), (1.75, 1.2)]  # x of the root, spread at the tip
+    base_path = [(-2.6, -1.8), (-3.9, -1.45), (-5.2, -1.9), (-6.3, -2.95), (-6.8, -4.4)]
+    radii = [(0.9, 0.72), (0.72, 0.58), (0.58, 0.4), (0.4, 0.04)]
+    for ci, (xc, spread) in enumerate(CLAWS):
+        n = len(base_path) - 1
+        for i, ((za, ya), (zb, yb)) in enumerate(zip(base_path, base_path[1:])):
+            xa = xc * (1 + 0.1 * i)
+            xb = xc * (1 + 0.1 * (i + 1)) + (0.18 * xc if i == n - 1 else 0)
+
+            def clp(name, u, x, y, P, i=i):
                 tt = (i + u) / n
                 if name == "top":
                     return BN_L
                 if name == "bottom":
                     return BN_DD
-                if tt > 0.62:
-                    k = (tt - 0.62) / 0.38
-                    g = ramp([(0, BN), (0.45, AC_L), (1, AC)], k)
-                    if tt > 0.72:
-                        return ("glow", AC_W if (tt > 0.93) else AC_L if hsh(x, y, 3) > 0.4 else AC)
-                    return g
-                col = ramp([(0, BN_D), (0.5, BN), (1, BN_L)], tt / 0.62)
-                if name in ("left", "front") and x == 0:
+                if tt > 0.55:
+                    k = (tt - 0.55) / 0.45
+                    if tt > 0.66:
+                        return ("glow", AC_W if tt > 0.94 else AC_L if hsh(x, y, 3) > 0.45 else AC)
+                    return ramp([(0, BN), (1, AC_L)], k)
+                col = ramp([(0, BN_D), (0.5, BN), (1, BN_L)], tt / 0.55)
+                if name in ("left", "front") and x <= 1:
                     col = BN_L
-                if name in ("right", "back") and x >= 3:
+                if name in ("right", "back") and x >= 6:
                     col = BN_D
-                if hsh(x, y, i) > 0.9:
-                    col = BN_D  # a growth line in the bone
+                if hsh(x, y, i + 7 * ci) > 0.92:
+                    col = BN_D
                 return col
-            segp(w, (xc, ya, za), (xc, yb, zb), thick, clp, inflate=infl, extra=0.25 if not last else 0.1,
-                 glow=False)
+            segp(w, (xa, ya, za), (xb, yb, zb), 2, clp, inflate=-0.1, extra=0.35 if i < n - 1 else 0.15,
+                 r0=radii[i][0], r1=radii[i][1])
+        # a bone boss at the root of each claw
+        kn = w.box(xc - 1, -2.9, -3.25, 2, 2, 1, BN, inflate=-0.12)
+        bone_plate(kn, 6)
     # the venom, dripping from the tips
-    for (x, y, z, s) in ((0.0, -5.9, -7.2, 0.0), (-1.3, -5.2, -6.7, 0.0), (1.35, -6.5, -6.6, 0.0), (0.1, -7.3, -7.4, 0.0)):
+    for (x, y, z) in ((0.0, -5.9, -7.1), (-1.8, -5.5, -7.0), (1.9, -6.6, -6.9), (0.2, -7.4, -7.3)):
         d = w.box(x - 0.5, y - 0.5, z - 0.5, 1, 1, 1, AC, glow=True, inflate=-0.34)
         d.fill(AC_L)
-    w.tip = (0.0, -4.4, -7.0)
-    # little spurs: bone knobs at the base of each claw
-    for xc in (-1.3, 0.0, 1.3):
-        kn = w.box(xc - 0.5, -2.65, -3.25, 1, 1, 1, BN, inflate=-0.1)
-        flat(w, kn, BN, 3, top=BN_L, bottom=BN_D, seed=6)
+    w.tip = (0.0, -4.6, -7.0)
     return w
 
 
