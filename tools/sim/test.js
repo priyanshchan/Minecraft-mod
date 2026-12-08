@@ -2666,6 +2666,46 @@ fili.location = { x: 9700.5, y: 64, z: 9694.5 }; deeps.tick(now = system.current
   hand = undefined; M.dimension.mobs = []; players.splice(players.indexOf(M), 1);
 }
 
+// ---- v11.7: hit effects on enemies ----
+{
+  const impacts = await import("./impacts.js");
+  const arms = await import("./arms.js");
+  const A = mkPlayer("striker"); const pa = rpg.profileOf(A); pa.level = 50; A.dimension.mobs = [];
+  const struck = [];
+  const target = (hp = 100) => { const m = mob("minecraft:zombie", hp, ["monster"]); Object.assign(m, { id: `imp${Math.random()}`, location: { x: 0, y: 64, z: 3 }, tags: new Set(),
+    hasTag: (tt) => m.tags.has(tt), playAnimation: (n, o) => struck.push([n, o?.controller]), addEffect() {}, getEffect: () => undefined, setOnFire() {}, applyKnockback() {}, applyImpulse() {} }); return m; };
+  // vanilla things: a sword cuts, an axe or a mace crushes, a trident pierces, an empty hand punches
+  assert.equal(impacts.kindOfItem("minecraft:diamond_sword"), "blade"); assert.equal(impacts.kindOfItem("minecraft:iron_axe"), "heavy");
+  assert.equal(impacts.kindOfItem("minecraft:mace"), "heavy"); assert.equal(impacts.kindOfItem("minecraft:trident"), "polearm");
+  assert.equal(impacts.kindOfItem(undefined), "fist"); assert.equal(impacts.kindOfItem("minecraft:stick"), "none");
+  // every kind leaves its impact on the foe (not on the striker) and the foe recoils, on its own controller
+  for (const kind of ["blade", "greatsword", "heavy", "dagger", "polearm", "fist", "staff", "whip", "none"]) {
+    A.fx = []; const foe = target(); const recoil = impacts.impact(A, foe, kind, "fire");
+    assert.ok(A.fx.length > 0, `${kind} leaves an impact`);
+    assert.ok(A.fx.every((f) => !f.loc || Math.hypot(f.loc.x, f.loc.z - 3) < 2.5), `${kind}: on the foe, ${JSON.stringify(A.fx.map((f) => f.loc))}`);
+    assert.deepEqual(struck.at(-1), [impacts.RECOIL[recoil], "overlord.hit"], kind);
+  }
+  // cuts twist one way then the other; thrusts and punches rock it back; crushing blows and finishers make it reel
+  assert.equal(impacts.recoilFor("blade", { step: 0 }, false), "twist_l"); assert.equal(impacts.recoilFor("blade", { step: 1 }, false), "twist_r");
+  assert.equal(impacts.recoilFor("polearm", {}, false), "light"); assert.equal(impacts.recoilFor("heavy", {}, false), "heavy");
+  assert.equal(impacts.recoilFor("blade", { step: 2, power: 1.45 }, false), "heavy", "a finisher");
+  assert.equal(impacts.impact(A, target(1000), "heavy", "none"), "brace", "a boss only braces");
+  // a player's blows: a blade's chain twists the foe left, right, then the finisher makes it reel; a bare fist punches
+  let hand = "overlord:razor_edge";
+  A.getComponent = ((base) => (c) => (c === "minecraft:equippable" ? { getEquipment: (slot) => (slot === "Mainhand" && hand ? { typeId: hand } : undefined) } : base(c)))(A.getComponent);
+  A.applyKnockback = () => {}; A.startItemCooldown = () => {}; A.isSneaking = false;
+  const foe = target(100000); A.dimension.mobs = [foe]; struck.length = 0;
+  for (let i = 0; i < 3; i++) world.afterEvents.entityHurt.fire({ hurtEntity: foe, damage: 4, damageSource: { damagingEntity: A, cause: "entityAttack" } });
+  assert.deepEqual(struck.map(([n]) => n), [impacts.RECOIL.brace, impacts.RECOIL.brace, impacts.RECOIL.brace], "a great foe braces through the chain");
+  const grunt = target(200); A.dimension.mobs = [grunt]; struck.length = 0; advance(60);
+  for (let i = 0; i < 3; i++) world.afterEvents.entityHurt.fire({ hurtEntity: grunt, damage: 4, damageSource: { damagingEntity: A, cause: "entityAttack" } });
+  assert.deepEqual(struck.map(([n]) => n), [impacts.RECOIL.twist_l, impacts.RECOIL.twist_r, impacts.RECOIL.heavy]);
+  hand = undefined; struck.length = 0; A.fx = [];
+  world.afterEvents.entityHurt.fire({ hurtEntity: grunt, damage: 2, damageSource: { damagingEntity: A, cause: "entityAttack" } });
+  assert.deepEqual(struck.map(([n]) => n), [impacts.RECOIL.light], "a fist rocks it back"); assert.ok(A.fx.some((f) => f.effect === "overlord:flash"), "with a burst of force");
+  A.dimension.mobs = []; players.splice(players.indexOf(A), 1);
+}
+
 // ---- v10: one or more new things for everything ----
 {
   const arms = await import("./arms.js");
